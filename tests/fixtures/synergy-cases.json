@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "1.1",
+  "project": "SCARF.CULT",
+  "status": "design-fixture-not-executed",
+  "contract": "QA-01 v1.1 / latest RFC-01 revision",
+  "requiredApprovedPassingCases": 6,
+  "seed": 20261203,
+  "tickHz": 60,
+  "maxGeneration": 2,
+  "maxPlayerProjectiles": 300,
+  "sameInitialStateAndInputRequired": true,
+  "notes": [
+    "No test runner or final TDD supplied; this is a declarative fixture contract.",
+    "APPROVED_DESIGN means the design expectation was supplied, not that implementation passed.",
+    "PENDING_TDD cases are suggestions, not approved mechanic definitions. They must not count as passing.",
+    "Use real simulation inputs; do not inject expected events to make the end-to-end case pass."
+  ],
+  "cases": [
+    {
+      "id": "SC-01",
+      "status": "APPROVED_DESIGN",
+      "executionStatus": "NOT_TESTED",
+      "forward": [
+        "SPLIT",
+        "BOOMERANG"
+      ],
+      "reverse": [
+        "BOOMERANG",
+        "SPLIT"
+      ],
+      "fixture": {
+        "kind": "paired-clean-room",
+        "seed": 20261203,
+        "playerMotion": "stationary for baseline",
+        "aim": "fixed nonzero direction for baseline",
+        "targetPlacement": "outside base projectile half-lifetime outbound range but within full-lifetime range; derive from approved tuning",
+        "obstacles": "none along required outbound and return trajectories",
+        "setupStatus": "PENDING_TDD_FEASIBILITY",
+        "requiredContracts": [
+          "QD-01",
+          "QD-02",
+          "QD-04"
+        ]
+      },
+      "expected": {
+        "forward": {
+          "parentTermination": "enemy-impact",
+          "childCount": 3,
+          "childGeneration": 1,
+          "childBehavior": "each child enters player-seeking return phase after half of its lifetime"
+        },
+        "reverse": {
+          "parentTermination": "return",
+          "returnRadiusPx": 12,
+          "childCount": 3,
+          "childGeneration": 1,
+          "childOrigin": "parent termination position within return radius of player",
+          "childBaseDirection": "player aim at return event"
+        },
+        "common": {
+          "maxGeneration": 2,
+          "maxPlayerProjectiles": 300,
+          "childDamageMultiplier": 0.5,
+          "singleTerminationSettlement": true
+        },
+        "traceFields": [
+          "tick",
+          "bulletId",
+          "parentId",
+          "generation",
+          "event",
+          "terminationReason",
+          "position",
+          "velocity",
+          "playerPosition",
+          "playerAim",
+          "activeCharmState",
+          "hitTargetId"
+        ],
+        "comparison": "different causal event order and trajectory; numeric difference alone insufficient"
+      },
+      "extraScenarios": [
+        "return with moving player",
+        "player changes aim before return",
+        "early enemy/wall collision during return",
+        "expiry competing with return",
+        "exact return-radius boundary",
+        "children cannot inherit upstream modifiers contrary to TDD"
+      ]
+    },
+    {
+      "id": "SC-02",
+      "status": "PENDING_TDD",
+      "executionStatus": "BLOCKED",
+      "forward": [
+        "SPLIT",
+        "HOMING"
+      ],
+      "reverse": [
+        "HOMING",
+        "SPLIT"
+      ],
+      "fixture": null,
+      "expected": null,
+      "investigationFocus": "target selection and parent versus derived projectile tracking",
+      "approvalRequired": "Opus must confirm actual semantics, fixture, measurable expected trace and whether the pair is genuinely noncommutative; replace pair if it is not."
+    },
+    {
+      "id": "SC-03",
+      "status": "PENDING_TDD",
+      "executionStatus": "BLOCKED",
+      "forward": [
+        "SPLIT",
+        "BOUNCE"
+      ],
+      "reverse": [
+        "BOUNCE",
+        "SPLIT"
+      ],
+      "fixture": null,
+      "expected": null,
+      "investigationFocus": "wall collision, reflection and derived projectile trajectory",
+      "approvalRequired": "Opus must confirm actual semantics, fixture, measurable expected trace and whether the pair is genuinely noncommutative; replace pair if it is not."
+    },
+    {
+      "id": "SC-04",
+      "status": "PENDING_TDD",
+      "executionStatus": "BLOCKED",
+      "forward": [
+        "SPLIT",
+        "PIERCE"
+      ],
+      "reverse": [
+        "PIERCE",
+        "SPLIT"
+      ],
+      "fixture": null,
+      "expected": null,
+      "investigationFocus": "termination timing, hit order and derived origin",
+      "approvalRequired": "Opus must confirm actual semantics, fixture, measurable expected trace and whether the pair is genuinely noncommutative; replace pair if it is not."
+    },
+    {
+      "id": "SC-05",
+      "status": "PENDING_TDD",
+      "executionStatus": "BLOCKED",
+      "forward": [
+        "SPLIT",
+        "ECHO"
+      ],
+      "reverse": [
+        "ECHO",
+        "SPLIT"
+      ],
+      "fixture": null,
+      "expected": null,
+      "investigationFocus": "event order, spawn count and generation limit",
+      "approvalRequired": "Opus must confirm actual semantics, fixture, measurable expected trace and whether the pair is genuinely noncommutative; replace pair if it is not."
+    },
+    {
+      "id": "SC-06",
+      "status": "PENDING_TDD",
+      "executionStatus": "BLOCKED",
+      "forward": [
+        "BOOMERANG",
+        "WAVE"
+      ],
+      "reverse": [
+        "WAVE",
+        "BOOMERANG"
+      ],
+      "fixture": null,
+      "expected": null,
+      "investigationFocus": "return trajectory and motion modifier interaction",
+      "approvalRequired": "Opus must confirm actual semantics, fixture, measurable expected trace and whether the pair is genuinely noncommutative; replace pair if it is not."
+    }
+  ]
+}
