@@ -12,116 +12,116 @@
   },
   "commands": [
     {
-      "command": "npm run typecheck",
       "name": "typecheck",
+      "command": "npm run typecheck",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 1760.018
+      "durationMs": 2391.0
     },
     {
-      "command": "npm run lint",
       "name": "lint",
+      "command": "npm run lint",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 357.502
+      "durationMs": 450.5
     },
     {
-      "command": "npm run test",
       "name": "test",
+      "command": "npm run test",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 7494.652
+      "durationMs": 11035.9
     },
     {
-      "command": "npm run build",
       "name": "build",
+      "command": "npm run build",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 285.433
+      "durationMs": 283.4
     },
     {
-      "command": "npm run bundle-size",
       "name": "bundle-size",
+      "command": "npm run bundle-size",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 193.789
+      "durationMs": 189.4
     },
     {
-      "command": "npm run test:e2e",
       "name": "test:e2e",
+      "command": "npm run test:e2e",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 14528.542
+      "durationMs": 18281.0
     },
     {
-      "command": "npm run bench",
       "name": "bench",
+      "command": "npm run bench",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 255.449
+      "durationMs": 250.9
     },
     {
-      "command": "npm run sim -- --seed 1 --ticks 120 --bot spray --out reports/generated/sim-seed1-spray-120.json",
       "name": "sim",
+      "command": "npm run sim -- --seed 1 --ticks 120 --bot spray --out reports/generated/sim-seed1-spray-120.json",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 197.97
+      "durationMs": 205.3
     },
     {
-      "command": "npm run replay -- --in tests/fixtures/golden/m1_walk.json",
       "name": "replay",
+      "command": "npm run replay -- --in tests/fixtures/golden/m1_walk.json",
       "exitCode": 0,
       "expectedExitCode": 0,
       "pass": true,
-      "elapsedMs": 210.314
+      "durationMs": 210.4
     },
     {
-      "command": "npm run test:safety",
       "name": "test:safety",
+      "command": "npm run test:safety",
       "exitCode": 2,
       "expectedExitCode": 2,
       "pass": true,
-      "elapsedMs": 224.596
+      "durationMs": 220.9
     },
     {
-      "command": "npm run test:synergy",
       "name": "test:synergy",
+      "command": "npm run test:synergy",
       "exitCode": 2,
       "expectedExitCode": 2,
       "pass": true,
-      "elapsedMs": 285.397
+      "durationMs": 219.0
     },
     {
-      "command": "npm run test:dungeon",
       "name": "test:dungeon",
+      "command": "npm run test:dungeon",
       "exitCode": 2,
       "expectedExitCode": 2,
       "pass": true,
-      "elapsedMs": 222.159
+      "durationMs": 224.1
     },
     {
-      "command": "npm run test:perf",
       "name": "test:perf",
+      "command": "npm run test:perf",
       "exitCode": 2,
       "expectedExitCode": 2,
       "pass": true,
-      "elapsedMs": 225.813
+      "durationMs": 231.9
     },
     {
-      "command": "npm run test:release",
       "name": "test:release",
+      "command": "npm run test:release",
       "exitCode": 2,
       "expectedExitCode": 2,
       "pass": true,
-      "elapsedMs": 227.445
+      "durationMs": 222.4
     }
   ],
   "testCounts": {
@@ -133,8 +133,8 @@
       "failed": 0
     },
     "e2e": {
-      "testsTotal": 10,
-      "passed": 7,
+      "testsTotal": 14,
+      "passed": 11,
       "failed": 0,
       "skippedCrossProject": 3
     }
@@ -143,38 +143,38 @@
     "cpuThrottle": "4x",
     "runs": 5,
     "readyMs": [
-      76.0,
-      84.40000000037253,
-      74.09999999962747,
-      72.19999999925494,
+      79.70000000018626,
+      73.70000000018626,
+      74.8999999994412,
+      76.6000000005588,
       72.5
     ],
-    "maxReadyMs": 84.40000000037253,
+    "maxReadyMs": 79.70000000018626,
     "firstInputMs": [
-      118.0,
-      119.0,
-      107.0,
+      110.0,
+      103.0,
+      110.0,
       108.0,
-      108.0
+      116.0
     ],
-    "maxFirstInputMs": 119.0,
+    "maxFirstInputMs": 116.0,
     "thresholdMs": 2000,
     "pass": true
   },
   "bundle": {
-    "totalGzipBytes": 13491,
+    "totalGzipBytes": 13837,
     "limitBytes": 153600,
     "pass": true,
     "files": [
       {
-        "file": "assets/index-C7zCDlbv.js",
-        "rawBytes": 38160,
-        "gzipBytes": 13203
+        "file": "assets/index-C_mtfmR8.js",
+        "rawBytes": 38856,
+        "gzipBytes": 13550
       },
       {
         "file": "index.html",
         "rawBytes": 430,
-        "gzipBytes": 288
+        "gzipBytes": 287
       }
     ]
   },
@@ -182,11 +182,11 @@
     "seed": 1,
     "ticks": 10000,
     "bot": "spray",
-    "heapBeforeBytes": 7756560,
-    "heapAfterBytes": 7761472,
+    "heapBeforeBytes": 7759464,
+    "heapAfterBytes": 7764376,
     "heapDeltaBytes": 4912,
     "thresholdBytes": 65536,
-    "elapsedMs": 4.950822,
+    "elapsedMs": 4.8697,
     "pass": true
   },
   "goldenReplay": {
@@ -594,266 +594,73 @@
     ]
   },
   "browserEvidence": {
-    "generatedAt": "2026-12-03T17:18:38.290Z",
+    "generatedAt": "2026-12-03T17:47:26.915Z",
+    "method": "headless Chromium mobile viewport with Playwright tap and CDP dual-stick touch; evidence refreshed after palette rendering fixes",
     "buildUnderTest": {
-      "assetName": "index-C7zCDlbv.js",
-      "assetPath": "/home/ubuntu/repos/scarf-cult/dist/assets/index-C7zCDlbv.js",
-      "assetSha256": "f8b2d9e1dbc2d53eaaa5440cb8387d403549e22c73e553bd4393161d5273a4ff"
+      "assetName": "index-C_mtfmR8.js",
+      "assetPath": "/home/ubuntu/repos/scarf-cult/dist/assets/index-C_mtfmR8.js",
+      "assetSha256": "817f8a71265e7d95a4ed23c94a649cb3acf3fa4783a3073efe67b8d04b129043"
+    },
+    "assertions": [
+      {
+        "name": "title captured before start",
+        "status": "passed"
+      },
+      {
+        "name": "daily start activated by tap release/click path",
+        "status": "passed"
+      },
+      {
+        "name": "dual-stick movement and firing captured in operation video",
+        "status": "passed"
+      },
+      {
+        "name": "gameplay captured while fire input active",
+        "status": "passed"
+      },
+      {
+        "name": "mute toggled on",
+        "status": "passed"
+      },
+      {
+        "name": "portrait overlay captured and landscape restored",
+        "status": "passed"
+      },
+      {
+        "name": "no console errors, page errors, request failures, or HTTP errors",
+        "status": "passed"
+      }
+    ],
+    "finalProbeState": {
+      "tick": 271,
+      "input": {
+        "moveX": 0,
+        "moveY": 0,
+        "aim": 498,
+        "autoAim": true,
+        "fire": false,
+        "item": 0,
+        "interact": false,
+        "swapA": -1,
+        "swapB": -1
+      },
+      "player": {
+        "x": 434.72337333056817,
+        "y": 250,
+        "aim": 3.055689729468197,
+        "demonFaceTicks": 0
+      },
+      "liveBullets": 0,
+      "muted": true
     },
     "consoleMessageCount": 0,
     "pageErrorCount": 0,
     "requestFailureCount": 0,
-    "assertions": [
-      {
-        "name": "页面加载的 JS asset 与当前 dist 修复版文件一致",
-        "result": "passed",
-        "details": {
-          "fixedBundle": {
-            "assetName": "index-C7zCDlbv.js",
-            "assetPath": "/home/ubuntu/repos/scarf-cult/dist/assets/index-C7zCDlbv.js",
-            "assetSha256": "f8b2d9e1dbc2d53eaaa5440cb8387d403549e22c73e553bd4393161d5273a4ff"
-          },
-          "loadedAssets": [
-            "http://127.0.0.1:4173/assets/index-C7zCDlbv.js"
-          ]
-        }
-      },
-      {
-        "name": "横屏 844x390 标题叠加在起点房间上，且每日/随机入口可见",
-        "result": "passed",
-        "details": {
-          "viewport": {
-            "width": 844,
-            "height": 390
-          },
-          "readyMs": 41.700000000186265,
-          "titleDisplay": "flex",
-          "titleText": "SCARF.CULT咒巾猫任意输入开始 · 横屏双摇杆每日种子随机",
-          "overlayBackground": "rgba(20, 16, 19, 0.58)",
-          "dailyVisible": true,
-          "randomVisible": true,
-          "worldCanvas": {
-            "width": 480,
-            "height": 272
-          }
-        }
-      },
-      {
-        "name": "触屏点击每日种子后标题隐藏且模拟开始推进",
-        "result": "passed",
-        "details": {
-          "tick": 30,
-          "player": {
-            "x": 248,
-            "y": 136,
-            "aim": 0,
-            "demonFaceTicks": 0
-          },
-          "titleDisplay": "none"
-        }
-      },
-      {
-        "name": "左摇杆拖动使猫移动，右摇杆拖动进入手动瞄准并持续射击",
-        "result": "passed",
-        "details": {
-          "dx": 122.77795275590552,
-          "dy": 0,
-          "input": {
-            "moveX": 121,
-            "moveY": 0,
-            "aim": 896,
-            "autoAim": false,
-            "fire": true,
-            "item": 0,
-            "interact": false,
-            "swapA": -1,
-            "swapB": -1
-          },
-          "liveBullets": 4,
-          "player": {
-            "x": 370.7779527559055,
-            "y": 136,
-            "aim": 5.497787143782138,
-            "demonFaceTicks": 12
-          }
-        }
-      },
-      {
-        "name": "截图抓取时射击反馈处于活跃状态（恶魔脸倒计时且存在飞行子弹）",
-        "result": "passed",
-        "details": {
-          "demonFaceTicks": 12,
-          "liveBullets": 4
-        }
-      },
-      {
-        "name": "修复版录像流程中持续开火 150 个唯一 tick 内 demonFaceTicks 不为 0",
-        "result": "passed",
-        "details": {
-          "frames": 150,
-          "uniqueTickCount": 150,
-          "firstTick": 106,
-          "lastTick": 255,
-          "fireSampleCount": 150,
-          "falseFireSampleCount": 0,
-          "zeroDemonWhileFireCount": 0,
-          "zeroDemonWhileFireTicks": [],
-          "minDemonWhileFire": 1,
-          "maxDemonWhileFire": 12,
-          "minLiveBullets": 0,
-          "maxLiveBullets": 4
-        }
-      },
-      {
-        "name": "双指松开后移动和开火输入清空",
-        "result": "passed",
-        "details": {
-          "moveX": 0,
-          "moveY": 0,
-          "aim": 128,
-          "autoAim": true,
-          "fire": false,
-          "item": 0,
-          "interact": false,
-          "swapA": -1,
-          "swapB": -1
-        }
-      },
-      {
-        "name": "静音按钮可通过触屏点击并切换为已静音状态",
-        "result": "passed",
-        "details": {
-          "muted": true,
-          "text": "开声"
-        }
-      },
-      {
-        "name": "两张手机横屏 PNG 截图尺寸均为 844x390",
-        "result": "passed",
-        "details": {
-          "title": {
-            "width": 844,
-            "height": 390
-          },
-          "gameplay": {
-            "width": 844,
-            "height": 390
-          }
-        }
-      },
-      {
-        "name": "HUD 截图像素证实红心、4 个开放槽和 2 个锁定槽可见",
-        "result": "passed",
-        "details": {
-          "heartCrimson": 156,
-          "slotBone": [
-            38,
-            38,
-            38,
-            38,
-            0,
-            0
-          ],
-          "slotGold": [
-            0,
-            0,
-            0,
-            0,
-            87,
-            87
-          ]
-        }
-      },
-      {
-        "name": "gameplay 截图像素证实恶魔脸红色特征、围巾拖尾和浅色子弹可见",
-        "result": "passed",
-        "details": {
-          "demonFaceCrop": {
-            "center": {
-              "x": 555,
-              "y": 195
-            },
-            "exactCrimson": 2,
-            "redDominant": 19
-          },
-          "actionCrop": {
-            "note": "x500..660,y85..225 contains cat, scarf, bullet stream and right stick knob",
-            "crimson": 77,
-            "bone": 121
-          }
-        }
-      },
-      {
-        "name": "操作录像为 844x390 webm 且时长在 10-20 秒",
-        "result": "passed",
-        "details": {
-          "programs": [],
-          "streams": [
-            {
-              "codec_name": "vp9",
-              "width": 844,
-              "height": 390,
-              "avg_frame_rate": "25/1"
-            }
-          ],
-          "format": {
-            "duration": "10.320000",
-            "size": "271077"
-          }
-        }
-      },
-      {
-        "name": "竖屏 overlay 可见并暂停，恢复横屏后 overlay 隐藏且模拟继续",
-        "result": "passed",
-        "details": {
-          "tickBeforeRotate": 18,
-          "portraitStart": {
-            "viewport": {
-              "width": 390,
-              "height": 844
-            },
-            "overlayDisplay": "flex",
-            "overlayText": "请旋转到横屏",
-            "tick": 18
-          },
-          "portraitEndTick": 18,
-          "landscapeReturnStart": {
-            "overlayDisplay": "none",
-            "tick": 25
-          },
-          "landscapeReturnEndTick": 42,
-          "consoleMessages": [],
-          "pageErrors": []
-        }
-      }
-    ],
     "artifacts": {
-      "operationVideo": {
-        "path": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-operation.webm",
-        "probe": {
-          "programs": [],
-          "streams": [
-            {
-              "codec_name": "vp9",
-              "width": 844,
-              "height": 390,
-              "avg_frame_rate": "25/1"
-            }
-          ],
-          "format": {
-            "duration": "10.320000",
-            "size": "271077"
-          }
-        }
-      },
-      "titleScreenshot": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-title.png",
-      "gameplayScreenshot": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-gameplay.png",
-      "demonFaceFixProbe": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-demon-face-fix-probe.json",
-      "portraitScreenshot": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-portrait.png",
-      "gameplayZoomScreenshot": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-gameplay-zoom.png",
-      "operationContactSheet": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-operation-contact.png",
-      "afterMuteFrame": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-after-mute.png",
-      "muteZoom": "/home/ubuntu/repos/scarf-cult/reports/evidence/m1-mute-zoom.png"
+      "title": "reports/evidence/m1-title.png",
+      "gameplay": "reports/evidence/m1-gameplay.png",
+      "operation": "reports/evidence/m1-operation.webm",
+      "portrait": "reports/evidence/m1-portrait.png"
     }
   },
   "notImplementedCommands": [

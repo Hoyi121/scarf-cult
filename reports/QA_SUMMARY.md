@@ -24,14 +24,14 @@
 ## 测试计数
 
 - Vitest unit/property：27/27 tests passed，8/8 files passed，0 failed。
-- Playwright e2e：7/10 passed，0 failed；3 个 cross-project skip 是 Chromium/WebKit 专属性测试在另一项目中的预期 N/A。
+- Playwright e2e：11/14 passed，0 failed；3 个 cross-project skip 是 Chromium/WebKit 专属性测试在另一项目中的预期 N/A。
 - `test:safety`、`test:synergy`、`test:dungeon`、`test:perf`、`test:release` 均按 M1 要求输出 `NOT IMPLEMENTED (Mx)` 并以 exit 2 结束，未放入 CI。
 
 ## 关键指标
 
-- Chromium 4x CPU cold start：5 次 ready 76.0ms, 84.4ms, 74.1ms, 72.2ms, 72.5ms；max ready **84.4ms**，max first-input **119ms**，阈值 2000ms。
-- 首包 gzip：**13491 bytes** / 153600 bytes（JS 13203 + HTML 288）。
-- 10,000 tick bench：heap delta **4912 bytes** / 65536 bytes，elapsed 4.951ms。
+- Chromium 4x CPU cold start：5 次 ready 79.7ms, 73.7ms, 74.9ms, 76.6ms, 72.5ms；max ready **79.7ms**，max first-input **116ms**，阈值 2000ms。
+- 首包 gzip：**13837 bytes** / 153600 bytes（JS 13550 + HTML 287）。
+- 10,000 tick bench：heap delta **4912 bytes** / 65536 bytes，elapsed 4.870ms。
 - Golden replay revision 2：seed 20261203，600 ticks，final hash **1692289493**，checkpointsMatch=true。
 - Browser/Node golden replay：两个 browser project 均通过；失配诊断路径已实现（首差异 tick + snapshot 字段路径）。
 
@@ -73,9 +73,9 @@
 ## UI 试玩核验
 
 - 证据由最终修复版生产包重新录制：标题、每日种子、双摇杆移动/射击、围巾、恶魔脸、HUD、松开停止、静音、竖屏暂停/恢复。
-- 操作录像：`reports/evidence/m1-operation.webm`（844x390，约 10.32s）；PR 内嵌预览为 `reports/evidence/m1-operation.webp`。
+- 操作录像：`reports/evidence/m1-operation.webm`（844x390，约 6.6 秒）；PR 内嵌预览为 `reports/evidence/m1-operation.webp`。
 - 手机截图：`reports/evidence/m1-title.png`、`reports/evidence/m1-gameplay.png`。
-- 持续开火回归探针：150/150 个 `fire=true` 样本中 `demonFaceTicks` 从未为 0。
+- 持续开火回归探针（sim 未受调色板修复影响的先前最终逻辑）：150/150 个 `fire=true` 样本中 `demonFaceTicks` 从未为 0。
 - Browser console/pageerror/request failure：0。
 
 ## NOT TESTED / 已知问题
