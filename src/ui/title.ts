@@ -86,15 +86,10 @@ export function createTitleOverlay(onStart: (choice: SeedChoice) => void): Title
     onStart(choice);
   };
 
-  element.addEventListener('pointerdown', (event) => {
-    const target = event.target as HTMLElement;
-    const button = target.closest<HTMLButtonElement>('[data-seed-choice]');
-    start(button?.dataset.seedChoice === 'random' ? 'random' : 'daily');
-  });
   element.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     const button = target.closest<HTMLButtonElement>('[data-seed-choice]');
-    if (button) start(button.dataset.seedChoice === 'random' ? 'random' : 'daily');
+    start(button?.dataset.seedChoice === 'random' ? 'random' : 'daily');
   });
 
   const keyHandler = (event: KeyboardEvent): void => {

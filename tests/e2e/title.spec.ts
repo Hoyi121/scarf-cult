@@ -27,3 +27,14 @@ test('keyboard Tab navigation can focus and start the random seed button', async
   await expect(overlay).toBeHidden();
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.seed())).toBe(123456789);
 });
+
+test('touch activation waits for click release instead of pointerdown', async ({ page }) => {
+  await page.goto('/?test=1');
+  const overlay = page.getByTestId('title-overlay');
+  const random = page.getByTestId('start-random');
+
+  await random.dispatchEvent('pointerdown');
+  await expect(overlay).toBeVisible();
+  await random.dispatchEvent('click');
+  await expect(overlay).toBeHidden();
+});
