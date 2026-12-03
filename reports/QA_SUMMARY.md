@@ -73,7 +73,7 @@
 ## UI 试玩核验
 
 - 证据由最终修复版生产包重新录制：标题、每日种子、双摇杆移动/射击、围巾、恶魔脸、HUD、松开停止、静音、竖屏暂停/恢复。
-- 操作录像：`reports/evidence/m1-operation.webm`（844x390，约 10.32s）。
+- 操作录像：`reports/evidence/m1-operation.webm`（844x390，约 10.32s）；PR 内嵌预览为 `reports/evidence/m1-operation.webp`。
 - 手机截图：`reports/evidence/m1-title.png`、`reports/evidence/m1-gameplay.png`。
 - 持续开火回归探针：150/150 个 `fire=true` 样本中 `demonFaceTicks` 从未为 0。
 - Browser console/pageerror/request failure：0。
