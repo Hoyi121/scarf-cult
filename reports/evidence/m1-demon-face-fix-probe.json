@@ -1,0 +1,1433 @@
+{
+  "generatedAt": "2026-12-03T17:14:30.308Z",
+  "purpose": "focused post-fix regression: continuous right-stick fire must keep demonFaceTicks nonzero while fire=true",
+  "url": "http://127.0.0.1:4173/?test=1",
+  "viewport": {
+    "width": 844,
+    "height": 390,
+    "orientation": "landscape",
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "inputMethod": "Playwright touchscreen.tap for daily seed; Chromium CDP Input.dispatchTouchEvent for held right stick",
+  "servedAssets": [
+    "http://127.0.0.1:4173/assets/index-C7zCDlbv.js"
+  ],
+  "pass": true,
+  "summary": {
+    "frames": 173,
+    "uniqueTickCount": 170,
+    "firstTick": 13,
+    "lastTick": 185,
+    "fireSampleCount": 173,
+    "uniqueFireTicks": 170,
+    "falseFireSampleCount": 0,
+    "zeroDemonWhileFireCount": 0,
+    "zeroDemonWhileFireTicks": [],
+    "minDemonWhileFire": 1,
+    "maxDemonWhileFire": 12,
+    "minLiveBullets": 1,
+    "maxLiveBullets": 5,
+    "releaseInput": {
+      "moveX": 0,
+      "moveY": 0,
+      "aim": 896,
+      "autoAim": true,
+      "fire": false,
+      "item": 0,
+      "interact": false,
+      "swapA": -1,
+      "swapB": -1
+    }
+  },
+  "consoleMessages": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpErrorResponses": [],
+  "samples": [
+    {
+      "frame": 0,
+      "tick": 13,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 1,
+      "tick": 14,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 2,
+      "tick": 16,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 3,
+      "tick": 16,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 4,
+      "tick": 17,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 5,
+      "tick": 19,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 6,
+      "tick": 19,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 7,
+      "tick": 20,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 8,
+      "tick": 21,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 1
+    },
+    {
+      "frame": 9,
+      "tick": 22,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 10,
+      "tick": 23,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 11,
+      "tick": 24,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 12,
+      "tick": 25,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 13,
+      "tick": 26,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 14,
+      "tick": 27,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 15,
+      "tick": 28,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 16,
+      "tick": 29,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 17,
+      "tick": 30,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 18,
+      "tick": 31,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 19,
+      "tick": 32,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 20,
+      "tick": 33,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 2
+    },
+    {
+      "frame": 21,
+      "tick": 34,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 22,
+      "tick": 35,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 23,
+      "tick": 36,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 24,
+      "tick": 37,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 25,
+      "tick": 38,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 26,
+      "tick": 39,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 27,
+      "tick": 40,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 28,
+      "tick": 41,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 29,
+      "tick": 43,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 30,
+      "tick": 43,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 31,
+      "tick": 44,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 32,
+      "tick": 45,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 33,
+      "tick": 46,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 34,
+      "tick": 47,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 35,
+      "tick": 48,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 36,
+      "tick": 49,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 37,
+      "tick": 50,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 38,
+      "tick": 51,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 39,
+      "tick": 52,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 40,
+      "tick": 53,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 41,
+      "tick": 54,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 42,
+      "tick": 55,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 43,
+      "tick": 56,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 44,
+      "tick": 57,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 45,
+      "tick": 58,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 5
+    },
+    {
+      "frame": 46,
+      "tick": 59,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 5
+    },
+    {
+      "frame": 47,
+      "tick": 60,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 5
+    },
+    {
+      "frame": 48,
+      "tick": 61,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 5
+    },
+    {
+      "frame": 49,
+      "tick": 62,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 5
+    },
+    {
+      "frame": 50,
+      "tick": 63,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 51,
+      "tick": 64,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 52,
+      "tick": 65,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 53,
+      "tick": 66,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 54,
+      "tick": 67,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 55,
+      "tick": 68,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 56,
+      "tick": 69,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 57,
+      "tick": 70,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 58,
+      "tick": 71,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 59,
+      "tick": 72,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 60,
+      "tick": 73,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 61,
+      "tick": 74,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 62,
+      "tick": 75,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 63,
+      "tick": 76,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 64,
+      "tick": 77,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 65,
+      "tick": 78,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 66,
+      "tick": 79,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 67,
+      "tick": 80,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 68,
+      "tick": 81,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 69,
+      "tick": 82,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 70,
+      "tick": 83,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 71,
+      "tick": 84,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 72,
+      "tick": 85,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 73,
+      "tick": 86,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 74,
+      "tick": 87,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 75,
+      "tick": 88,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 76,
+      "tick": 89,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 77,
+      "tick": 90,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 78,
+      "tick": 91,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 79,
+      "tick": 92,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 80,
+      "tick": 93,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 81,
+      "tick": 94,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 82,
+      "tick": 95,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 83,
+      "tick": 96,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 84,
+      "tick": 97,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 85,
+      "tick": 98,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 86,
+      "tick": 99,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 87,
+      "tick": 100,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 88,
+      "tick": 101,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 89,
+      "tick": 102,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 90,
+      "tick": 103,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 91,
+      "tick": 104,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 92,
+      "tick": 105,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 93,
+      "tick": 106,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 94,
+      "tick": 107,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 95,
+      "tick": 108,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 96,
+      "tick": 109,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 97,
+      "tick": 110,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 98,
+      "tick": 111,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 99,
+      "tick": 112,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 100,
+      "tick": 113,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 101,
+      "tick": 114,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 102,
+      "tick": 115,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 103,
+      "tick": 116,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 104,
+      "tick": 117,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 105,
+      "tick": 118,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 106,
+      "tick": 119,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 107,
+      "tick": 120,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 108,
+      "tick": 121,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 109,
+      "tick": 122,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 110,
+      "tick": 123,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 111,
+      "tick": 124,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 112,
+      "tick": 125,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 113,
+      "tick": 126,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 114,
+      "tick": 127,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 115,
+      "tick": 128,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 116,
+      "tick": 129,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 117,
+      "tick": 130,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 118,
+      "tick": 131,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 119,
+      "tick": 132,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 120,
+      "tick": 133,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 121,
+      "tick": 134,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 122,
+      "tick": 135,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 123,
+      "tick": 136,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 124,
+      "tick": 137,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 125,
+      "tick": 138,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 126,
+      "tick": 139,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 127,
+      "tick": 140,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 128,
+      "tick": 141,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 129,
+      "tick": 142,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 130,
+      "tick": 143,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 131,
+      "tick": 144,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 132,
+      "tick": 145,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 133,
+      "tick": 146,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 134,
+      "tick": 147,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 135,
+      "tick": 148,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 136,
+      "tick": 149,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 137,
+      "tick": 150,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 138,
+      "tick": 151,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 139,
+      "tick": 152,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 140,
+      "tick": 153,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 141,
+      "tick": 154,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 142,
+      "tick": 155,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 143,
+      "tick": 156,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 144,
+      "tick": 157,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 145,
+      "tick": 158,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 146,
+      "tick": 159,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 147,
+      "tick": 160,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 148,
+      "tick": 161,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 149,
+      "tick": 162,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 150,
+      "tick": 163,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 151,
+      "tick": 164,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 152,
+      "tick": 165,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 153,
+      "tick": 166,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 154,
+      "tick": 167,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 155,
+      "tick": 168,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 156,
+      "tick": 169,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 157,
+      "tick": 170,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 158,
+      "tick": 171,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 159,
+      "tick": 172,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 160,
+      "tick": 173,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 161,
+      "tick": 174,
+      "demonFaceTicks": 4,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 162,
+      "tick": 175,
+      "demonFaceTicks": 3,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 163,
+      "tick": 176,
+      "demonFaceTicks": 2,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 164,
+      "tick": 177,
+      "demonFaceTicks": 1,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 165,
+      "tick": 178,
+      "demonFaceTicks": 12,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 166,
+      "tick": 179,
+      "demonFaceTicks": 11,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 167,
+      "tick": 180,
+      "demonFaceTicks": 10,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 168,
+      "tick": 181,
+      "demonFaceTicks": 9,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 169,
+      "tick": 182,
+      "demonFaceTicks": 8,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 4
+    },
+    {
+      "frame": 170,
+      "tick": 183,
+      "demonFaceTicks": 7,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 171,
+      "tick": 184,
+      "demonFaceTicks": 6,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    },
+    {
+      "frame": 172,
+      "tick": 185,
+      "demonFaceTicks": 5,
+      "fire": true,
+      "autoAim": false,
+      "liveBullets": 3
+    }
+  ]
+}

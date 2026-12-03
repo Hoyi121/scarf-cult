@@ -1,0 +1,200 @@
+import type { SimulationState } from '../index';
+import type { BulletPool } from '../bullets/types';
+import { hashSim } from './hash';
+
+export interface SimSnapshot {
+  readonly v: 1;
+  readonly tick: number;
+  readonly hash: number;
+  readonly data: unknown;
+}
+
+function bulletPoolData(pool: BulletPool): unknown {
+  const items: unknown[] = [];
+  for (let i = 0; i < pool.items.length; i += 1) {
+    const b = pool.items[i];
+    items.push({
+      poolIndex: b.poolIndex,
+      alive: b.alive,
+      serial: b.serial,
+      nextFree: b.nextFree,
+      id: b.id,
+      owner: b.owner,
+      generation: b.generation,
+      pipelineId: b.pipelineId,
+      segment: b.segment,
+      x: b.x,
+      y: b.y,
+      vx: b.vx,
+      vy: b.vy,
+      originX: b.originX,
+      originY: b.originY,
+      originAngle: b.originAngle,
+      radius: b.radius,
+      damage: b.damage,
+      life: b.life,
+      maxLife: b.maxLife,
+      ending: b.ending,
+      lastHitId: b.lastHitId,
+      ignoreId: b.ignoreId,
+      ignoreUntil: b.ignoreUntil,
+      hitIds: Array.from(b.hitIds),
+      hitCursor: b.hitCursor,
+      charmState: Array.from(b.charmState),
+      spawnedAt: b.spawnedAt,
+      prevLive: b.prevLive,
+      nextLive: b.nextLive,
+    });
+  }
+  return {
+    capacity: pool.capacity,
+    freeHead: pool.freeHead,
+    liveCount: pool.liveCount,
+    droppedSpawns: pool.droppedSpawns,
+    liveHead: pool.liveHead,
+    liveTail: pool.liveTail,
+    items,
+  };
+}
+
+export function snapshotSim(sim: SimulationState): SimSnapshot {
+  const eventItems: unknown[] = [];
+  for (let i = 0; i < sim.events.count; i += 1) {
+    const ev = sim.events.items[i];
+    eventItems.push({ type: ev.type, a: ev.a, b: ev.b, c: ev.c, d: ev.d });
+  }
+
+  const pipelines: unknown[] = [];
+  for (let i = 0; i < sim.pipelines.length; i += 1) {
+    const pipeline = sim.pipelines[i];
+    if (pipeline === null) {
+      pipelines.push(null);
+    } else {
+      const segments: unknown[] = [];
+      for (let j = 0; j < pipeline.segments.length; j += 1) {
+        const segment = pipeline.segments[j];
+        const charmIds: string[] = [];
+        for (let k = 0; k < segment.charms.length; k += 1) charmIds.push(segment.charms[k].id);
+        segments.push({
+          index: segment.index,
+          charms: charmIds,
+          slots: Array.from(segment.slots),
+          spawner: segment.spawner === null ? null : segment.spawner.id,
+        });
+      }
+      pipelines.push({
+        id: pipeline.id,
+        slots: Array.from(pipeline.slots),
+        segments,
+        refCount: pipeline.refCount,
+      });
+    }
+  }
+
+  const rooms: unknown[] = [];
+  for (let i = 0; i < sim.dungeon.rooms.length; i += 1) {
+    const room = sim.dungeon.rooms[i];
+    rooms.push({
+      id: room.id,
+      gx: room.gx,
+      gy: room.gy,
+      type: room.type,
+      doors: room.doors,
+      depth: room.depth,
+      isDeadEnd: room.isDeadEnd,
+      templateId: room.templateId,
+      entrySpawn: room.entrySpawn,
+      enemyMinDistFromEntry: room.enemyMinDistFromEntry,
+      cleared: room.cleared,
+      rewardTaken: room.rewardTaken,
+    });
+  }
+
+  const data = {
+    tick: sim.tick,
+    seed: sim.seed,
+    rng: {
+      dungeon: sim.rng.dungeon.state,
+      loot: sim.rng.loot.state,
+      ai: sim.rng.ai.state,
+      combat: sim.rng.combat.state,
+      fx: sim.rng.fx.state,
+    },
+    phase: sim.phase,
+    hitstop: sim.hitstop,
+    hitstopCooldown: sim.hitstopCooldown,
+    player: {
+      x: sim.player.x,
+      y: sim.player.y,
+      vx: sim.player.vx,
+      vy: sim.player.vy,
+      hp: sim.player.hp,
+      maxHp: sim.player.maxHp,
+      iframes: sim.player.iframes,
+      aim: sim.player.aim,
+      fireCooldown: sim.player.fireCooldown,
+      openSlots: sim.player.openSlots,
+      charms: Array.from(sim.player.charms),
+      base: {
+        maxSpeed: sim.player.base.maxSpeed,
+        accel: sim.player.base.accel,
+        decel: sim.player.base.decel,
+        fireInterval: sim.player.base.fireInterval,
+      },
+      statuses: sim.player.statuses.map((s) => ({ id: s.id, ticksLeft: s.ticksLeft })),
+      demonFaceTicks: sim.player.demonFaceTicks,
+    },
+    pipeline: pipelines[sim.pipeline.id],
+    pipelines,
+    bullets: bulletPoolData(sim.bullets),
+    enemyBullets: bulletPoolData(sim.enemyBullets),
+    enemies: {
+      capacity: sim.enemies.capacity,
+      liveCount: sim.enemies.liveCount,
+      items: sim.enemies.items.map((e) => ({
+        poolIndex: e.poolIndex,
+        alive: e.alive,
+        id: e.id,
+        x: e.x,
+        y: e.y,
+        vx: e.vx,
+        vy: e.vy,
+        hp: e.hp,
+        dying: e.dying,
+        spawnedAt: e.spawnedAt,
+      })),
+    },
+    dungeon: {
+      seed: sim.dungeon.seed,
+      gridW: sim.dungeon.gridW,
+      gridH: sim.dungeon.gridH,
+      rooms,
+      cell: Array.from(sim.dungeon.cell),
+      startId: sim.dungeon.startId,
+      bossId: sim.dungeon.bossId,
+      attempts: sim.dungeon.attempts,
+    },
+    roomId: sim.roomId,
+    waveIndex: sim.waveIndex,
+    waveDelay: sim.waveDelay,
+    doorsOpen: sim.doorsOpen,
+    lures: sim.lures.map((l) => ({ x: l.x, y: l.y, ticksLeft: l.ticksLeft })),
+    pickups: sim.pickups.map((p) => ({ x: p.x, y: p.y, kind: p.kind, charmIndex: p.charmIndex })),
+    items: { can: sim.items.can, catnip: sim.items.catnip },
+    boss: sim.boss,
+    events: { count: sim.events.count, dropped: sim.events.dropped, items: eventItems },
+    counters: {
+      droppedSpawns: sim.counters.droppedSpawns,
+      generationBlocked: sim.counters.generationBlocked,
+      maxLiveBullets: sim.counters.maxLiveBullets,
+      kills: sim.counters.kills,
+    },
+    nextEntityId: sim.nextEntityId,
+  };
+
+  return { v: 1, tick: sim.tick, hash: hashSim(sim), data };
+}
+
+export function snapshotJsonRoundTrip(snapshot: SimSnapshot): SimSnapshot {
+  return JSON.parse(JSON.stringify(snapshot)) as SimSnapshot;
+}

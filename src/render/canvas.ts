@@ -1,0 +1,158 @@
+import { PAL } from '../data/palette';
+import { ARENA_H, ARENA_W, PLAYER_BULLET_CAP } from '../data/tuning';
+import type { SimulationState } from '../sim/index';
+import type { StickVisualState } from '../ui/sticks';
+import { drawSticks } from '../ui/sticks';
+import { drawBullets } from './bullets';
+import { drawCat } from './cat';
+import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
+import { drawHud } from './hud';
+import { drawRoom } from './room';
+import { createScarfState, resetScarf, updateAndDrawScarf } from './scarf';
+
+export interface Renderer {
+  readonly container: HTMLDivElement;
+  readonly worldCanvas: HTMLCanvasElement;
+  readonly fxCanvas: HTMLCanvasElement;
+  readonly hudCanvas: HTMLCanvasElement;
+  readonly scale: number;
+  resize(): void;
+  capturePrevious(sim: SimulationState): void;
+  consumeEvents(sim: SimulationState): void;
+  render(sim: SimulationState, alpha: number, dtMs: number, sticks: StickVisualState): void;
+  reset(sim: SimulationState): void;
+  setParticlesEnabled(enabled: boolean): void;
+  readonly fxState: FxState;
+}
+
+function makeCanvas(width: number, height: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  canvas.style.position = 'absolute';
+  canvas.style.left = '0';
+  canvas.style.top = '0';
+  canvas.style.imageRendering = 'pixelated';
+  return canvas;
+}
+
+export function createRenderer(root: HTMLElement): Renderer {
+  const container = document.createElement('div');
+  container.style.position = 'fixed';
+  container.style.inset = '0';
+  container.style.overflow = 'hidden';
+  container.style.background = PAL.INK;
+  container.style.touchAction = 'none';
+  container.style.userSelect = 'none';
+  container.style.webkitUserSelect = 'none';
+
+  const stage = document.createElement('div');
+  stage.style.position = 'absolute';
+  stage.style.width = `${ARENA_W}px`;
+  stage.style.height = `${ARENA_H}px`;
+
+  const worldCanvas = makeCanvas(ARENA_W, ARENA_H);
+  worldCanvas.dataset.testid = 'world-canvas';
+  const fxCanvas = makeCanvas(ARENA_W, ARENA_H);
+  fxCanvas.dataset.testid = 'fx-canvas';
+  const hudCanvas = makeCanvas(ARENA_W, ARENA_H);
+  hudCanvas.dataset.testid = 'hud-canvas';
+  stage.append(worldCanvas, fxCanvas, hudCanvas);
+  container.append(stage);
+  root.append(container);
+
+  const worldCtx = worldCanvas.getContext('2d');
+  const fxCtx = fxCanvas.getContext('2d');
+  const hudCtx = hudCanvas.getContext('2d');
+  if (!worldCtx || !fxCtx || !hudCtx) throw new Error('Canvas 2D unavailable');
+  worldCtx.imageSmoothingEnabled = false;
+  fxCtx.imageSmoothingEnabled = false;
+  hudCtx.imageSmoothingEnabled = false;
+
+  let scale = 1;
+  const prevPlayer = { x: 0, y: 0 };
+  const prevBulletX = new Float64Array(PLAYER_BULLET_CAP);
+  const prevBulletY = new Float64Array(PLAYER_BULLET_CAP);
+  const scarf = createScarfState();
+  const fxState = createFxState();
+
+  function resize(): void {
+    const sx = window.innerWidth / ARENA_W;
+    const sy = window.innerHeight / ARENA_H;
+    scale = Math.max(1, Math.floor(Math.min(sx, sy)));
+    const cssW = ARENA_W * scale;
+    const cssH = ARENA_H * scale;
+    stage.style.width = `${cssW}px`;
+    stage.style.height = `${cssH}px`;
+    stage.style.left = `${Math.floor((window.innerWidth - cssW) / 2)}px`;
+    stage.style.top = `${Math.floor((window.innerHeight - cssH) / 2)}px`;
+    for (const canvas of [worldCanvas, fxCanvas, hudCanvas]) {
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+    }
+  }
+
+  const renderer: Renderer = {
+    container,
+    worldCanvas,
+    fxCanvas,
+    hudCanvas,
+    get scale() {
+      return scale;
+    },
+    resize,
+    capturePrevious(sim: SimulationState): void {
+      prevPlayer.x = sim.player.x;
+      prevPlayer.y = sim.player.y;
+      for (let i = 0; i < sim.bullets.items.length; i += 1) {
+        prevBulletX[i] = sim.bullets.items[i].x;
+        prevBulletY[i] = sim.bullets.items[i].y;
+      }
+    },
+    consumeEvents(sim: SimulationState): void {
+      consumeSimEvents(fxState, sim.events);
+    },
+    render(sim: SimulationState, alpha: number, dtMs: number, sticks: StickVisualState): void {
+      const x = prevPlayer.x + (sim.player.x - prevPlayer.x) * alpha;
+      const y = prevPlayer.y + (sim.player.y - prevPlayer.y) * alpha;
+      worldCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+      fxCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+      hudCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+
+      drawRoom(worldCtx, sim.roomGrid);
+      updateAndDrawScarf(worldCtx, scarf, x, y, sim.player.aim, dtMs);
+      drawBullets(worldCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
+      const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
+      drawCat(worldCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, performance.now());
+      // Palette compliance is produced by drawing discipline; no per-frame pixel rewrite.
+      updateAndDrawFx(fxCtx, fxState, dtMs);
+      drawHud(hudCtx, sim.player);
+      const rect = stage.getBoundingClientRect();
+      drawSticks(
+        hudCtx,
+        sticks,
+        (clientX) => (clientX - rect.left) / scale,
+        (clientY) => (clientY - rect.top) / scale,
+      );
+    },
+    reset(sim: SimulationState): void {
+      prevPlayer.x = sim.player.x;
+      prevPlayer.y = sim.player.y;
+      for (let i = 0; i < sim.bullets.items.length; i += 1) {
+        prevBulletX[i] = sim.bullets.items[i].x;
+        prevBulletY[i] = sim.bullets.items[i].y;
+      }
+      resetScarf(scarf, sim.player.x, sim.player.y, sim.player.aim);
+      clearFx(fxState);
+    },
+    setParticlesEnabled(enabled: boolean): void {
+      fxState.enabled = enabled;
+      if (!enabled) clearFx(fxState);
+    },
+    fxState,
+  };
+
+  resize();
+  window.addEventListener('resize', resize);
+  return renderer;
+}

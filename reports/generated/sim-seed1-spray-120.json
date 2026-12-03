@@ -1,0 +1,17 @@
+{
+  "seed": 1,
+  "ticks": 120,
+  "bot": "spray",
+  "finalHash": 1445180855,
+  "checkpoints": [
+    4073557083,
+    1445180855
+  ],
+  "counters": {
+    "droppedSpawns": 0,
+    "generationBlocked": 0,
+    "maxLiveBullets": 5,
+    "kills": 0,
+    "liveBullets": 3
+  }
+}
