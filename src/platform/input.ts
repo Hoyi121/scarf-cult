@@ -163,8 +163,12 @@ export function createInputController(): InputController {
       let moveY = 0;
       if (left !== null) {
         const maxDist = 42;
-        moveX = quantizeAxis(((left.x - left.originX) / maxDist) * 127);
-        moveY = quantizeAxis(((left.y - left.originY) / maxDist) * 127);
+        const dx = left.x - left.originX;
+        const dy = left.y - left.originY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const scale = dist > maxDist ? maxDist / dist : 1;
+        moveX = quantizeAxis(((dx / maxDist) * 127) * scale);
+        moveY = quantizeAxis(((dy / maxDist) * 127) * scale);
       } else {
         moveX = (keys.has('d') ? 127 : 0) + (keys.has('a') ? -127 : 0);
         moveY = (keys.has('s') ? 127 : 0) + (keys.has('w') ? -127 : 0);

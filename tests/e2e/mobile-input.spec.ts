@@ -64,6 +64,16 @@ test.describe('mobile dual-stick input', () => {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
+        { x: 184, y: 242, id: 1 },
+        { x: 732, y: 190, id: 2 },
+      ],
+    });
+    await expect.poll(async () => (await inputState(page)).moveX).toBe(114);
+    expect((await inputState(page)).moveY).toBe(57);
+
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
         { x: 140, y: 200, id: 1 },
         { x: 702, y: 201, id: 2 },
       ],
@@ -118,6 +128,11 @@ test.describe('mobile dual-stick input', () => {
     await pointer('pointermove', 2, 732, 190);
     await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(100);
     expect((await inputState(page)).autoAim).toBe(false);
+
+    await pointer('pointermove', 1, 184, 242);
+    await expect.poll(async () => (await inputState(page)).moveX).toBe(114);
+    expect((await inputState(page)).moveY).toBe(57);
+    await pointer('pointermove', 1, 140, 200);
 
     await pointer('pointermove', 2, 702, 201);
     await expect.poll(async () => (await inputState(page)).autoAim).toBe(true);
