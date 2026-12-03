@@ -97,10 +97,16 @@ export function createTitleOverlay(onStart: (choice: SeedChoice) => void): Title
     if (button) start(button.dataset.seedChoice === 'random' ? 'random' : 'daily');
   });
 
-  const keyHandler = (): void => {
-    if (visible) start('daily');
+  const keyHandler = (event: KeyboardEvent): void => {
+    if (!visible || event.key === 'Tab') return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('[data-seed-choice]') !== null) return;
+    start('daily');
   };
   window.addEventListener('keydown', keyHandler);
+  queueMicrotask(() => {
+    if (visible) daily.focus({ preventScroll: true });
+  });
 
   return {
     element,
@@ -108,6 +114,7 @@ export function createTitleOverlay(onStart: (choice: SeedChoice) => void): Title
       visible = true;
       started = false;
       element.style.display = 'flex';
+      daily.focus({ preventScroll: true });
     },
     hide(): void {
       visible = false;

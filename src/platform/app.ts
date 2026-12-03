@@ -13,6 +13,7 @@ interface ScarfTestApi {
   tick(): number;
   input(): InputFrame;
   start(choice: SeedChoice): void;
+  seed(): number;
   runReplay(seed: number, inputs: InputFrame[], includeSnapshots?: boolean): { finalHash: number; checkpoints: number[]; ticks: number; snapshots?: unknown[] };
   setParticlesEnabled(enabled: boolean): void;
   player(): { x: number; y: number; aim: number; demonFaceTicks: number };
@@ -156,6 +157,9 @@ export function startApp(): void {
       },
       start(choice: SeedChoice): void {
         startGame(choice);
+      },
+      seed(): number {
+        return seed;
       },
       runReplay(replaySeed: number, inputs: InputFrame[], includeSnapshots = false): { finalHash: number; checkpoints: number[]; ticks: number; snapshots?: unknown[] } {
         const replaySim = createSim({ mode: 'run', startCharms: [] }, replaySeed);
