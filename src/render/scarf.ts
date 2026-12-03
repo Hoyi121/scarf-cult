@@ -84,20 +84,13 @@ export function updateAndDrawScarf(
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, ARENA_W, ARENA_H);
-  ctx.arc(anchorX, anchorY, 5.2, 0, Math.PI * 2);
+  ctx.arc(anchorX, anchorY, 8, 0, Math.PI * 2);
   ctx.clip('evenodd');
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = PAL.INK;
-  ctx.lineWidth = 5.5;
-  ctx.beginPath();
-  ctx.moveTo(state.x[0], state.y[0]);
-  for (let i = 1; i < SCARF_NODES; i += 1) ctx.lineTo(state.x[i], state.y[i]);
-  ctx.stroke();
-
   ctx.strokeStyle = PAL.CRIMSON;
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(state.x[0], state.y[0]);
   for (let i = 1; i < SCARF_NODES; i += 1) ctx.lineTo(state.x[i], state.y[i]);
