@@ -17,7 +17,7 @@
 | Phase 3 修正 | 世界/FX/HUD 合并为单 Canvas 合成并缓存房间污渍层；补充 Linux WebKit 合成坐标兜底 | `c4c6510d88a866622fc4b2bf68a44b378112ccbf` |
 | Phase 3 修正 | WebKit 输入探针等待边栏布局稳定，消除 CI 首帧竞态 | `d29084fe82278f3474ea7c382bb0d4868b1344ec` |
 | 最终证据 | 晨间操作录像、抽屉统计截图与验证 JSON | `375e6735e9fb944c0493161b5badbbf5a2883e56` |
-| Review 修正 | 修复管线饱和覆盖、下游双子弹流、死亡后继续战斗、分裂重击、快速弹 tunneling、燃烧节奏/残层；新增 6 项回归测试 | `094f4dd72f5c876fcfa3bebe15e12adcd8f2b06d` … `4085b14cd84f8e8ee215a5c62ad3e29486b2dba0` |
+| Review 修正 | 修复管线饱和覆盖、下游双子弹流、死亡后继续战斗/无法重开、分裂重击、快速弹 tunneling、入轨 phantom hit、燃烧节奏/残层；新增 7 项回归测试 | `094f4dd72f5c876fcfa3bebe15e12adcd8f2b06d` … `3b268b938afad498af40fab96e3c81d859e1e864` |
 
 ## 2. 自动化验收汇总
 
@@ -27,7 +27,7 @@
 |---|---|
 | `npm run typecheck` | PASS |
 | `npm run lint`（sim purity + palette） | PASS |
-| `npm run test` / Vitest | **42/42 PASS**，11 个测试文件 |
+| `npm run test` / Vitest | **43/43 PASS**，11 个测试文件 |
 | `npm run build` | PASS；JS gzip **25.05 kB** |
 | `npm run test:e2e` / Playwright | **13 passed / 3 skipped / 0 failed**；3 个 skip 是 Chromium/WebKit 互斥输入路径 |
 | 满载 Console Error | **0** |
@@ -58,8 +58,8 @@
 
 | 浏览器项目 | FPS | 最大玩家弹幕 | 法阵 | Console Error |
 |---|---:|---:|---:|---:|
-| Chromium mobile emulation | **59.93** | **40** | **12/12** | 0 |
-| WebKit mobile emulation | **62.56** | **40** | **12/12** | 0 |
+| Chromium mobile emulation | **60.15** | **40** | **12/12** | 0 |
+| WebKit mobile emulation | **62.44** | **40** | **12/12** | 0 |
 
 原始 JSON：`reports/showcase-stress-chromium-mobile.json`、`reports/showcase-stress-webkit-mobile.json`。  
 截图证据：`reports/evidence/m25-showcase-drawer.png`、`reports/evidence/m25-heavy-barrage.png`。
