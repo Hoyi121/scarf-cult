@@ -329,11 +329,12 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
   while (enemyIndex >= 0) {
     const enemy = sim.enemies.items[enemyIndex];
     const nextEnemy = enemy.nextLive;
-    const dx = b.x - enemy.x;
-    const dy = b.y - enemy.y;
     const rr = b.radius + enemy.radius;
+    const fromX = b.x - b.vx;
+    const fromY = b.y - b.vy;
+    const d2 = distancePointToSegmentSq(enemy.x, enemy.y, fromX, fromY, b.x, b.y);
     const ignored = enemy.id === b.ignoreId && sim.tick < b.ignoreUntil;
-    if (dx * dx + dy * dy <= rr * rr && !ignored && !hasHitId(b, enemy.id)) {
+    if (d2 <= rr * rr && !ignored && !hasHitId(b, enemy.id)) {
       const segment = segmentFor(sim, b);
       b.lastHitId = enemy.id;
       enemy.hp -= b.damage;
