@@ -590,6 +590,10 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     sim.tick = (sim.tick + 1) as Tick;
     return;
   }
+  if (sim.phase !== 'playing') {
+    sim.tick = (sim.tick + 1) as Tick;
+    return;
+  }
   if (sim.hitstopCooldown > 0) sim.hitstopCooldown -= 1;
 
   if (input.swapA >= 0 && input.swapB >= 0) {
