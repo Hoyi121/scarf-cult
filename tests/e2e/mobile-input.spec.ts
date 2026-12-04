@@ -101,7 +101,7 @@ test.describe('mobile fixed sidebar input', () => {
         ({ eventType, id, clientX, clientY, targetSelector }) => {
           const selected = targetSelector === undefined ? null : document.querySelector(targetSelector);
           const target = selected ?? document.elementFromPoint(clientX, clientY) ?? window;
-          target.dispatchEvent(new PointerEvent(eventType, {
+          const event = new PointerEvent(eventType, {
             pointerId: id,
             clientX,
             clientY,
@@ -109,7 +109,13 @@ test.describe('mobile fixed sidebar input', () => {
             bubbles: true,
             cancelable: true,
             isPrimary: id === 1,
-          }));
+          });
+          // Some Linux WebKit builds ignore mouse coordinates in the PointerEvent constructor.
+          Object.defineProperties(event, {
+            clientX: { value: clientX },
+            clientY: { value: clientY },
+          });
+          target.dispatchEvent(event);
         },
         { eventType: type, id: pointerId, clientX: x, clientY: y, targetSelector: selector },
       );

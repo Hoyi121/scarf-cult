@@ -14,8 +14,6 @@ import { drawScarf } from './scarf';
 export interface Renderer {
   readonly container: HTMLDivElement;
   readonly worldCanvas: HTMLCanvasElement;
-  readonly fxCanvas: HTMLCanvasElement;
-  readonly hudCanvas: HTMLCanvasElement;
   readonly scale: number;
   resize(): void;
   capturePrevious(sim: SimulationState): void;
@@ -54,21 +52,13 @@ export function createRenderer(root: HTMLElement): Renderer {
 
   const worldCanvas = makeCanvas(ARENA_W, ARENA_H);
   worldCanvas.dataset.testid = 'world-canvas';
-  const fxCanvas = makeCanvas(ARENA_W, ARENA_H);
-  fxCanvas.dataset.testid = 'fx-canvas';
-  const hudCanvas = makeCanvas(ARENA_W, ARENA_H);
-  hudCanvas.dataset.testid = 'hud-canvas';
-  stage.append(worldCanvas, fxCanvas, hudCanvas);
+  stage.append(worldCanvas);
   container.append(stage);
   root.append(container);
 
   const worldCtx = worldCanvas.getContext('2d');
-  const fxCtx = fxCanvas.getContext('2d');
-  const hudCtx = hudCanvas.getContext('2d');
-  if (!worldCtx || !fxCtx || !hudCtx) throw new Error('Canvas 2D unavailable');
+  if (!worldCtx) throw new Error('Canvas 2D unavailable');
   worldCtx.imageSmoothingEnabled = false;
-  fxCtx.imageSmoothingEnabled = false;
-  hudCtx.imageSmoothingEnabled = false;
 
   let scale = 1;
   const prevPlayer = { x: 0, y: 0 };
@@ -90,7 +80,7 @@ export function createRenderer(root: HTMLElement): Renderer {
   const roomCtx = roomCanvas.getContext('2d');
   if (!roomCtx) throw new Error('Canvas 2D unavailable');
   roomCtx.imageSmoothingEnabled = false;
-  let roomRendered = false;
+  let baseDirty = true;
   const vignetteCanvas = document.createElement('canvas');
   vignetteCanvas.width = ARENA_W;
   vignetteCanvas.height = ARENA_H;
@@ -112,17 +102,13 @@ export function createRenderer(root: HTMLElement): Renderer {
     stage.style.height = `${cssH}px`;
     stage.style.left = `${Math.floor((window.innerWidth - cssW) / 2)}px`;
     stage.style.top = `${Math.floor((window.innerHeight - cssH) / 2)}px`;
-    for (const canvas of [worldCanvas, fxCanvas, hudCanvas]) {
-      canvas.style.width = `${cssW}px`;
-      canvas.style.height = `${cssH}px`;
-    }
+    worldCanvas.style.width = `${cssW}px`;
+    worldCanvas.style.height = `${cssH}px`;
   }
 
   const renderer: Renderer = {
     container,
     worldCanvas,
-    fxCanvas,
-    hudCanvas,
     get scale() {
       return scale;
     },
@@ -150,12 +136,14 @@ export function createRenderer(root: HTMLElement): Renderer {
           decalCtx.fillRect(Math.round(ev.a) - 2, Math.round(ev.b) - 1, 5, 3);
           decalCtx.fillRect(Math.round(ev.a) + 3, Math.round(ev.b) + 2, 2, 2);
           decalCtx.globalAlpha = 1;
+          baseDirty = true;
           shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH ? 4 : 2);
         } else if (ev.type === EV_EXPIRE && ev.d === 1) {
           decalCtx.globalAlpha = 0.35;
           decalCtx.fillStyle = PAL.CRIMSON;
           decalCtx.fillRect(Math.round(ev.a) - 2, Math.round(ev.b) - 1, 4, 2);
           decalCtx.globalAlpha = 1;
+          baseDirty = true;
         }
       }
       consumeSimEvents(fxState, sim.events);
@@ -163,16 +151,12 @@ export function createRenderer(root: HTMLElement): Renderer {
     render(sim: SimulationState, alpha: number, dtMs: number, sticks: StickVisualState): void {
       const x = prevPlayer.x + (sim.player.x - prevPlayer.x) * alpha;
       const y = prevPlayer.y + (sim.player.y - prevPlayer.y) * alpha;
-      worldCtx.clearRect(0, 0, ARENA_W, ARENA_H);
-      fxCtx.clearRect(0, 0, ARENA_W, ARENA_H);
-      hudCtx.clearRect(0, 0, ARENA_W, ARENA_H);
-
-      if (!roomRendered) {
+      if (baseDirty) {
         drawRoom(roomCtx, sim.roomGrid);
-        roomRendered = true;
+        roomCtx.drawImage(decalCanvas, 0, 0);
+        baseDirty = false;
       }
       worldCtx.drawImage(roomCanvas, 0, 0);
-      worldCtx.drawImage(decalCanvas, 0, 0);
       drawSigils(worldCtx, sim.sigils, performance.now());
       drawEnemies(worldCtx, sim.enemies, performance.now());
       drawScarf(worldCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
@@ -188,11 +172,11 @@ export function createRenderer(root: HTMLElement): Renderer {
         stage.style.transform = '';
       }
       worldCtx.drawImage(vignetteCanvas, 0, 0);
-      updateAndDrawFx(fxCtx, fxState, dtMs);
-      drawHud(hudCtx, sim.player);
+      updateAndDrawFx(worldCtx, fxState, dtMs);
+      drawHud(worldCtx, sim.player);
       const rect = stage.getBoundingClientRect();
       drawSticks(
-        hudCtx,
+        worldCtx,
         sticks,
         (clientX) => (clientX - rect.left) / scale,
         (clientY) => (clientY - rect.top) / scale,
