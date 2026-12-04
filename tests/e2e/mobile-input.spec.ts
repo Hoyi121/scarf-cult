@@ -96,10 +96,11 @@ test.describe('mobile fixed sidebar input', () => {
     test.skip(browserName !== 'webkit', 'Synthetic pointer injection is the WebKit path');
     await openTestGame(page, true);
 
-    async function pointer(type: string, pointerId: number, x: number, y: number): Promise<void> {
+    async function pointer(type: string, pointerId: number, x: number, y: number, selector?: string): Promise<void> {
       await page.evaluate(
-        ({ eventType, id, clientX, clientY }) => {
-          const target = document.elementFromPoint(clientX, clientY) ?? window;
+        ({ eventType, id, clientX, clientY, targetSelector }) => {
+          const selected = targetSelector === undefined ? null : document.querySelector(targetSelector);
+          const target = selected ?? document.elementFromPoint(clientX, clientY) ?? window;
           target.dispatchEvent(new PointerEvent(eventType, {
             pointerId: id,
             clientX,
@@ -110,7 +111,7 @@ test.describe('mobile fixed sidebar input', () => {
             isPrimary: id === 1,
           }));
         },
-        { eventType: type, id: pointerId, clientX: x, clientY: y },
+        { eventType: type, id: pointerId, clientX: x, clientY: y, targetSelector: selector },
       );
     }
 
@@ -127,13 +128,13 @@ test.describe('mobile fixed sidebar input', () => {
     const downFire = await centerOf('[data-fire-dir=down]');
     const moveRight = { x: padCenter.x + 42, y: padCenter.y };
 
-    await pointer('pointerdown', 1, padCenter.x, padCenter.y);
-    await pointer('pointerdown', 2, rightFire.x, rightFire.y);
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
     expect((await inputState(page)).autoAim).toBe(false);
     expect((await inputState(page)).aim).toBe(0);
 
-    await pointer('pointermove', 1, moveRight.x, moveRight.y);
+    await pointer('pointermove', 1, moveRight.x, moveRight.y, '[data-testid=move-pad]');
     await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
     expect((await inputState(page)).moveY).toBe(0);
 
@@ -141,15 +142,15 @@ test.describe('mobile fixed sidebar input', () => {
     await expect.poll(async () => (await inputState(page)).aim).toBe(256);
     expect((await inputState(page)).fire).toBe(true);
 
-    await pointer('pointerup', 1, moveRight.x, moveRight.y);
+    await pointer('pointerup', 1, moveRight.x, moveRight.y, '[data-testid=move-pad]');
     await pointer('pointerup', 2, downFire.x, downFire.y);
     await expectInputCleared(page);
 
-    await pointer('pointerdown', 1, padCenter.x, padCenter.y);
-    await pointer('pointerdown', 2, rightFire.x, rightFire.y);
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    await pointer('pointercancel', 1, padCenter.x, padCenter.y);
-    await pointer('pointercancel', 2, rightFire.x, rightFire.y);
+    await pointer('pointercancel', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
+    await pointer('pointercancel', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
     await expectInputCleared(page);
 
     await expectOrientationPauseAndResume(page);
