@@ -129,6 +129,7 @@ test.describe('mobile fixed sidebar input', () => {
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       }, selector);
     }
+    await expect.poll(async () => (await centerOf('[data-testid=move-pad]')).x).toBeGreaterThan(50);
     const padCenter = await centerOf('[data-testid=move-pad]');
     const rightFire = await centerOf('[data-fire-dir=right]');
     const downFire = await centerOf('[data-fire-dir=down]');
