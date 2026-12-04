@@ -18,6 +18,7 @@ import type { FixedDt, InputFrame, Tick } from './core/types';
 import type { DungeonGraph } from './dungeon/types';
 import type { EnemyPool, LureState, PickupState, BossState } from './enemies/types';
 import { createEmptyEnemyPool } from './enemies/types';
+import { spawnEnemy } from './enemies/pool';
 import { compileEmptyPipeline } from './pipeline/compile';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
@@ -84,10 +85,10 @@ function createM1Dungeon(seed: number): DungeonGraph {
       isDeadEnd: true,
       templateId: 'start_01',
       entrySpawn: {
-        N: { tx: 14, ty: 2, r: 2 },
-        E: { tx: 27, ty: 8, r: 2 },
-        S: { tx: 14, ty: 14, r: 2 },
-        W: { tx: 2, ty: 8, r: 2 },
+        N: { tx: 11, ty: 2, r: 2 },
+        E: { tx: 21, ty: 9, r: 2 },
+        S: { tx: 11, ty: 15, r: 2 },
+        W: { tx: 2, ty: 9, r: 2 },
       },
       enemyMinDistFromEntry: 5,
       cleared: true,
@@ -111,14 +112,14 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
   pipelines[0] = pipeline;
   const maxHp = START_MAX_HP_HEARTS * HP_PER_HEART;
 
-  return {
+  const sim: SimulationState = {
     tick: 0 as Tick,
     seed,
     rng: createRngStreams(seed),
     phase: 'playing',
     hitstop: 0,
     hitstopCooldown: 0,
-    player: createPlayer(15 * TILE + TILE / 2, 8 * TILE + TILE / 2, START_SLOTS, maxHp),
+    player: createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp),
     pipeline,
     pipelines,
     bullets: createBulletPool(PLAYER_BULLET_CAP),
@@ -147,6 +148,8 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
       y: 0,
       vx: 0,
       vy: 0,
+      z: 0,
+      vz: 0,
       originAngle: 0,
       radius: 0,
       damage: 0,
@@ -154,6 +157,20 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
       tick: 0 as Tick,
     },
   };
+  const candleTiles = [[6, 4], [18, 4], [6, 14], [18, 14]] as const;
+  for (let i = 0; i < candleTiles.length; i += 1) {
+    spawnEnemy(sim.enemies, {
+      id: sim.nextEntityId,
+      kind: 'candle',
+      x: candleTiles[i][0] * TILE + TILE / 2,
+      y: candleTiles[i][1] * TILE + TILE / 2,
+      hp: 20,
+      radius: 6,
+      tick: sim.tick,
+    });
+    sim.nextEntityId += 1;
+  }
+  return sim;
 }
 
 export function applyPipeline(sim: SimulationState, slots: readonly (CharmId | null)[]): void {

@@ -7,6 +7,7 @@ import { isPausedForEnvironment, isPortraitViewport } from './visibility';
 import { createRenderer } from '../render/canvas';
 import { createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
 import { createTitleOverlay, type SeedChoice } from '../ui/title';
+import { createSidebars } from '../ui/sidebars';
 
 interface ScarfTestApi {
   readyMs(): number;
@@ -97,7 +98,8 @@ export function startApp(): void {
   if (!root) throw new Error('missing #app');
 
   const renderer = createRenderer(root);
-  const input = createInputController();
+  const sidebars = createSidebars(root);
+  const input = createInputController(sidebars.controls);
   const sfx = new SfxPlayer();
   createMuteButton(sfx);
   const orientationOverlay = createOrientationOverlay();
@@ -133,6 +135,11 @@ export function startApp(): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
       input.setPlayerScreenPosition(rect.left + sim.player.x * renderer.scale, rect.top + sim.player.y * renderer.scale);
       renderer.render(sim, alpha, dtMs, input.sticks);
+      const arenaWidth = rect.width;
+      const sideWidth = Math.max(0, (window.innerWidth - arenaWidth) / 2);
+      sidebars.resize(sideWidth, sideWidth);
+      sidebars.setSlots(sim.player.charms, sim.player.openSlots);
+      sidebars.setPortraitMood(sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal');
       orientationOverlay.style.display = isPortraitViewport() ? 'flex' : 'none';
       if (window.__SCARF_READY_MS__ === undefined) {
         window.__SCARF_READY_MS__ = performance.now();

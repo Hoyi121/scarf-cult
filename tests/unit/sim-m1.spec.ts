@@ -19,12 +19,12 @@ function firingInput(): { -readonly [K in keyof InputFrame]: InputFrame[K] } {
 }
 
 describe('M1 simulation behavior', () => {
-  it('fires at most once every 12 ticks', () => {
+  it('fires at most once per 0.32 second cooldown', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 1);
     const input = firingInput();
     step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(1);
-    for (let i = 0; i < 11; i += 1) step(sim, input, SIM_DT);
+    for (let i = 0; i < 19; i += 1) step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(1);
     step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(2);
@@ -89,6 +89,8 @@ describe('M1 simulation behavior', () => {
         y: 136,
         vx: 0,
         vy: 0,
+        z: 0,
+        vz: 0,
         originAngle: 0,
         radius: 3,
         damage: 1,

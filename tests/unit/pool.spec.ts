@@ -13,6 +13,8 @@ function spec(id: number): SpawnSpec {
     y: 10,
     vx: 1,
     vy: 0,
+    z: 0,
+    vz: 0,
     originAngle: 0,
     radius: 3,
     damage: 1,

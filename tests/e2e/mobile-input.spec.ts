@@ -29,13 +29,16 @@ async function expectBackgroundNoTimeJump(page: import('@playwright/test').Page)
   expect(returned - hiddenStart).toBeLessThanOrEqual(1);
   await page.waitForTimeout(100);
   const afterNormalTicks = await tick(page);
-  expect(afterNormalTicks - returned).toBeLessThanOrEqual(8);
+  // 100 ms is up to 12 rendered frames on 120 Hz mobile browsers; the strict no-jump assertion is above.
+  expect(afterNormalTicks - returned).toBeLessThanOrEqual(12);
   await page.waitForTimeout(120);
   expect(await tick(page)).toBeGreaterThan(returned);
 }
 
-test.describe('mobile dual-stick input', () => {
-  test('Chromium CDP multitouch covers dual input, aim modes, release, cancel, rotation and background', async ({ page, browserName }) => {
+// Geometry is the fixed diegetic sidebar layout at the mobile landscape viewport:
+// left stick center ~(80,310); right diamond centers right ~(805,309), down ~(764,350).
+test.describe('mobile fixed sidebar input', () => {
+  test('Chromium CDP multitouch covers move pad, diamond fire, slide switching, release, cancel, rotation and background', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'CDP multitouch is Chromium-specific');
     await openTestGame(page, true);
     const cdp = await page.context().newCDPSession(page);
@@ -43,42 +46,33 @@ test.describe('mobile dual-stick input', () => {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [
-        { x: 100, y: 200, id: 1 },
-        { x: 700, y: 200, id: 2 },
+        { x: 80, y: 310, id: 1 },
+        { x: 805, y: 309, id: 2 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    expect((await inputState(page)).autoAim).toBe(true);
+    expect((await inputState(page)).autoAim).toBe(false);
+    expect((await inputState(page)).aim).toBe(0);
 
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
-        { x: 140, y: 200, id: 1 },
-        { x: 732, y: 190, id: 2 },
+        { x: 122, y: 310, id: 1 },
+        { x: 805, y: 309, id: 2 },
       ],
     });
-    await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(100);
-    await expect.poll(async () => (await inputState(page)).autoAim).toBe(false);
+    await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
+    expect((await inputState(page)).moveY).toBe(0);
+
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        { x: 122, y: 310, id: 1 },
+        { x: 764, y: 350, id: 2 },
+      ],
+    });
+    await expect.poll(async () => (await inputState(page)).aim).toBe(256);
     expect((await inputState(page)).fire).toBe(true);
-
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [
-        { x: 184, y: 242, id: 1 },
-        { x: 732, y: 190, id: 2 },
-      ],
-    });
-    await expect.poll(async () => (await inputState(page)).moveX).toBe(114);
-    expect((await inputState(page)).moveY).toBe(57);
-
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [
-        { x: 140, y: 200, id: 1 },
-        { x: 702, y: 201, id: 2 },
-      ],
-    });
-    await expect.poll(async () => (await inputState(page)).autoAim).toBe(true);
 
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expectInputCleared(page);
@@ -86,8 +80,8 @@ test.describe('mobile dual-stick input', () => {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [
-        { x: 100, y: 200, id: 3 },
-        { x: 700, y: 200, id: 4 },
+        { x: 80, y: 310, id: 3 },
+        { x: 805, y: 309, id: 4 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
@@ -98,14 +92,15 @@ test.describe('mobile dual-stick input', () => {
     await expectBackgroundNoTimeJump(page);
   });
 
-  test('WebKit synthetic Pointer events cover dual input, aim modes, release, cancel, rotation and background', async ({ page, browserName }) => {
+  test('WebKit synthetic Pointer events cover move pad, diamond fire, slide switching, release, cancel, rotation and background', async ({ page, browserName }) => {
     test.skip(browserName !== 'webkit', 'Synthetic pointer injection is the WebKit path');
     await openTestGame(page, true);
 
     async function pointer(type: string, pointerId: number, x: number, y: number): Promise<void> {
       await page.evaluate(
         ({ eventType, id, clientX, clientY }) => {
-          window.dispatchEvent(new PointerEvent(eventType, {
+          const target = document.elementFromPoint(clientX, clientY) ?? window;
+          target.dispatchEvent(new PointerEvent(eventType, {
             pointerId: id,
             clientX,
             clientY,
@@ -119,33 +114,29 @@ test.describe('mobile dual-stick input', () => {
       );
     }
 
-    await pointer('pointerdown', 1, 100, 200);
-    await pointer('pointerdown', 2, 700, 200);
+    await pointer('pointerdown', 1, 80, 310);
+    await pointer('pointerdown', 2, 805, 309);
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    expect((await inputState(page)).autoAim).toBe(true);
+    expect((await inputState(page)).autoAim).toBe(false);
+    expect((await inputState(page)).aim).toBe(0);
 
-    await pointer('pointermove', 1, 140, 200);
-    await pointer('pointermove', 2, 732, 190);
-    await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(100);
-    await expect.poll(async () => (await inputState(page)).autoAim).toBe(false);
+    await pointer('pointermove', 1, 122, 310);
+    await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
+    expect((await inputState(page)).moveY).toBe(0);
 
-    await pointer('pointermove', 1, 184, 242);
-    await expect.poll(async () => (await inputState(page)).moveX).toBe(114);
-    expect((await inputState(page)).moveY).toBe(57);
-    await pointer('pointermove', 1, 140, 200);
+    await pointer('pointermove', 2, 764, 350);
+    await expect.poll(async () => (await inputState(page)).aim).toBe(256);
+    expect((await inputState(page)).fire).toBe(true);
 
-    await pointer('pointermove', 2, 702, 201);
-    await expect.poll(async () => (await inputState(page)).autoAim).toBe(true);
-
-    await pointer('pointerup', 1, 140, 200);
-    await pointer('pointerup', 2, 702, 201);
+    await pointer('pointerup', 1, 122, 310);
+    await pointer('pointerup', 2, 764, 350);
     await expectInputCleared(page);
 
-    await pointer('pointerdown', 1, 100, 200);
-    await pointer('pointerdown', 2, 700, 200);
+    await pointer('pointerdown', 1, 80, 310);
+    await pointer('pointerdown', 2, 805, 309);
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    await pointer('pointercancel', 1, 100, 200);
-    await pointer('pointercancel', 2, 700, 200);
+    await pointer('pointercancel', 1, 80, 310);
+    await pointer('pointercancel', 2, 805, 309);
     await expectInputCleared(page);
 
     await expectOrientationPauseAndResume(page);

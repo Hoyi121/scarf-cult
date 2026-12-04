@@ -6,13 +6,15 @@ import { releaseBullet, spawnBullet, type SpawnSpec } from '../bullets/pool';
 import type { BulletPool } from '../bullets/types';
 import { moveBulletWithWalls } from '../bullets/motion';
 import type { TileGrid } from '../collision/tiles';
-import { angleFromQuantum, cosApprox, sinApprox } from '../math/trig';
+import { angleFromQuantum, cosApprox, normalizeAngle, sinApprox, HALF_PI } from '../math/trig';
 import type { ScarfPipeline, CharmId } from '../pipeline/types';
 import { movePlayer } from '../player/move';
+import { releaseEnemy } from '../enemies/pool';
 import { deriveStats } from '../player/stats';
 import type { PlayerState } from '../player/types';
 import type { RngStreams } from '../rng/types';
-import { clearEvents, EV_EXPIRE, EV_FIRE, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import type { EnemyPool } from '../enemies/types';
+import { clearEvents, EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -26,11 +28,17 @@ export interface StepSimulationState {
   pipeline: ScarfPipeline;
   pipelines: (ScarfPipeline | null)[];
   bullets: BulletPool;
+  enemyBullets: BulletPool;
+  enemies: EnemyPool;
   events: SimEventBuffer;
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
   readonly roomGrid: TileGrid;
   nextEntityId: number;
   readonly scratchFireSpec: MutableSpawnSpec;
+}
+
+function snapCardinal(angle: number): number {
+  return normalizeAngle(Math.round(angle / HALF_PI) * HALF_PI);
 }
 
 const TERMINAL_HIT_WALL: readonly string[] = ['hit', 'wall', 'absorbed'];
@@ -88,7 +96,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   }
 
   const stats = deriveStats(sim.player.base, sim.player.statuses);
-  if (!input.autoAim) sim.player.aim = angleFromQuantum(input.aim);
+  if (!input.autoAim) sim.player.aim = snapCardinal(angleFromQuantum(input.aim));
   movePlayer(sim.player, sim.roomGrid, input, stats);
 
   // Step 3 (M2): enemy AI, lures and Boss movement are intentionally absent in M1.
@@ -105,8 +113,10 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     spec.segment = 0;
     spec.x = sim.player.x;
     spec.y = sim.player.y;
-    spec.vx = cosApprox(sim.player.aim) * BASE_SHOT.speed;
-    spec.vy = sinApprox(sim.player.aim) * BASE_SHOT.speed;
+    spec.vx = cosApprox(sim.player.aim) * BASE_SHOT.speed + sim.player.vx * BASE_SHOT.inheritVelocity;
+    spec.vy = sinApprox(sim.player.aim) * BASE_SHOT.speed + sim.player.vy * BASE_SHOT.inheritVelocity;
+    spec.z = BASE_SHOT.z;
+    spec.vz = BASE_SHOT.vz;
     spec.originAngle = sim.player.aim;
     spec.radius = BASE_SHOT.radius;
     spec.damage = BASE_SHOT.damage;
@@ -129,6 +139,38 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     const b = sim.bullets.items[bulletIndex];
     const next = b.nextLive;
     moveBulletWithWalls(b, sim.roomGrid);
+    if (b.ending === null) {
+      b.vz -= BASE_SHOT.gravity;
+      b.z += b.vz;
+      if (b.z <= 0) {
+        b.z = 0;
+        b.ending = 'expire';
+        pushEvent(sim.events, EV_EXPIRE, b.x, b.y, b.id, 1);
+      }
+    }
+    if (b.ending === null) {
+      let enemyIndex = sim.enemies.liveHead;
+      while (enemyIndex >= 0) {
+        const enemy = sim.enemies.items[enemyIndex];
+        const dx = b.x - enemy.x;
+        const dy = b.y - enemy.y;
+        const rr = b.radius + enemy.radius;
+        if (dx * dx + dy * dy <= rr * rr) {
+          enemy.hp -= b.damage;
+          enemy.flashTicks = 6;
+          pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, b.damage);
+          if (enemy.hp <= 0) {
+            releaseEnemy(sim.enemies, enemy);
+            sim.counters.kills += 1;
+            sim.hitstop = 2;
+            pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
+          }
+          b.ending = 'hit';
+          break;
+        }
+        enemyIndex = enemy.nextLive;
+      }
+    }
     if (b.ending === 'wall') {
       pushEvent(sim.events, EV_WALL, b.x, b.y, b.id, 0);
     }

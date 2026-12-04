@@ -16,6 +16,8 @@ export interface BulletEntity {
   y: number;
   vx: number;
   vy: number;
+  z: number;
+  vz: number;
   originX: number;
   originY: number;
   originAngle: number;

@@ -6606,19 +6606,20 @@
     }
   ],
   "expected": {
-    "finalHash": 1692289493,
+    "finalHash": 1576725474,
     "checkpoints": [
-      317201056,
-      4035829811,
-      3876818415,
-      2337748093,
-      2809601379,
-      1695461815,
-      364784111,
-      350797209,
-      4055494350,
-      1692289493
+      2001752791,
+      1256089818,
+      168751028,
+      2445403679,
+      2767349214,
+      1753468626,
+      3362294725,
+      2444965983,
+      1318117089,
+      1576725474
     ]
   },
-  "revision": 2
+  "revision": 2,
+  "provenance": "Regenerated for feat/overnight-m15-m25 after explicit M1.5 ballistic/input semantics change; fixed input replay remains the acceptance oracle."
 }

@@ -17,6 +17,8 @@ function createBullet(poolIndex: number): BulletEntity {
     y: 0,
     vx: 0,
     vy: 0,
+    z: 0,
+    vz: 0,
     originX: 0,
     originY: 0,
     originAngle: 0,
@@ -62,6 +64,8 @@ export interface SpawnSpec {
   readonly y: number;
   readonly vx: number;
   readonly vy: number;
+  readonly z: number;
+  readonly vz: number;
   readonly originAngle: number;
   readonly radius: number;
   readonly damage: number;
@@ -90,6 +94,8 @@ export function spawnBullet(pool: BulletPool, spec: SpawnSpec): BulletEntity | n
   b.y = spec.y;
   b.vx = spec.vx;
   b.vy = spec.vy;
+  b.z = spec.z;
+  b.vz = spec.vz;
   b.originX = spec.x;
   b.originY = spec.y;
   b.originAngle = spec.originAngle;

@@ -52,6 +52,8 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashFloat64(h, b.y);
     h = hashFloat64(h, b.vx);
     h = hashFloat64(h, b.vy);
+    h = hashFloat64(h, b.z);
+    h = hashFloat64(h, b.vz);
     h = hashFloat64(h, b.originX);
     h = hashFloat64(h, b.originY);
     h = hashFloat64(h, b.originAngle);
@@ -119,18 +121,33 @@ export function hashSim(sim: SimulationState): number {
 
   h = hashInt32(h, sim.enemies.capacity);
   h = hashInt32(h, sim.enemies.liveCount);
+  h = hashInt32(h, sim.enemies.freeHead);
+  h = hashInt32(h, sim.enemies.liveHead);
+  h = hashInt32(h, sim.enemies.liveTail);
   h = hashUint32(h, sim.enemies.items.length);
   for (let i = 0; i < sim.enemies.items.length; i += 1) {
     const e = sim.enemies.items[i];
     h = hashBoolean(h, e.alive);
     h = hashInt32(h, e.id);
+    h = hashString(h, e.kind);
     h = hashFloat64(h, e.x);
     h = hashFloat64(h, e.y);
     h = hashFloat64(h, e.vx);
     h = hashFloat64(h, e.vy);
     h = hashFloat64(h, e.hp);
+    h = hashFloat64(h, e.maxHp);
+    h = hashFloat64(h, e.radius);
     h = hashBoolean(h, e.dying);
     h = hashInt32(h, e.spawnedAt);
+    h = hashInt32(h, e.fireTimer);
+    h = hashInt32(h, e.flashTicks);
+    h = hashInt32(h, e.burnTicks);
+    h = hashInt32(h, e.burnTickTimer);
+    h = hashInt32(h, e.burnStacks);
+    h = hashInt32(h, e.slowTicks);
+    h = hashInt32(h, e.nextFree);
+    h = hashInt32(h, e.prevLive);
+    h = hashInt32(h, e.nextLive);
   }
 
   h = hashInt32(h, sim.dungeon.seed);

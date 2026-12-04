@@ -20,7 +20,7 @@ describe('tile collision', () => {
     const rng = mulberry32(912834);
     let contacts = 0;
     for (let iter = 0; iter < 1000; iter += 1) {
-      const body = { x: 40 + rng.next() * 400, y: 40 + rng.next() * 192 };
+      const body = { x: 40 + rng.next() * 304, y: 40 + rng.next() * 208 };
       const angle = rng.next() * Math.PI * 2;
       const vx = Math.cos(angle) * 4;
       const vy = Math.sin(angle) * 4;
@@ -38,12 +38,12 @@ describe('tile collision', () => {
   });
 
   it('slides along a wall instead of sticking', () => {
-    const body = { x: 456, y: 136 };
+    const body = { x: 360, y: 136 };
     moveCircleAxisSeparated(grid, body, 2, -1.5, 6);
-    expect(body.x).toBeCloseTo(458, 8);
+    expect(body.x).toBeCloseTo(362, 8);
     expect(body.y).toBeCloseTo(134.5, 8);
     moveCircleAxisSeparated(grid, body, 2, -1.5, 6);
-    expect(body.x).toBeCloseTo(458, 8);
+    expect(body.x).toBeCloseTo(362, 8);
     expect(body.y).toBeCloseTo(133, 8);
   });
 });

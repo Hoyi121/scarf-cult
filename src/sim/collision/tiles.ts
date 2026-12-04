@@ -26,7 +26,7 @@ const CHAR_CHEST = 67;
 
 export function validateRoomTemplate(room: RoomTemplate): void {
   if (room.v !== 1) throw new Error(`room ${room.id}: unsupported version`);
-  if (room.size.w !== 30 || room.size.h !== 17) throw new Error(`room ${room.id}: size must be 30x17`);
+  if (room.size.w !== 24 || room.size.h !== 18) throw new Error(`room ${room.id}: size must be 24x18`);
   if (room.tiles.length !== room.size.h) throw new Error(`room ${room.id}: expected ${room.size.h} tile rows`);
   for (let y = 0; y < room.tiles.length; y += 1) {
     const row = room.tiles[y];
