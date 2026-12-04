@@ -629,7 +629,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
         pushEvent(sim.events, EV_EXPIRE, b.x, b.y, b.id, 0);
       }
     }
-    if (b.ending !== null) processExpiredBullet(sim, b);
+    if (b.ending !== null && b.ending !== 'hit') processExpiredBullet(sim, b);
     bulletIndex = next;
   }
   processTerminated(sim);

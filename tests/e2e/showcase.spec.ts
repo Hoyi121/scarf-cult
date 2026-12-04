@@ -29,8 +29,10 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore - 2);
   await page.getByRole('button', { name: '靶子开关' }).click();
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore);
+  await page.getByRole('button', { name: '靶子开关' }).click();
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore - 2);
 
-  await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['twin_button', 'hairball_sac', 'pentagram_stamp', 'orbit_whisker']));
+  await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['twin_button', 'twin_button', 'twin_button', 'orbit_whisker', 'pentagram_stamp', 'hairball_sac']));
   await page.keyboard.press('F9');
   await expect(page.getByTestId('showcase-drawer')).toBeHidden();
   await page.keyboard.down('ArrowRight');
@@ -63,8 +65,8 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
 
   expect(fps).toBeGreaterThanOrEqual(55);
   expect(counts.player).toBeGreaterThan(0);
-  expect(counts.maxPlayer).toBeGreaterThanOrEqual(20);
-  expect(counts.sigils).toBeGreaterThanOrEqual(10);
+  expect(counts.maxPlayer).toBeGreaterThanOrEqual(30);
+  expect(counts.sigils).toBeGreaterThanOrEqual(12);
   expect(counts.player).toBeLessThanOrEqual(300);
   expect(counts.enemy).toBeLessThanOrEqual(150);
   expect(consoleErrors).toEqual([]);

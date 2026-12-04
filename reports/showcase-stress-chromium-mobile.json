@@ -1,9 +1,9 @@
 {
   "project": "chromium-mobile",
-  "fps": 60.03,
+  "fps": 59.65,
   "counts": {
-    "player": 18,
-    "maxPlayer": 25,
+    "player": 40,
+    "maxPlayer": 40,
     "enemy": 0,
     "sigils": 12
   },

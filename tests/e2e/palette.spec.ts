@@ -80,11 +80,13 @@ test('world layer pixels are palette colors or two-color linear blends', async (
         }
       }
     }
+    // Allow ±2 quantization error: canvas stores premultiplied alpha and the
+    // accepted overlay alphas themselves are quantized in this model.
     function keyNear(r: number, g: number, b: number): boolean {
       if (additiveKeys.has(keyOf(r, g, b))) return true;
-      for (let dr = -1; dr <= 1; dr += 1) {
-        for (let dg = -1; dg <= 1; dg += 1) {
-          for (let db = -1; db <= 1; db += 1) {
+      for (let dr = -2; dr <= 2; dr += 1) {
+        for (let dg = -2; dg <= 2; dg += 1) {
+          for (let db = -2; db <= 2; db += 1) {
             if (additiveKeys.has(keyOf(r + dr, g + dg, b + db))) return true;
           }
         }
