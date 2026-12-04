@@ -30,8 +30,8 @@ function styleButton(button: HTMLButtonElement): void {
   button.style.background = PAL.DUSK;
   button.style.color = PAL.BONE;
   button.style.font = '700 12px system-ui, sans-serif';
-  button.style.padding = '7px 8px';
-  button.style.margin = '3px';
+  button.style.padding = '5px 7px';
+  button.style.margin = '2px';
   button.style.touchAction = 'manipulation';
 }
 
@@ -57,10 +57,12 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   element.dataset.testid = 'showcase-drawer';
   element.style.position = 'fixed';
   element.style.right = '46px';
-  element.style.top = '104px';
+  element.style.top = '52px';
   element.style.zIndex = '31';
   element.style.width = '188px';
-  element.style.padding = '7px';
+  element.style.padding = '5px';
+  element.style.maxHeight = 'calc(100vh - 60px)';
+  element.style.overflowY = 'auto';
   element.style.background = 'rgba(20,16,19,0.94)';
   element.style.border = `2px solid ${PAL.GOLD}`;
   element.style.boxShadow = `0 0 14px rgba(217,43,58,0.35)`;
@@ -72,7 +74,7 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   const title = document.createElement('div');
   title.textContent = '邪教展演抽屉 F9';
   title.style.color = PAL.GOLD;
-  title.style.marginBottom = '4px';
+  title.style.marginBottom = '2px';
   element.append(title);
 
   for (const preset of PRESETS) {
@@ -115,7 +117,7 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
 
   const stats = document.createElement('div');
   stats.dataset.testid = 'showcase-stats';
-  stats.style.marginTop = '5px';
+  stats.style.marginTop = '3px';
   stats.style.color = PAL.BONE;
   stats.textContent = 'FPS -- 弹 --/--';
   element.append(stats);

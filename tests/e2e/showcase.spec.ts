@@ -16,6 +16,10 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
   await expect(page.getByTestId('showcase-drawer')).toBeHidden();
   await page.getByTestId('showcase-toggle').click();
   await expect(page.getByTestId('showcase-drawer')).toBeVisible();
+  const drawerBox = await page.getByTestId('showcase-drawer').boundingBox();
+  expect(drawerBox).not.toBeNull();
+  expect((drawerBox?.y ?? 999) + (drawerBox?.height ?? 999)).toBeLessThanOrEqual(390);
+  await expect(page.getByTestId('showcase-stats')).toBeVisible();
   await page.getByTestId('showcase-stats-toggle').click();
   await expect(page.getByTestId('showcase-stats')).toBeHidden();
   await page.getByTestId('showcase-stats-toggle').click();

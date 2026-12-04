@@ -114,29 +114,42 @@ test.describe('mobile fixed sidebar input', () => {
       );
     }
 
-    await pointer('pointerdown', 1, 80, 310);
-    await pointer('pointerdown', 2, 805, 309);
+    async function centerOf(selector: string): Promise<{ x: number; y: number }> {
+      return page.evaluate((query) => {
+        const element = document.querySelector(query);
+        if (!(element instanceof HTMLElement)) throw new Error(`missing ${query}`);
+        const rect = element.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }, selector);
+    }
+    const padCenter = await centerOf('[data-testid=move-pad]');
+    const rightFire = await centerOf('[data-fire-dir=right]');
+    const downFire = await centerOf('[data-fire-dir=down]');
+    const moveRight = { x: padCenter.x + 42, y: padCenter.y };
+
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y);
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y);
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
     expect((await inputState(page)).autoAim).toBe(false);
     expect((await inputState(page)).aim).toBe(0);
 
-    await pointer('pointermove', 1, 122, 310);
+    await pointer('pointermove', 1, moveRight.x, moveRight.y);
     await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
     expect((await inputState(page)).moveY).toBe(0);
 
-    await pointer('pointermove', 2, 764, 350);
+    await pointer('pointermove', 2, downFire.x, downFire.y);
     await expect.poll(async () => (await inputState(page)).aim).toBe(256);
     expect((await inputState(page)).fire).toBe(true);
 
-    await pointer('pointerup', 1, 122, 310);
-    await pointer('pointerup', 2, 764, 350);
+    await pointer('pointerup', 1, moveRight.x, moveRight.y);
+    await pointer('pointerup', 2, downFire.x, downFire.y);
     await expectInputCleared(page);
 
-    await pointer('pointerdown', 1, 80, 310);
-    await pointer('pointerdown', 2, 805, 309);
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y);
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y);
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    await pointer('pointercancel', 1, 80, 310);
-    await pointer('pointercancel', 2, 805, 309);
+    await pointer('pointercancel', 1, padCenter.x, padCenter.y);
+    await pointer('pointercancel', 2, rightFire.x, rightFire.y);
     await expectInputCleared(page);
 
     await expectOrientationPauseAndResume(page);

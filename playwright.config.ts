@@ -28,6 +28,7 @@ export default defineConfig({
         isMobile: true,
         hasTouch: true,
         browserName: 'chromium',
+        deviceScaleFactor: 1,
       },
     },
     {
@@ -38,6 +39,7 @@ export default defineConfig({
         isMobile: true,
         hasTouch: true,
         browserName: 'webkit',
+        deviceScaleFactor: 1,
       },
     },
   ],
