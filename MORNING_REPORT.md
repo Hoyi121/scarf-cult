@@ -14,6 +14,8 @@
 | Phase 3 修正 | 敌人命中不再错误触发 `onExpire` 载荷；压测改用合法高负载六槽管线 | `09f4f2f6ab9f59dc0afeeee7805ee8e7d7e8a523` |
 | Phase 3 修正 | 展演抽屉在 844×390 横屏视口内完整显示 FPS/弹幕统计；CI 软件渲染基准显式 `deviceScaleFactor: 1` | `edc1d1073760725b75a0bc16498939ab22b5e41e` |
 | Phase 3 修正 | WebKit 合成 PointerEvent 输入探针改为显式目标派发，规避 CI hit-test 差异 | `6f902e65d49945a4f44c9e768357243777136ac3` |
+| Phase 3 修正 | 世界/FX/HUD 合并为单 Canvas 合成并缓存房间污渍层；补充 Linux WebKit 合成坐标兜底 | `c4c6510d88a866622fc4b2bf68a44b378112ccbf` |
+| Phase 3 修正 | WebKit 输入探针等待边栏布局稳定，消除 CI 首帧竞态 | `d29084fe82278f3474ea7c382bb0d4868b1344ec` |
 | 最终证据 | 晨间操作录像、抽屉统计截图与验证 JSON | `375e6735e9fb944c0493161b5badbbf5a2883e56` |
 
 ## 2. 自动化验收汇总
@@ -55,8 +57,8 @@
 
 | 浏览器项目 | FPS | 最大玩家弹幕 | 法阵 | Console Error |
 |---|---:|---:|---:|---:|
-| Chromium mobile emulation | **60.12** | **40** | **12/12** | 0 |
-| WebKit mobile emulation | **62.38** | **40** | **12/12** | 0 |
+| Chromium mobile emulation | **60.46** | **40** | **12/12** | 0 |
+| WebKit mobile emulation | **62.50** | **40** | **12/12** | 0 |
 
 原始 JSON：`reports/showcase-stress-chromium-mobile.json`、`reports/showcase-stress-webkit-mobile.json`。  
 截图证据：`reports/evidence/m25-showcase-drawer.png`、`reports/evidence/m25-heavy-barrage.png`。
