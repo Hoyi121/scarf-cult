@@ -12,6 +12,9 @@
 | Phase 2 / M2 | 围巾 trigger-partition 管线、12 饰物、防爆上限、非交换律测试 | `b0ee120e1495bb9df7c564bb5ba59bd2df4bac31` |
 | Phase 3 / M2.5 | 围巾擦弹、邪眼炮台/灰鼠靶场、F9/邪眼展演抽屉、满载压测 | `09a04fa9954c882626f36948c36bd124a879214e` |
 | Phase 3 修正 | 敌人命中不再错误触发 `onExpire` 载荷；压测改用合法高负载六槽管线 | `09f4f2f6ab9f59dc0afeeee7805ee8e7d7e8a523` |
+| Phase 3 修正 | 展演抽屉在 844×390 横屏视口内完整显示 FPS/弹幕统计；CI 软件渲染基准显式 `deviceScaleFactor: 1` | `edc1d1073760725b75a0bc16498939ab22b5e41e` |
+| Phase 3 修正 | WebKit 合成 PointerEvent 输入探针改为显式目标派发，规避 CI hit-test 差异 | `6f902e65d49945a4f44c9e768357243777136ac3` |
+| 最终证据 | 晨间操作录像、抽屉统计截图与验证 JSON | `375e6735e9fb944c0493161b5badbbf5a2883e56` |
 
 ## 2. 自动化验收汇总
 
@@ -52,11 +55,14 @@
 
 | 浏览器项目 | FPS | 最大玩家弹幕 | 法阵 | Console Error |
 |---|---:|---:|---:|---:|
-| Chromium mobile emulation | **59.65** | **40** | **12/12** | 0 |
-| WebKit mobile emulation | **60.76** | **40** | **12/12** | 0 |
+| Chromium mobile emulation | **60.12** | **40** | **12/12** | 0 |
+| WebKit mobile emulation | **62.38** | **40** | **12/12** | 0 |
 
 原始 JSON：`reports/showcase-stress-chromium-mobile.json`、`reports/showcase-stress-webkit-mobile.json`。  
 截图证据：`reports/evidence/m25-showcase-drawer.png`、`reports/evidence/m25-heavy-barrage.png`。
+最终操作录像与统计可见性证据：`reports/evidence/final-morning/operation.webm`、`reports/evidence/final-morning/showcase-stats-visible.png`、`reports/evidence/final-morning/combat-after.png`、`reports/evidence/final-morning/verification.json`。
+
+FPS 是本地/CI 软件渲染移动仿真基准，不是实体手机帧率；为减少 CI 栅格化噪声，移动项目在 Playwright 中显式使用 `deviceScaleFactor: 1`。
 
 ## 3. 晨间试玩入口
 
