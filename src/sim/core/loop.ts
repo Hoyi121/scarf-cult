@@ -155,49 +155,55 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
   const draft = draftForSegment(next);
   const params = charmParams(triggerId);
   const count = Math.max(1, Math.round(numberParam(params, 'spawnCount', 1)));
+  const copies = Math.max(1, Math.round(draft.count));
   const damageScale = numberParam(params, 'damageScale', 1);
   const speedScale = numberParam(params, 'speedScale', 1);
   const childDraft: BulletDraft = { ...draft, damage: draft.damage * damageScale, speedPxSec: draft.speedPxSec * speedScale };
   const childGeneration = (parent.generation + 1) as Generation;
+  const copySpread = draft.spreadDeg * Math.PI / 180;
 
   for (let i = 0; i < count; i += 1) {
-    let angle = parent.originAngle;
+    let baseAngle = parent.originAngle;
     if (triggerId === 'cracked_bell') {
       const spread = numberParam(params, 'spreadDeg', 60) * Math.PI / 180;
-      angle = parent.originAngle + (i - (count - 1) / 2) * (spread / Math.max(1, count - 1));
+      baseAngle = parent.originAngle + (i - (count - 1) / 2) * (spread / Math.max(1, count - 1));
     } else if (triggerId === 'hairball_sac') {
-      angle = parent.originAngle + (i / count) * Math.PI * 2;
+      baseAngle = parent.originAngle + (i / count) * Math.PI * 2;
     } else if (triggerId === 'ricochet_claw') {
       if (mode === 'wall') {
         const nx = parent.wallNormalX;
         const ny = parent.wallNormalY;
         const dot = parent.vx * nx + parent.vy * ny;
-        angle = atan2Approx(parent.vy - 2 * dot * ny, parent.vx - 2 * dot * nx);
+        baseAngle = atan2Approx(parent.vy - 2 * dot * ny, parent.vx - 2 * dot * nx);
       } else {
-        angle = atan2Approx(-parent.vy, -parent.vx);
+        baseAngle = atan2Approx(-parent.vy, -parent.vx);
       }
     } else if (triggerId === 'soul_collar') {
       const target = nearestEnemy(sim, parent.x, parent.y);
       const base = target === null ? parent.originAngle : atan2Approx(target.y - parent.y, target.x - parent.x);
-      angle = base + (i - (count - 1) / 2) * 0.22;
+      baseAngle = base + (i - (count - 1) / 2) * 0.22;
     }
 
-    const offset = triggerId === 'ricochet_claw' && mode === 'wall' ? parent.radius + 2 : 0;
-    const x = parent.x + parent.wallNormalX * offset;
-    const y = parent.y + parent.wallNormalY * offset;
-    fillSpawnSpec(sim, sim.scratchFireSpec, childDraft, childGeneration, parent.pipelineId, parent.segment + 1, x, y, angle, 0, 0);
-    const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
-    if (child === null) {
-      sim.counters.droppedSpawns += 1;
-      continue;
+    for (let copy = 0; copy < copies; copy += 1) {
+      const copyOffset = copies > 1 ? (copy - (copies - 1) / 2) * (copySpread / Math.max(1, copies - 1)) : 0;
+      const angle = baseAngle + copyOffset;
+      const offset = triggerId === 'ricochet_claw' && mode === 'wall' ? parent.radius + 2 : 0;
+      const x = parent.x + parent.wallNormalX * offset;
+      const y = parent.y + parent.wallNormalY * offset;
+      fillSpawnSpec(sim, sim.scratchFireSpec, childDraft, childGeneration, parent.pipelineId, parent.segment + 1, x, y, angle, 0, 0);
+      const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
+      if (child === null) {
+        sim.counters.droppedSpawns += 1;
+        continue;
+      }
+      pipeline.refCount += 1;
+      configureTravelState(sim, child);
+      if (mode === 'hit' || mode === 'kill') {
+        child.ignoreId = parent.lastHitId;
+        child.ignoreUntil = (sim.tick + 8) as typeof sim.tick;
+      }
+      if (triggerId === 'soul_collar') child.charmState[5] = numberParam(params, 'homingStrength', 4.5);
     }
-    pipeline.refCount += 1;
-    configureTravelState(sim, child);
-    if (mode === 'hit' || mode === 'kill') {
-      child.ignoreId = parent.lastHitId;
-      child.ignoreUntil = (sim.tick + 8) as typeof sim.tick;
-    }
-    if (triggerId === 'soul_collar') child.charmState[5] = numberParam(params, 'homingStrength', 4.5);
   }
 }
 
