@@ -307,8 +307,9 @@ function firePipeline(sim: StepSimulationState): boolean {
 function applyBurn(segment: CompiledSegment, enemy: EnemyEntity): void {
   if (!segmentHas(segment, 'catnip_ember')) return;
   const params = charmParams('catnip_ember');
+  const wasBurning = enemy.burnTicks > 0;
   enemy.burnTicks = Math.max(enemy.burnTicks, Math.round(numberParam(params, 'burnDurationSec', 3) * 60));
-  enemy.burnTickTimer = Math.max(1, Math.round(numberParam(params, 'burnTickIntervalSec', 0.5) * 60));
+  if (!wasBurning) enemy.burnTickTimer = Math.max(1, Math.round(numberParam(params, 'burnTickIntervalSec', 0.5) * 60));
   enemy.burnStacks = Math.min(Math.round(numberParam(params, 'maxStacks', 3)), enemy.burnStacks + 1);
   enemy.slowTicks = Math.max(enemy.slowTicks, enemy.burnTicks);
 }
@@ -504,6 +505,10 @@ function updateEnemies(sim: StepSimulationState): void {
           sim.counters.kills += 1;
           pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, 0);
         }
+      }
+      if (enemy.burnTicks === 0) {
+        enemy.burnTickTimer = 0;
+        enemy.burnStacks = 0;
       }
     }
     if (enemy.alive) {
