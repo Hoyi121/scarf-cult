@@ -193,6 +193,10 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
     }
     pipeline.refCount += 1;
     configureTravelState(sim, child);
+    if (mode === 'hit' || mode === 'kill') {
+      child.ignoreId = parent.lastHitId;
+      child.ignoreUntil = (sim.tick + 8) as typeof sim.tick;
+    }
     if (triggerId === 'soul_collar') child.charmState[5] = numberParam(params, 'homingStrength', 4.5);
   }
 }
@@ -322,8 +326,10 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
     const dx = b.x - enemy.x;
     const dy = b.y - enemy.y;
     const rr = b.radius + enemy.radius;
-    if (dx * dx + dy * dy <= rr * rr && !hasHitId(b, enemy.id)) {
+    const ignored = enemy.id === b.ignoreId && sim.tick < b.ignoreUntil;
+    if (dx * dx + dy * dy <= rr * rr && !ignored && !hasHitId(b, enemy.id)) {
       const segment = segmentFor(sim, b);
+      b.lastHitId = enemy.id;
       enemy.hp -= b.damage;
       enemy.flashTicks = 6;
       applyBurn(segment, enemy);
