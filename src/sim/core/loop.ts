@@ -326,17 +326,19 @@ function applyBurn(segment: CompiledSegment, enemy: EnemyEntity): void {
 }
 
 function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
+  const bulletSegment = segmentFor(sim, b);
+  const swept = !segmentHas(bulletSegment, 'orbit_whisker');
   let enemyIndex = sim.enemies.liveHead;
   while (enemyIndex >= 0) {
     const enemy = sim.enemies.items[enemyIndex];
     const nextEnemy = enemy.nextLive;
     const rr = b.radius + enemy.radius;
-    const fromX = b.x - b.vx;
-    const fromY = b.y - b.vy;
+    const fromX = swept ? b.x - b.vx : b.x;
+    const fromY = swept ? b.y - b.vy : b.y;
     const d2 = distancePointToSegmentSq(enemy.x, enemy.y, fromX, fromY, b.x, b.y);
     const ignored = enemy.id === b.ignoreId && sim.tick < b.ignoreUntil;
     if (d2 <= rr * rr && !ignored && !hasHitId(b, enemy.id)) {
-      const segment = segmentFor(sim, b);
+      const segment = bulletSegment;
       b.lastHitId = enemy.id;
       enemy.hp -= b.damage;
       enemy.flashTicks = 6;

@@ -110,6 +110,16 @@ describe('combat regression fixes', () => {
     expect(liveGeneration(sim, 1)).toBe(3);
   });
 
+  it('does not sweep orbiting shots through enemies inside the ring on entry', () => {
+    const { sim, input } = makeSim(['orbit_whisker']);
+    const targetPoolIndex = spawnTarget(sim, sim.player.x + 28, sim.player.y, 100, 6);
+    input.fire = true;
+    step(sim, input, SIM_DT);
+    input.fire = false;
+    step(sim, input, SIM_DT);
+    expect(sim.enemies.items[targetPoolIndex].hp).toBe(100);
+  });
+
   it('applies downstream stream count modifiers to trigger children', () => {
     const { sim, input } = makeSim(['hairball_sac', 'pentagram_stamp', 'twin_button']);
     input.fire = true;
