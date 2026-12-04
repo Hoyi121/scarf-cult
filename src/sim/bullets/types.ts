@@ -25,6 +25,11 @@ export interface BulletEntity {
   damage: number;
   life: number;
   maxLife: number;
+  elapsed: number;
+  pierce: number;
+  knockback: number;
+  wallNormalX: number;
+  wallNormalY: number;
   ending: EndReason | null;
   lastHitId: EntityId;
   ignoreId: EntityId;

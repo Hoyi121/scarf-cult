@@ -5,6 +5,7 @@ import { EV_EXPIRE, EV_WALL } from '../../src/sim/core/events';
 import type { Tick } from '../../src/sim/core/types';
 import { angleFromQuantum } from '../../src/sim/math/trig';
 import { createSim, inputFrame, SIM_DT, step, type InputFrame } from '../../src/sim/index';
+import { releaseEnemy } from '../../src/sim/enemies/pool';
 
 function mutable(input: InputFrame): { -readonly [K in keyof InputFrame]: InputFrame[K] } {
   return input as { -readonly [K in keyof InputFrame]: InputFrame[K] };
@@ -41,6 +42,13 @@ describe('M1 simulation behavior', () => {
 
   it('terminates a wall-hit bullet exactly through the wall path', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 1);
+    const enemyIndexes: number[] = [];
+    let enemyIndex = sim.enemies.liveHead;
+    while (enemyIndex >= 0) {
+      enemyIndexes.push(enemyIndex);
+      enemyIndex = sim.enemies.items[enemyIndex].nextLive;
+    }
+    for (const index of enemyIndexes) releaseEnemy(sim.enemies, sim.enemies.items[index]);
     const input = firingInput();
     let sawWall = false;
     let sawExpire = false;
@@ -95,6 +103,8 @@ describe('M1 simulation behavior', () => {
         radius: 3,
         damage: 1,
         life: 999,
+        pierce: 0,
+        knockback: 0,
         tick: 0 as Tick,
       });
       expect(spawned).not.toBeNull();

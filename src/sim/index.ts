@@ -25,6 +25,7 @@ import { createPlayer } from './player/stats';
 import type { PlayerState } from './player/types';
 import type { RngStreams } from './rng/types';
 import { createRngStreams } from './rng/streams';
+import type { SigilState } from './sigils';
 import { hashSim } from './state/hash';
 import { snapshotSim, type SimSnapshot } from './state/snapshot';
 
@@ -34,7 +35,7 @@ export interface SimConfig {
   readonly labRoom?: string;
 }
 
-export const DEFAULT_START_CHARMS: readonly CharmId[] = ['SPLIT', 'BOOMERANG'];
+export const DEFAULT_START_CHARMS: readonly CharmId[] = ['cracked_bell', 'orbit_whisker'];
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
 
@@ -59,6 +60,7 @@ export interface SimulationState {
   lures: LureState[];
   pickups: PickupState[];
   items: { can: number; catnip: number };
+  sigils: SigilState[];
   boss: BossState | null;
   events: SimEventBuffer;
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
@@ -119,7 +121,7 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     phase: 'playing',
     hitstop: 0,
     hitstopCooldown: 0,
-    player: createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp),
+    player: (() => { const player = createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp); for (let i = 0; i < startSlots.length; i += 1) player.charms[i] = startSlots[i]; return player; })(),
     pipeline,
     pipelines,
     bullets: createBulletPool(PLAYER_BULLET_CAP),
@@ -133,6 +135,7 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     lures: [],
     pickups: [],
     items: { can: 0, catnip: 0 },
+    sigils: [],
     boss: null,
     events: createEventBuffer(),
     counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0 },
@@ -154,10 +157,12 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
       radius: 0,
       damage: 0,
       life: 0,
+      pierce: 0,
+      knockback: 0,
       tick: 0 as Tick,
     },
   };
-  const candleTiles = [[6, 4], [18, 4], [6, 14], [18, 14]] as const;
+  const candleTiles = [[5, 9], [19, 9], [12, 4], [12, 14]] as const;
   for (let i = 0; i < candleTiles.length; i += 1) {
     spawnEnemy(sim.enemies, {
       id: sim.nextEntityId,

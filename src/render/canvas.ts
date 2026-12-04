@@ -154,7 +154,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       drawRoom(worldCtx, sim.roomGrid);
       worldCtx.drawImage(decalCanvas, 0, 0);
       drawEnemies(worldCtx, sim.enemies, performance.now());
-      updateAndDrawScarf(worldCtx, scarf, x, y, sim.player.aim, dtMs);
+      updateAndDrawScarf(worldCtx, scarf, x, y, sim.player.aim, dtMs, sim.player.charms);
       drawBullets(worldCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
       drawCat(worldCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, performance.now());

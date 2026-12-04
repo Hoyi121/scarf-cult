@@ -1,4 +1,5 @@
 import { PAL } from '../data/palette';
+import type { CharmId } from '../sim/pipeline/types';
 import { ARENA_H, ARENA_W, SCARF_NODES } from '../data/tuning';
 
 export interface ScarfState {
@@ -38,6 +39,7 @@ export function updateAndDrawScarf(
   anchorY: number,
   aim: number,
   dtMs: number,
+  charms: readonly (CharmId | null)[] = [],
 ): void {
   if (!state.initialized) resetScarf(state, anchorX, anchorY, aim);
   const dt = Math.min(2.5, Math.max(0.25, dtMs / 16.6667));
@@ -95,5 +97,19 @@ export function updateAndDrawScarf(
   ctx.moveTo(state.x[0], state.y[0]);
   for (let i = 1; i < SCARF_NODES; i += 1) ctx.lineTo(state.x[i], state.y[i]);
   ctx.stroke();
+
+  for (let slot = 0; slot < Math.min(6, charms.length); slot += 1) {
+    const charm = charms[slot];
+    if (charm === null) continue;
+    const node = Math.min(SCARF_NODES - 1, 2 + slot);
+    const x = state.x[node];
+    const y = state.y[node];
+    if (charm === 'cracked_bell' || charm === 'return_spool' || charm === 'needle_pin') ctx.fillStyle = PAL.GOLD;
+    else if (charm === 'orbit_whisker' || charm === 'twin_button' || charm === 'ricochet_claw' || charm === 'blood_fang') ctx.fillStyle = PAL.BONE;
+    else if (charm === 'soul_collar') ctx.fillStyle = PAL.INK;
+    else if (charm === 'catnip_ember') ctx.fillStyle = PAL.DUSK;
+    else ctx.fillStyle = PAL.CRIMSON;
+    ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
+  }
   ctx.restore();
 }

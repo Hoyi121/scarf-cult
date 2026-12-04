@@ -19,6 +19,8 @@ function spec(id: number): SpawnSpec {
     radius: 3,
     damage: 1,
     life: 60,
+    pierce: 0,
+    knockback: 0,
     tick: 0 as Tick,
   };
 }

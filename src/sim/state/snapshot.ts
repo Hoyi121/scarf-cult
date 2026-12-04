@@ -36,6 +36,11 @@ function bulletPoolData(pool: BulletPool): unknown {
       damage: b.damage,
       life: b.life,
       maxLife: b.maxLife,
+      elapsed: b.elapsed,
+      pierce: b.pierce,
+      knockback: b.knockback,
+      wallNormalX: b.wallNormalX,
+      wallNormalY: b.wallNormalY,
       ending: b.ending,
       lastHitId: b.lastHitId,
       ignoreId: b.ignoreId,
@@ -75,13 +80,13 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
       const segments: unknown[] = [];
       for (let j = 0; j < pipeline.segments.length; j += 1) {
         const segment = pipeline.segments[j];
-        const charmIds: string[] = [];
-        for (let k = 0; k < segment.charms.length; k += 1) charmIds.push(segment.charms[k].id);
         segments.push({
           index: segment.index,
-          charms: charmIds,
-          slots: Array.from(segment.slots),
-          spawner: segment.spawner === null ? null : segment.spawner.id,
+          startSlot: segment.startSlot,
+          triggerSlot: segment.triggerSlot,
+          triggerId: segment.triggerId,
+          modifierIds: Array.from(segment.modifierIds),
+          modifierSlots: Array.from(segment.modifierSlots),
         });
       }
       pipelines.push({
@@ -198,6 +203,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     lures: sim.lures.map((l) => ({ x: l.x, y: l.y, ticksLeft: l.ticksLeft })),
     pickups: sim.pickups.map((p) => ({ x: p.x, y: p.y, kind: p.kind, charmIndex: p.charmIndex })),
     items: { can: sim.items.can, catnip: sim.items.catnip },
+    sigils: sim.sigils.map((s) => ({ x: s.x, y: s.y, radius: s.radius, ticksLeft: s.ticksLeft, tickTimer: s.tickTimer, tickDamage: s.tickDamage })),
     boss: sim.boss,
     events: { count: sim.events.count, dropped: sim.events.dropped, items: eventItems },
     counters: {

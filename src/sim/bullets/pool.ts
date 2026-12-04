@@ -26,6 +26,11 @@ function createBullet(poolIndex: number): BulletEntity {
     damage: 0,
     life: 0,
     maxLife: 0,
+    elapsed: 0,
+    pierce: 0,
+    knockback: 0,
+    wallNormalX: 0,
+    wallNormalY: 0,
     ending: null,
     lastHitId: 0,
     ignoreId: 0,
@@ -70,6 +75,8 @@ export interface SpawnSpec {
   readonly radius: number;
   readonly damage: number;
   readonly life: number;
+  readonly pierce: number;
+  readonly knockback: number;
   readonly tick: Tick;
 }
 
@@ -103,6 +110,11 @@ export function spawnBullet(pool: BulletPool, spec: SpawnSpec): BulletEntity | n
   b.damage = spec.damage;
   b.life = spec.life;
   b.maxLife = spec.life;
+  b.elapsed = 0;
+  b.pierce = spec.pierce;
+  b.knockback = spec.knockback;
+  b.wallNormalX = 0;
+  b.wallNormalY = 0;
   b.ending = null;
   b.lastHitId = 0;
   b.ignoreId = 0;

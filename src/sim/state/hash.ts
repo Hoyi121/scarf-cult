@@ -20,11 +20,13 @@ function hashPipeline(h: number, p: ScarfPipeline | null): number {
   for (let i = 0; i < p.segments.length; i += 1) {
     const segment = p.segments[i];
     h = hashInt32(h, segment.index);
-    h = hashUint32(h, segment.charms.length);
-    for (let j = 0; j < segment.charms.length; j += 1) h = hashString(h, segment.charms[j].id);
-    h = hashUint32(h, segment.slots.length);
-    for (let j = 0; j < segment.slots.length; j += 1) h = hashInt32(h, segment.slots[j]);
-    h = hashNullableString(h, segment.spawner === null ? null : segment.spawner.id);
+    h = hashInt32(h, segment.startSlot);
+    h = hashInt32(h, segment.triggerSlot);
+    h = hashNullableString(h, segment.triggerId);
+    h = hashUint32(h, segment.modifierIds.length);
+    for (let j = 0; j < segment.modifierIds.length; j += 1) h = hashString(h, segment.modifierIds[j]);
+    h = hashUint32(h, segment.modifierSlots.length);
+    for (let j = 0; j < segment.modifierSlots.length; j += 1) h = hashInt32(h, segment.modifierSlots[j]);
   }
   return h;
 }
@@ -61,6 +63,11 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashFloat64(h, b.damage);
     h = hashFloat64(h, b.life);
     h = hashFloat64(h, b.maxLife);
+    h = hashFloat64(h, b.elapsed);
+    h = hashFloat64(h, b.pierce);
+    h = hashFloat64(h, b.knockback);
+    h = hashFloat64(h, b.wallNormalX);
+    h = hashFloat64(h, b.wallNormalY);
     h = hashNullableString(h, b.ending);
     h = hashInt32(h, b.lastHitId);
     h = hashInt32(h, b.ignoreId);
@@ -184,6 +191,15 @@ export function hashSim(sim: SimulationState): number {
   }
   h = hashInt32(h, sim.items.can);
   h = hashInt32(h, sim.items.catnip);
+  h = hashUint32(h, sim.sigils.length);
+  for (let i = 0; i < sim.sigils.length; i += 1) {
+    h = hashFloat64(h, sim.sigils[i].x);
+    h = hashFloat64(h, sim.sigils[i].y);
+    h = hashFloat64(h, sim.sigils[i].radius);
+    h = hashInt32(h, sim.sigils[i].ticksLeft);
+    h = hashInt32(h, sim.sigils[i].tickTimer);
+    h = hashFloat64(h, sim.sigils[i].tickDamage);
+  }
   if (sim.boss === null) h = hashUint32(h, 0);
   else {
     h = hashUint32(h, 1);

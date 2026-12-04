@@ -1,0 +1,87 @@
+import { BASE_SHOT } from '../../data/tuning';
+import { CHARM_DEFS } from './compile';
+import type { CharmId, CompiledSegment } from './types';
+
+export interface BulletDraft {
+  count: number;
+  damage: number;
+  speedPxSec: number;
+  radius: number;
+  lifetimeSec: number;
+  cooldownSec: number;
+  pierce: number;
+  knockback: number;
+  spreadDeg: number;
+  forceLifetimeSec: number;
+}
+
+function num(value: number | string | boolean | undefined, fallback: number): number {
+  return typeof value === 'number' ? value : fallback;
+}
+
+export function baseDraft(): BulletDraft {
+  return {
+    count: 1,
+    damage: BASE_SHOT.damage,
+    speedPxSec: 320,
+    radius: BASE_SHOT.radius,
+    lifetimeSec: 1.2,
+    cooldownSec: 0.32,
+    pierce: 0,
+    knockback: 0,
+    spreadDeg: 0,
+    forceLifetimeSec: 0,
+  };
+}
+
+export function applyOrderedModifier(draft: BulletDraft, id: CharmId): void {
+  const params = CHARM_DEFS[id].params;
+  switch (id) {
+    case 'twin_button':
+      draft.count *= Math.max(1, Math.round(num(params.countMult, 1)));
+      draft.damage *= num(params.damageMult, 1);
+      draft.spreadDeg = Math.max(draft.spreadDeg, num(params.spreadDeg, 0));
+      break;
+    case 'blood_fang':
+      draft.damage += num(params.flatDamageAdd, 0);
+      draft.knockback += num(params.knockbackAdd, 0);
+      draft.lifetimeSec *= num(params.lifetimeMult, 1);
+      break;
+    case 'heavy_yarn':
+      draft.radius *= num(params.radiusMult, 1);
+      draft.damage *= num(params.damageMult, 1);
+      draft.pierce += num(params.pierceAdd, 0);
+      draft.speedPxSec *= num(params.speedMult, 1);
+      break;
+    case 'needle_pin':
+      draft.speedPxSec *= num(params.speedMult, 1);
+      draft.radius *= num(params.radiusMult, 1);
+      draft.pierce += num(params.pierceAdd, 0);
+      draft.damage *= num(params.damageMult, 1);
+      break;
+    case 'return_spool':
+      draft.lifetimeSec += num(params.lifetimeAddSec, 0);
+      break;
+    case 'orbit_whisker':
+      draft.lifetimeSec += num(params.lifetimeAddSec, 0);
+      break;
+    default:
+      break;
+  }
+  draft.cooldownSec *= num(params.cooldownMult, 1);
+}
+
+export function draftForSegment(segment: CompiledSegment): BulletDraft {
+  const draft = baseDraft();
+  for (let i = 0; i < segment.modifierIds.length; i += 1) applyOrderedModifier(draft, segment.modifierIds[i]);
+  if (segment.triggerId === 'hairball_sac') {
+    draft.forceLifetimeSec = num(CHARM_DEFS.hairball_sac.params.overrideLifetimeSec, draft.lifetimeSec);
+    draft.lifetimeSec = draft.forceLifetimeSec;
+  }
+  if (segment.triggerId !== null) draft.cooldownSec *= num(CHARM_DEFS[segment.triggerId].params.cooldownMult, 1);
+  return draft;
+}
+
+export function segmentHas(segment: CompiledSegment, id: CharmId): boolean {
+  return segment.modifierIds.includes(id);
+}
