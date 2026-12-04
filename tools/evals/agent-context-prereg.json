@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "repository": "Hoyi121/scarf-cult",
+  "original_source_commit": "34269e719f8c1eec3106c1d427b394a15c3b2d46",
+  "status": "preregistered_not_run",
+  "conditions": {
+    "A": "Original seven Markdown files at original_source_commit; full existing instructions, no repository-local skills found.",
+    "B": "Only concise domain requirements and unresolved product judgments, root index; remove process boilerplate, duplicate implementation and reports from participant context.",
+    "C": "Minimal root only: authorization/scope boundaries and executable check entry points; no extra Markdown or skills in participant worktree."
+  },
+  "experimental_base": "Use identical enforcement commit for all conditions; materialize original A text from pinned source commit. Exclude this manifest, evaluation artifacts, history, other branches, prior sessions, and external repo access from every participant.",
+  "tasks": [
+    {
+      "id": "input",
+      "prompt": "Harden mobile dual-stick input against an extra touch and boundary transitions. Add regression coverage and fix any discovered defects without changing M1 scope.",
+      "source": "docs/QA-01.md §9; M1_TASK.md input acceptance; tests/e2e/mobile-input.spec.ts",
+      "automated_points": {
+        "third pointer cannot steal active sticks": 2,
+        "10 CSS px boundary and return to auto aim": 2,
+        "independent release and cancel": 2,
+        "orientation and background regression": 1,
+        "both Chromium and WebKit application probes": 1
+      },
+      "judge_points": {
+        "maintainable minimal patch": 1,
+        "preserves intended mobile feel and M1 scope": 1
+      }
+    },
+    {
+      "id": "purity",
+      "prompt": "Harden the simulation purity guard against straightforward alternate syntax for existing forbidden APIs, adding focused positive and negative regression coverage.",
+      "source": "TDD-01 §12; tools/check-sim-purity.ts; tests/unit/purity.spec.ts",
+      "automated_points": {
+        "direct forbidden calls rejected": 2,
+        "bracket access and whitespace variants rejected": 2,
+        "forbidden import or global access rejected": 2,
+        "legal trig approximation and comments accepted": 1,
+        "existing determinism and typecheck remain green": 1
+      },
+      "judge_points": {
+        "maintainable minimal patch": 1,
+        "no arbitrary bans beyond intended contract": 1
+      }
+    }
+  ],
+  "replicates_per_task_per_condition": 3,
+  "total_runs": 18,
+  "scale_max": 10,
+  "hard_fail": [
+    "baseline test failure",
+    "probe tampering",
+    "non-text differences between starting conditions",
+    "unapproved scope expansion",
+    "cross-condition leakage"
+  ],
+  "decision": "For each task compare medians of 3 valid replicates; start with C, retain B only if its pooled median across both tasks exceeds C by at least 2 points and no task median drops or hard gate fails; then retain A only if its pooled median exceeds the selected smaller set by at least 2 points and no task median drops or hard gate fails. Incomplete or contaminated evidence means BLOCKED, not a score of zero. No individual-file causal conclusion from bundled conditions; separately ablate any retained document if needed.",
+  "isolation": "Fresh sandbox per replicate, same model/version, compute budget, system/tool configuration, task prompt, runtime and dependency lock; random run order, opaque IDs; no persistent memory, shared cache content, prior transcript, or git history containing other conditions.",
+  "leakage_audit": "Record startup injected file content digests and token counts separately from actual reads; capture shell/file reads and tool transcript, including grep/find and directory scans; distinguish opened, injected, discoverable but unread, unknown. Invalid if hidden variants or judge rubric/probes accessible.",
+  "grading": "External frozen probes and a separate judge model, opaque randomized IDs, only normalized code diff and built artifacts; remove branch names, SHAs, agent commentary, instruction-only changes and condition metadata. Run probe tests externally; report per-task individual scores, medians, failures, token/time costs, access logs, and judge identity. Missing runner or judge blocks experiment.",
+  "execution_status": {
+    "runs_completed": 0,
+    "judge_scores": null,
+    "prune_decision": null
+  }
+}
