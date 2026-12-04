@@ -258,7 +258,7 @@ function processTerminated(sim: StepSimulationState): void {
   }
 }
 
-function swapOrCompile(sim: StepSimulationState, slots: readonly (CharmId | null)[]): void {
+function swapOrCompile(sim: StepSimulationState, slots: readonly (CharmId | null)[]): boolean {
   let selected = -1;
   for (let offset = 1; offset <= PIPELINE_TABLE_CAP; offset += 1) {
     const id = (sim.pipeline.id + offset) % PIPELINE_TABLE_CAP;
@@ -268,16 +268,17 @@ function swapOrCompile(sim: StepSimulationState, slots: readonly (CharmId | null
       break;
     }
   }
-  if (selected < 0) selected = (sim.pipeline.id + 1) % PIPELINE_TABLE_CAP;
+  if (selected < 0) return false;
   const compiled = compilePipeline(selected, slots);
   sim.pipelines[selected] = compiled;
   sim.pipeline = compiled;
+  return true;
 }
 
 export function applyPipelineToState(sim: StepSimulationState, slots: readonly (CharmId | null)[]): void {
   if (slots.length !== sim.player.charms.length) throw new Error('pipeline slots must have length 6');
+  if (!swapOrCompile(sim, slots)) return;
   for (let i = 0; i < slots.length; i += 1) sim.player.charms[i] = slots[i];
-  swapOrCompile(sim, slots);
 }
 
 function firePipeline(sim: StepSimulationState): boolean {
