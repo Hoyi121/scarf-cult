@@ -30,6 +30,7 @@ interface ScarfTestApi {
   charms(): readonly (CharmId | null)[];
   setPipeline(slots: readonly CharmId[]): void;
   resetTargets(): void;
+  killPlayer(): void;
   muted(): boolean;
 }
 
@@ -208,6 +209,7 @@ export function startApp(): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
       input.setPlayerScreenPosition(rect.left + sim.player.x * renderer.scale, rect.top + sim.player.y * renderer.scale);
       renderer.render(sim, alpha, dtMs, input.sticks);
+      if (sim.phase === 'dead' && !title.visible()) title.show();
       const arenaWidth = rect.width;
       const sideWidth = Math.max(0, (window.innerWidth - arenaWidth) / 2);
       sidebars.resize(sideWidth, sideWidth);
@@ -295,6 +297,10 @@ export function startApp(): void {
       },
       resetTargets(): void {
         resetTargetDummies();
+      },
+      killPlayer(): void {
+        sim.player.hp = 0;
+        sim.phase = 'dead';
       },
       muted(): boolean {
         return sfx.isMuted();
