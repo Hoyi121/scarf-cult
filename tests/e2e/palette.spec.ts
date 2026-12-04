@@ -63,16 +63,48 @@ test('world layer pixels are palette colors or two-color linear blends', async (
         }
       }
     }
-    function valid(r: number, g: number, b: number): boolean {
-      if (compositeKeys.has(keyOf(r, g, b))) return true;
+    // Canvas `lighter` is additive (dst + src * alpha, clamped), not normal alpha
+    // interpolation. M1.5 explicitly uses it for candle/scarf/demon-eye glow, so
+    // include one quantized additive palette layer as an allowed overlay too.
+    const additiveKeys = new Set<number>(compositeKeys);
+    for (const key of compositeKeys) {
+      const base = [(key >> 16) & 255, (key >> 8) & 255, key & 255];
+      for (const glow of colors) {
+        for (const alpha of steps) {
+          if (alpha === 0) continue;
+          additiveKeys.add(keyOf(
+            Math.min(255, Math.round(base[0] + glow[0] * alpha)),
+            Math.min(255, Math.round(base[1] + glow[1] * alpha)),
+            Math.min(255, Math.round(base[2] + glow[2] * alpha)),
+          ));
+        }
+      }
+    }
+    function keyNear(r: number, g: number, b: number): boolean {
+      if (additiveKeys.has(keyOf(r, g, b))) return true;
       for (let dr = -1; dr <= 1; dr += 1) {
         for (let dg = -1; dg <= 1; dg += 1) {
           for (let db = -1; db <= 1; db += 1) {
-            if (compositeKeys.has(keyOf(r + dr, g + dg, b + db))) return true;
+            if (additiveKeys.has(keyOf(r + dr, g + dg, b + db))) return true;
           }
         }
       }
       return false;
+    }
+    function validAfterInkVignette(r: number, g: number, b: number): boolean {
+      const ink = colors[1];
+      for (const alpha of steps) {
+        if (alpha === 0 || alpha === 1) continue;
+        const inv = 1 / (1 - alpha);
+        const preR = Math.round((r - ink[0] * alpha) * inv);
+        const preG = Math.round((g - ink[1] * alpha) * inv);
+        const preB = Math.round((b - ink[2] * alpha) * inv);
+        if (preR >= 0 && preR <= 255 && preG >= 0 && preG <= 255 && preB >= 0 && preB <= 255 && keyNear(preR, preG, preB)) return true;
+      }
+      return false;
+    }
+    function valid(r: number, g: number, b: number): boolean {
+      return keyNear(r, g, b) || validAfterInkVignette(r, g, b);
     }
 
     for (let p = 0; p < pixels.length; p += 4) {

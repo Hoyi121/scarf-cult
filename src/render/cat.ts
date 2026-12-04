@@ -76,6 +76,13 @@ export function drawCat(
     ctx.fillStyle = PAL.BONE;
     ctx.fillRect(-4 + faceX, -4 + faceY, 1, 1);
     ctx.fillRect(4 + faceX, -4 + faceY, 1, 1);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.32;
+    ctx.fillStyle = PAL.CRIMSON;
+    ctx.fillRect(-6 + faceX, -5 + faceY, 5, 6);
+    ctx.fillRect(2 + faceX, -5 + faceY, 5, 6);
+    ctx.restore();
     ctx.strokeStyle = PAL.CRIMSON;
     ctx.lineWidth = 1;
     drawPentagram(ctx, faceX, -8 + faceY, 2.5);

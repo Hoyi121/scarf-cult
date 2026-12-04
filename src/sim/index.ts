@@ -25,6 +25,7 @@ import { createPlayer } from './player/stats';
 import type { PlayerState } from './player/types';
 import type { RngStreams } from './rng/types';
 import { createRngStreams } from './rng/streams';
+import { createScarfSim, type ScarfSimState } from './scarf';
 import type { SigilState } from './sigils';
 import { hashSim } from './state/hash';
 import { snapshotSim, type SimSnapshot } from './state/snapshot';
@@ -65,6 +66,7 @@ export interface SimulationState {
   events: SimEventBuffer;
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
   readonly roomGrid: TileGrid;
+  readonly scarf: ScarfSimState;
   nextEntityId: number;
   readonly scratchFireSpec: MutableSpawnSpec;
 }
@@ -140,6 +142,7 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     events: createEventBuffer(),
     counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0 },
     roomGrid,
+    scarf: createScarfSim(12 * TILE, 9 * TILE, 0),
     nextEntityId: 1,
     scratchFireSpec: {
       id: 0,
@@ -175,6 +178,10 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     });
     sim.nextEntityId += 1;
   }
+  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_turret', x: 20 * TILE, y: 4.5 * TILE, hp: 60, radius: 9, tick: sim.tick });
+  sim.nextEntityId += 1;
+  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'gray_rat', x: 5.5 * TILE, y: 14 * TILE, hp: 40, radius: 7, tick: sim.tick });
+  sim.nextEntityId += 1;
   return sim;
 }
 

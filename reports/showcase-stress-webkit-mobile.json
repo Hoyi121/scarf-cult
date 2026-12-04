@@ -1,0 +1,11 @@
+{
+  "project": "webkit-mobile",
+  "fps": 61.07,
+  "counts": {
+    "player": 17,
+    "maxPlayer": 25,
+    "enemy": 1,
+    "sigils": 12
+  },
+  "consoleErrors": []
+}

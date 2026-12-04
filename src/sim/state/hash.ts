@@ -69,6 +69,7 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashFloat64(h, b.wallNormalX);
     h = hashFloat64(h, b.wallNormalY);
     h = hashNullableString(h, b.ending);
+    h = hashBoolean(h, b.grazed);
     h = hashInt32(h, b.lastHitId);
     h = hashInt32(h, b.ignoreId);
     h = hashInt32(h, b.ignoreUntil);
@@ -118,6 +119,9 @@ export function hashSim(sim: SimulationState): number {
     h = hashInt32(h, p.statuses[i].ticksLeft);
   }
   h = hashInt32(h, p.demonFaceTicks);
+  h = hashInt32(h, p.grazeChargeTicks);
+  h = hashInt32(h, p.grazeFlashTicks);
+  h = hashBoolean(h, p.grazeCooldownDiscount);
 
   h = hashPipeline(h, sim.pipeline);
   h = hashUint32(h, sim.pipelines.length);
@@ -223,6 +227,12 @@ export function hashSim(sim: SimulationState): number {
   h = hashInt32(h, sim.counters.generationBlocked);
   h = hashInt32(h, sim.counters.maxLiveBullets);
   h = hashInt32(h, sim.counters.kills);
+  for (let i = 0; i < sim.scarf.x.length; i += 1) {
+    h = hashFloat64(h, sim.scarf.x[i]);
+    h = hashFloat64(h, sim.scarf.y[i]);
+    h = hashFloat64(h, sim.scarf.px[i]);
+    h = hashFloat64(h, sim.scarf.py[i]);
+  }
   h = hashInt32(h, sim.nextEntityId);
   return h >>> 0;
 }

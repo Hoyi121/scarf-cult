@@ -12,15 +12,16 @@ import { angleFromQuantum, cosApprox, normalizeAngle, sinApprox, HALF_PI, atan2A
 import { CHARM_DEFS, compilePipeline } from '../pipeline/compile';
 import { draftForSegment, segmentHas, type BulletDraft } from '../pipeline/draft';
 import type { ScarfPipeline, CharmId, CompiledSegment } from '../pipeline/types';
-import { movePlayer } from '../player/move';
+import { moveCircleAxisSeparated, movePlayer } from '../player/move';
 import { releaseEnemy } from '../enemies/pool';
 import type { EnemyEntity, EnemyPool } from '../enemies/types';
 import { deriveStats } from '../player/stats';
 import type { PlayerState } from '../player/types';
 import type { RngStreams } from '../rng/types';
 import type { SigilState } from '../sigils';
+import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
 import { addSigil } from '../sigils';
-import { clearEvents, EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import { clearEvents, EV_DEATH, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -30,6 +31,7 @@ export interface StepSimulationState {
   readonly rng: RngStreams;
   hitstop: number;
   hitstopCooldown: number;
+  phase: 'playing' | 'dead' | 'victory';
   player: PlayerState;
   pipeline: ScarfPipeline;
   pipelines: (ScarfPipeline | null)[];
@@ -40,6 +42,7 @@ export interface StepSimulationState {
   sigils: SigilState[];
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
   readonly roomGrid: TileGrid;
+  readonly scarf: ScarfSimState;
   nextEntityId: number;
   readonly scratchFireSpec: MutableSpawnSpec;
 }
@@ -270,6 +273,8 @@ export function applyPipelineToState(sim: StepSimulationState, slots: readonly (
 function firePipeline(sim: StepSimulationState): boolean {
   const segment = sim.pipeline.segments[0];
   const draft = draftForSegment(segment);
+  const grazeActive = sim.player.grazeChargeTicks > 0;
+  if (grazeActive) draft.damage *= 1.25;
   const spread = draft.spreadDeg * Math.PI / 180;
   let fired = false;
   for (let i = 0; i < draft.count; i += 1) {
@@ -285,7 +290,17 @@ function firePipeline(sim: StepSimulationState): boolean {
     fired = true;
     pushEvent(sim.events, EV_FIRE, spawned.x, spawned.y, angle, Math.floor(sim.rng.fx.next() * 4294967295));
   }
-  if (fired) sim.player.fireCooldown = draft.cooldownSec * 60;
+  if (fired) {
+    for (let n = 4; n < sim.scarf.x.length; n += 1) {
+      sim.scarf.px[n] -= cosApprox(sim.player.aim) * (n - 2) * 0.55;
+      sim.scarf.py[n] -= sinApprox(sim.player.aim) * (n - 2) * 0.55;
+    }
+    let cooldownSec = draft.cooldownSec;
+    if (sim.player.grazeCooldownDiscount) cooldownSec *= 0.5;
+    sim.player.fireCooldown = cooldownSec * 60;
+    sim.player.grazeCooldownDiscount = false;
+    sim.player.grazeChargeTicks = 0;
+  }
   return fired;
 }
 
@@ -395,6 +410,83 @@ function moveBullet(sim: StepSimulationState, b: BulletEntity): void {
   }
 }
 
+function spawnEyeBullet(sim: StepSimulationState, enemy: EnemyEntity): void {
+  const angle = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
+  const spec = sim.scratchFireSpec;
+  spec.id = sim.nextEntityId;
+  sim.nextEntityId += 1;
+  spec.owner = 'enemy';
+  spec.generation = 0;
+  spec.pipelineId = -1;
+  spec.segment = 0;
+  spec.x = enemy.x;
+  spec.y = enemy.y;
+  spec.vx = cosApprox(angle) * 1.35;
+  spec.vy = sinApprox(angle) * 1.35;
+  spec.z = 0;
+  spec.vz = 0;
+  spec.originAngle = angle;
+  spec.radius = 6;
+  spec.damage = 1;
+  spec.life = 240;
+  spec.pierce = 0;
+  spec.knockback = 0;
+  spec.tick = sim.tick;
+  spawnBullet(sim.enemyBullets, spec);
+}
+
+function processEnemyBullet(sim: StepSimulationState, b: BulletEntity): void {
+  moveBulletWithWalls(b, sim.roomGrid);
+  if (b.ending === null) {
+    const playerDx = b.x - sim.player.x;
+    const playerDy = b.y - sim.player.y;
+    const playerR = b.radius + 6;
+    if (playerDx * playerDx + playerDy * playerDy <= playerR * playerR) {
+      if (sim.player.iframes <= 0) {
+        sim.player.hp -= b.damage;
+        sim.player.iframes = 60;
+        sim.player.grazeFlashTicks = 0;
+        pushEvent(sim.events, EV_HIT, sim.player.x, sim.player.y, sim.player.hp, b.damage);
+        if (sim.player.hp <= 0) {
+          sim.player.hp = 0;
+          sim.phase = 'dead';
+        }
+      }
+      b.ending = 'hit';
+    } else if (!b.grazed) {
+      const grazeR = b.radius + 2;
+      for (let i = 0; i < sim.scarf.x.length - 1; i += 1) {
+        const d2 = distancePointToSegmentSq(b.x, b.y, sim.scarf.x[i], sim.scarf.y[i], sim.scarf.x[i + 1], sim.scarf.y[i + 1]);
+        if (d2 <= grazeR * grazeR) {
+          b.grazed = true;
+          sim.player.grazeChargeTicks = 90;
+          sim.player.grazeFlashTicks = 12;
+          sim.player.grazeCooldownDiscount = true;
+          sim.hitstop = Math.max(sim.hitstop, 1);
+          pushEvent(sim.events, EV_GRAZE, b.x, b.y, b.id, 1);
+          break;
+        }
+      }
+    }
+  }
+
+  if (b.ending === null) {
+    b.life -= 1;
+    if (b.life <= 0) b.ending = 'expire';
+  }
+}
+
+function processEnemyBullets(sim: StepSimulationState): void {
+  let index = sim.enemyBullets.liveHead;
+  while (index >= 0) {
+    const b = sim.enemyBullets.items[index];
+    const next = b.nextLive;
+    processEnemyBullet(sim, b);
+    if (b.ending !== null) releaseBullet(sim.enemyBullets, b);
+    index = next;
+  }
+}
+
 function updateEnemies(sim: StepSimulationState): void {
   let index = sim.enemies.liveHead;
   while (index >= 0) {
@@ -404,7 +496,7 @@ function updateEnemies(sim: StepSimulationState): void {
       enemy.burnTicks -= 1;
       enemy.burnTickTimer -= 1;
       if (enemy.burnTickTimer <= 0) {
-        enemy.hp -= 4 * Math.max(1, enemy.burnStacks);
+        enemy.hp -= numberParam(charmParams('catnip_ember'), 'burnTickDamage', 4) * Math.max(1, enemy.burnStacks);
         enemy.burnTickTimer = 30;
         enemy.flashTicks = Math.max(enemy.flashTicks, 3);
         if (enemy.hp <= 0) {
@@ -415,8 +507,24 @@ function updateEnemies(sim: StepSimulationState): void {
       }
     }
     if (enemy.alive) {
-      enemy.x += enemy.vx;
-      enemy.y += enemy.vy;
+      let moveX = enemy.vx;
+      let moveY = enemy.vy;
+      if (enemy.kind === 'gray_rat') {
+        const dx = sim.player.x - enemy.x;
+        const dy = sim.player.y - enemy.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const slowRatio = numberParam(charmParams('catnip_ember'), 'slowRatio', 0.25);
+        const slow = enemy.slowTicks > 0 ? 1 - slowRatio : 1;
+        moveX += (dx / dist) * 0.48 * slow;
+        moveY += (dy / dist) * 0.48 * slow;
+      } else if (enemy.kind === 'eye_turret') {
+        enemy.fireTimer += 1;
+        if (enemy.fireTimer >= 108) {
+          enemy.fireTimer = 0;
+          spawnEyeBullet(sim, enemy);
+        }
+      }
+      moveCircleAxisSeparated(sim.roomGrid, enemy, moveX, moveY, enemy.radius);
       enemy.vx *= 0.82;
       enemy.vy *= 0.82;
       if (enemy.flashTicks > 0) enemy.flashTicks -= 1;
@@ -479,6 +587,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   const stats = deriveStats(sim.player.base, sim.player.statuses);
   if (!input.autoAim) sim.player.aim = snapCardinal(angleFromQuantum(input.aim));
   movePlayer(sim.player, sim.roomGrid, input, stats);
+  stepScarfSim(sim.scarf, sim.player.x, sim.player.y, sim.player.aim);
 
   let firedThisTick = false;
   if (sim.player.fireCooldown > 0) sim.player.fireCooldown -= 1;
@@ -525,6 +634,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   }
   processTerminated(sim);
 
+  processEnemyBullets(sim);
   updateEnemies(sim);
   updateSigils(sim);
 
@@ -533,6 +643,8 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   }
   if (!firedThisTick && sim.player.demonFaceTicks > 0) sim.player.demonFaceTicks -= 1;
   if (sim.player.iframes > 0) sim.player.iframes -= 1;
+  if (sim.player.grazeChargeTicks > 0) sim.player.grazeChargeTicks -= 1;
+  if (sim.player.grazeFlashTicks > 0) sim.player.grazeFlashTicks -= 1;
 
   if (sim.bullets.liveCount > sim.counters.maxLiveBullets) sim.counters.maxLiveBullets = sim.bullets.liveCount;
   sim.counters.droppedSpawns = sim.bullets.droppedSpawns;

@@ -1,5 +1,5 @@
 import { PAL } from '../data/palette';
-import { ARENA_H, ARENA_W, PLAYER_BULLET_CAP } from '../data/tuning';
+import { ARENA_H, ARENA_W, PLAYER_BULLET_CAP, ENEMY_BULLET_CAP } from '../data/tuning';
 import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT } from '../sim/core/events';
 import type { SimulationState } from '../sim/index';
 import type { StickVisualState } from '../ui/sticks';
@@ -8,8 +8,8 @@ import { drawBullets } from './bullets';
 import { drawCat } from './cat';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
 import { drawHud } from './hud';
-import { drawEnemies, drawRoom } from './room';
-import { createScarfState, resetScarf, updateAndDrawScarf } from './scarf';
+import { drawEnemies, drawRoom, drawSigils } from './room';
+import { drawScarf } from './scarf';
 
 export interface Renderer {
   readonly container: HTMLDivElement;
@@ -74,7 +74,8 @@ export function createRenderer(root: HTMLElement): Renderer {
   const prevPlayer = { x: 0, y: 0 };
   const prevBulletX = new Float64Array(PLAYER_BULLET_CAP);
   const prevBulletY = new Float64Array(PLAYER_BULLET_CAP);
-  const scarf = createScarfState();
+  const prevEnemyBulletX = new Float64Array(ENEMY_BULLET_CAP);
+  const prevEnemyBulletY = new Float64Array(ENEMY_BULLET_CAP);
   const fxState = createFxState();
   let shakeTicks = 0;
   const decalCanvas = document.createElement('canvas');
@@ -83,6 +84,23 @@ export function createRenderer(root: HTMLElement): Renderer {
   const decalCtx = decalCanvas.getContext('2d');
   if (!decalCtx) throw new Error('Canvas 2D unavailable');
   decalCtx.imageSmoothingEnabled = false;
+  const roomCanvas = document.createElement('canvas');
+  roomCanvas.width = ARENA_W;
+  roomCanvas.height = ARENA_H;
+  const roomCtx = roomCanvas.getContext('2d');
+  if (!roomCtx) throw new Error('Canvas 2D unavailable');
+  roomCtx.imageSmoothingEnabled = false;
+  let roomRendered = false;
+  const vignetteCanvas = document.createElement('canvas');
+  vignetteCanvas.width = ARENA_W;
+  vignetteCanvas.height = ARENA_H;
+  const vignetteCtx = vignetteCanvas.getContext('2d');
+  if (!vignetteCtx) throw new Error('Canvas 2D unavailable');
+  const gradient = vignetteCtx.createRadialGradient(ARENA_W / 2, ARENA_H / 2, ARENA_H * 0.32, ARENA_W / 2, ARENA_H / 2, ARENA_H * 0.78);
+  gradient.addColorStop(0, 'rgba(20,16,19,0)');
+  gradient.addColorStop(1, 'rgba(20,16,19,0.45)');
+  vignetteCtx.fillStyle = gradient;
+  vignetteCtx.fillRect(0, 0, ARENA_W, ARENA_H);
 
   function resize(): void {
     const sx = window.innerWidth / ARENA_W;
@@ -116,17 +134,15 @@ export function createRenderer(root: HTMLElement): Renderer {
         prevBulletX[i] = sim.bullets.items[i].x;
         prevBulletY[i] = sim.bullets.items[i].y;
       }
+      for (let i = 0; i < sim.enemyBullets.items.length; i += 1) {
+        prevEnemyBulletX[i] = sim.enemyBullets.items[i].x;
+        prevEnemyBulletY[i] = sim.enemyBullets.items[i].y;
+      }
     },
     consumeEvents(sim: SimulationState): void {
       for (let i = 0; i < sim.events.count; i += 1) {
         const ev = sim.events.items[i];
-        if (ev.type === EV_FIRE) {
-          for (let n = 4; n < 8; n += 1) {
-            scarf.px[n] -= Math.cos(ev.c) * (n - 2) * 0.55;
-            scarf.py[n] -= Math.sin(ev.c) * (n - 2) * 0.55;
-          }
-          shakeTicks = Math.max(shakeTicks, 2);
-        }
+        if (ev.type === EV_FIRE) shakeTicks = Math.max(shakeTicks, 2);
         if (ev.type === EV_HIT || ev.type === EV_DEATH) {
           decalCtx.globalAlpha = 0.55;
           if (ev.type === EV_DEATH) decalCtx.fillStyle = PAL.CRIMSON;
@@ -151,11 +167,17 @@ export function createRenderer(root: HTMLElement): Renderer {
       fxCtx.clearRect(0, 0, ARENA_W, ARENA_H);
       hudCtx.clearRect(0, 0, ARENA_W, ARENA_H);
 
-      drawRoom(worldCtx, sim.roomGrid);
+      if (!roomRendered) {
+        drawRoom(roomCtx, sim.roomGrid);
+        roomRendered = true;
+      }
+      worldCtx.drawImage(roomCanvas, 0, 0);
       worldCtx.drawImage(decalCanvas, 0, 0);
+      drawSigils(worldCtx, sim.sigils, performance.now());
       drawEnemies(worldCtx, sim.enemies, performance.now());
-      updateAndDrawScarf(worldCtx, scarf, x, y, sim.player.aim, dtMs, sim.player.charms);
+      drawScarf(worldCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
       drawBullets(worldCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
+      drawBullets(worldCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
       drawCat(worldCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, performance.now());
       if (shakeTicks > 0) {
@@ -165,11 +187,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       } else {
         stage.style.transform = '';
       }
-      const gradient = worldCtx.createRadialGradient(ARENA_W / 2, ARENA_H / 2, ARENA_H * 0.32, ARENA_W / 2, ARENA_H / 2, ARENA_H * 0.78);
-      gradient.addColorStop(0, 'rgba(20,16,19,0)');
-      gradient.addColorStop(1, 'rgba(20,16,19,0.45)');
-      worldCtx.fillStyle = gradient;
-      worldCtx.fillRect(0, 0, ARENA_W, ARENA_H);
+      worldCtx.drawImage(vignetteCanvas, 0, 0);
       updateAndDrawFx(fxCtx, fxState, dtMs);
       drawHud(hudCtx, sim.player);
       const rect = stage.getBoundingClientRect();
@@ -187,7 +205,10 @@ export function createRenderer(root: HTMLElement): Renderer {
         prevBulletX[i] = sim.bullets.items[i].x;
         prevBulletY[i] = sim.bullets.items[i].y;
       }
-      resetScarf(scarf, sim.player.x, sim.player.y, sim.player.aim);
+      for (let i = 0; i < sim.enemyBullets.items.length; i += 1) {
+        prevEnemyBulletX[i] = sim.enemyBullets.items[i].x;
+        prevEnemyBulletY[i] = sim.enemyBullets.items[i].y;
+      }
       clearFx(fxState);
     },
     setParticlesEnabled(enabled: boolean): void {

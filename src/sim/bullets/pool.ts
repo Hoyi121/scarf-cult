@@ -32,6 +32,7 @@ function createBullet(poolIndex: number): BulletEntity {
     wallNormalX: 0,
     wallNormalY: 0,
     ending: null,
+    grazed: false,
     lastHitId: 0,
     ignoreId: 0,
     ignoreUntil: 0 as Tick,
@@ -116,6 +117,7 @@ export function spawnBullet(pool: BulletPool, spec: SpawnSpec): BulletEntity | n
   b.wallNormalX = 0;
   b.wallNormalY = 0;
   b.ending = null;
+  b.grazed = false;
   b.lastHitId = 0;
   b.ignoreId = 0;
   b.ignoreUntil = 0 as Tick;

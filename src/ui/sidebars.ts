@@ -151,7 +151,7 @@ export function createSidebars(root: HTMLElement): Sidebars {
   slotsBox.dataset.testid = 'charm-slots';
   slotsBox.style.position = 'absolute';
   slotsBox.style.left = '50%';
-  slotsBox.style.top = '10px';
+  slotsBox.style.top = '38px';
   slotsBox.style.transform = 'translateX(-50%)';
   slotsBox.style.display = 'grid';
   slotsBox.style.gridTemplateColumns = 'repeat(3, 34px)';
@@ -172,6 +172,25 @@ export function createSidebars(root: HTMLElement): Sidebars {
     slotsBox.append(b);
   }
   right.append(slotsBox);
+
+  const consumables = document.createElement('div');
+  consumables.dataset.testid = 'consumable-slots';
+  consumables.style.position = 'absolute';
+  consumables.style.left = '50%';
+  consumables.style.top = '154px';
+  consumables.style.transform = 'translateX(-50%)';
+  consumables.style.display = 'flex';
+  consumables.style.gap = '7px';
+  for (let i = 0; i < 2; i += 1) {
+    const slot = document.createElement('div');
+    slot.style.width = '28px';
+    slot.style.height = '28px';
+    slot.style.border = `1px solid ${PAL.GOLD}`;
+    slot.style.background = 'rgba(59,49,66,0.55)';
+    slot.style.boxShadow = `inset 0 0 0 2px ${PAL.INK}`;
+    consumables.append(slot);
+  }
+  right.append(consumables);
 
   const diamond = document.createElement('div');
   diamond.dataset.testid = 'fire-diamond';

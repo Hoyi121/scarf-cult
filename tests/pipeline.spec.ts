@@ -147,9 +147,11 @@ describe('scarf trigger-partition pipeline', () => {
     expect(reverseDist).toBeCloseTo(56, 0);
 
     spawnTarget(forward.sim, 332, 144);
-    spawnTarget(reverse.sim, 248, 144);
+    const reverseForChild = makeSim(['orbit_whisker', 'cracked_bell'], 42, true);
+    spawnTarget(reverseForChild.sim, 248, 144);
+    fireOnce(reverseForChild.sim, reverseForChild.input);
     const forwardChild = waitForGeneration(forward.sim, forward.input, 1)[0];
-    const reverseChild = waitForGeneration(reverse.sim, reverse.input, 1)[0];
+    const reverseChild = waitForGeneration(reverseForChild.sim, reverseForChild.input, 1)[0];
     expect(forwardChild).toBeDefined();
     expect(reverseChild).toBeDefined();
     expect(forwardChild.charmState[0]).toBe(1);

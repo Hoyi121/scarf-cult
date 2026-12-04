@@ -31,6 +31,7 @@ export interface BulletEntity {
   wallNormalX: number;
   wallNormalY: number;
   ending: EndReason | null;
+  grazed: boolean;
   lastHitId: EntityId;
   ignoreId: EntityId;
   ignoreUntil: Tick;
