@@ -320,10 +320,8 @@ function victoryRescueArt(ctx: CanvasRenderingContext2D, timeMs: number): void {
 }
 
 function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number, sim: SimulationState): void {
-  ctx.globalAlpha = 0.82;
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(0, 0, FRAME_W, FRAME_H);
-  ctx.globalAlpha = 1;
   ctx.textAlign = 'center';
   const result = view.mode === 'victory' || view.mode === 'dead';
   if (!result) {
