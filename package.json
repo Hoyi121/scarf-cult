@@ -11,6 +11,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "build:test": "vite build --mode test",
+    "build:wx": "tsx tools/build-wx.ts",
     "preview": "vite preview --host 0.0.0.0",
     "preview:e2e": "vite preview --host 127.0.0.1 --port 4174 --bypass-lock",
     "preview:lan": "tsx tools/preview-lan.ts",

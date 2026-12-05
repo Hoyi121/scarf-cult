@@ -281,7 +281,7 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
   ctx.fillText(view.mode === 'dead' ? '小猫倒下了，但围巾还记得路' : '开始解救铲屎官', FRAME_W / 2, 136);
   const bob = Math.sin(timeMs / 300) * 2;
   catPawStar(ctx, FRAME_W / 2, 154 + bob, 11);
-  for (const [zone, label] of [[ZONES.daily, '每日种子'], [ZONES.random, '随机新局']] as const) {
+  for (const [zone, label] of [[ZONES.daily, '挑战今日种子'], [ZONES.random, '再来一局']] as const) {
     ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
     ctx.strokeStyle = PAL.BONE;
@@ -317,7 +317,28 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   ctx.font = '600 8px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(view.statsText, FRAME_W - SIDEBAR_W / 2, 282);
+  if (sim.boss !== null) {
+    ctx.fillStyle = PAL.INK;
+    ctx.fillRect(176, 5, 256, 10);
+    ctx.fillStyle = PAL.CRIMSON;
+    ctx.fillRect(177, 6, Math.max(0, 254 * sim.boss.hp / sim.boss.maxHp), 8);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.strokeRect(176.5, 5.5, 255, 9);
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '700 8px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`戴森之眼 ${sim.boss.phase === 1 ? '一阶段' : '二阶段'}`, 304, 11);
+  }
   if (view.mode !== 'game') title(ctx, view, timeMs);
+  if (view.mode === 'victory' || view.mode === 'dead') {
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    const result = view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点';
+    ctx.fillText(result, FRAME_W / 2, 145);
+    ctx.fillText(`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 159);
+    ctx.fillText(`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 171);
+  }
 }
 
 export function drawArenaFrameDecor(ctx: CanvasRenderingContext2D): void {

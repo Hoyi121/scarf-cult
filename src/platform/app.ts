@@ -10,6 +10,7 @@ import { createRenderer } from '../render/canvas';
 import type { FrameUiState } from '../render/frame';
 import { applyPipeline, createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
 import { releaseEnemy, spawnEnemy } from '../sim/enemies/pool';
+import { buildRoomGrid, setDoorsOpen } from '../sim/dungeon/rooms';
 import type { CharmId } from '../sim/pipeline/types';
 import type { SeedChoice } from '../ui/title';
 import { createShowcaseBar } from '../ui/showcase';
@@ -146,6 +147,27 @@ export function startApp(): void {
         if (!slots.includes(pick)) slots.push(pick);
       }
       applyPipeline(sim, paddedSlots(slots));
+    },
+    teleportBoss(): void {
+      removeTargetDummies();
+      sim.roomId = sim.dungeon.bossId;
+      const room = sim.dungeon.rooms[sim.roomId];
+      room.cleared = false;
+      buildRoomGrid(room, sim.roomGrid);
+      sim.doorsOpen = true;
+      setDoorsOpen(room, sim.roomGrid, true);
+      sim.player.x = 192;
+      sim.player.y = 220;
+      if (sim.enemies.liveCount === 0) {
+        spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
+        sim.nextEntityId += 1;
+        sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+      }
+      renderer.reset(sim);
+    },
+    fullPreset(): void {
+      sim.player.openSlots = 6;
+      applyPipeline(sim, ['cracked_bell', 'orbit_whisker', 'catnip_ember', 'twin_button', 'heavy_yarn', 'return_spool']);
     },
   });
   window.addEventListener('keydown', (event) => {

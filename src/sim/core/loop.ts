@@ -50,8 +50,9 @@ export interface StepSimulationState {
   lures: LureState[];
   pickups: PickupState[];
   items: { can: number; catnip: number };
+  boss: import('../enemies/types').BossState | null;
   sigils: SigilState[];
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number };
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -496,6 +497,7 @@ function processEnemyBullet(sim: StepSimulationState, b: BulletEntity): void {
         const d2 = distancePointToSegmentSq(b.x, b.y, sim.scarf.x[i], sim.scarf.y[i], sim.scarf.x[i + 1], sim.scarf.y[i + 1]);
         if (d2 <= grazeR * grazeR) {
           b.grazed = true;
+          sim.counters.grazes += 1;
           sim.player.grazeChargeTicks = 90;
           sim.player.grazeFlashTicks = 12;
           sim.player.grazeCooldownDiscount = true;
@@ -562,6 +564,12 @@ function hostileCount(sim: StepSimulationState): number {
 
 function spawnRoomEnemies(sim: StepSimulationState): void {
   const room = sim.dungeon.rooms[sim.roomId];
+  if (room.type === 'boss' && !room.cleared) {
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
+    sim.nextEntityId += 1;
+    sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+    return;
+  }
   if (room.type !== 'combat' || room.cleared) return;
   const depth = Math.max(1, room.depth);
   const kinds: (typeof sim.enemies.items[number]['kind'])[] = ['cult_rat', 'eye_acolyte', 'yarn_bomber', 'cone_knight', 'bell_preacher'];
@@ -703,6 +711,12 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
 
 function updateRoomLogic(sim: StepSimulationState): void {
   const room = sim.dungeon.rooms[sim.roomId];
+  if (room.type === 'boss' && !room.cleared && hostileCount(sim) === 0 && sim.tick > 30) {
+    room.cleared = true;
+    sim.boss = null;
+    sim.phase = 'victory';
+    return;
+  }
   if (room.type === 'combat' && !room.cleared && hostileCount(sim) === 0 && sim.tick > 30) {
     room.cleared = true;
     sim.doorsOpen = true;
@@ -830,6 +844,52 @@ function updateEnemies(sim: StepSimulationState): void {
     } else if (enemy.kind === 'cone_knight') {
       mx += ux * 0.32 * slow;
       my += uy * 0.32 * slow;
+    } else if (enemy.kind === 'grand_vacuum') {
+      if (sim.boss !== null) {
+        sim.boss.hp = enemy.hp;
+        sim.boss.attackTicks += 1;
+        if (enemy.hp <= 210 && !sim.boss.transformed) {
+          sim.boss.transformed = true;
+          sim.boss.phase = 2;
+          enemy.flashTicks = 36;
+          for (let i = 0; i < 2; i += 1) {
+            spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'cult_rat', x: enemy.x + (i === 0 ? -42 : 42), y: enemy.y + 28, hp: 26, radius: 7, tick: sim.tick });
+            sim.nextEntityId += 1;
+          }
+        }
+        if (sim.boss.phase === 1) {
+          const t = sim.boss.attackTicks % 330;
+          if (t < 36) {
+            enemy.aiState = 1;
+          } else if (t < 180) {
+            enemy.aiState = 0;
+            sim.player.vx += (enemy.x - sim.player.x) / 900;
+            sim.player.vy += (enemy.y - sim.player.y) / 900;
+            if (t % 34 === 0) spawnEnemyShot(sim, enemy.x + (t % 68 === 0 ? -34 : 34), enemy.y, atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x), 0.68, 7, 260);
+          } else if (t < 260) {
+            enemy.aiState = 0;
+            if (t % 22 === 0) {
+              const base = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
+              for (let i = -2; i <= 2; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.18, 1.25, 4, 210);
+            }
+          } else if (t === 260) {
+            enemy.aiState = 2;
+            enemy.vx = ux * 3.8;
+            enemy.vy = uy * 3.8;
+          } else if (t > 300) {
+            enemy.vx = 0;
+            enemy.vy = 0;
+          }
+        } else {
+          if (sim.boss.attackTicks % 8 === 0) {
+            const base = sim.boss.attackTicks * 0.055;
+            spawnEnemyShot(sim, enemy.x, enemy.y, base, 0.92, 4, 330);
+            spawnEnemyShot(sim, enemy.x, enemy.y, base + Math.PI, 0.92, 4, 330);
+          }
+          sim.player.vx += (enemy.x - sim.player.x) / 1300;
+          sim.player.vy += (enemy.y - sim.player.y) / 1300;
+        }
+      }
     } else if (enemy.kind === 'bell_preacher') {
       if (enemy.aiTicks >= 192 && enemy.aiState === 0) {
         enemy.x = 4 * 16 + sim.rng.ai.next() * 16 * 16;

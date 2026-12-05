@@ -1,6 +1,6 @@
 import type { EntityId, Tick } from '../core/types';
 
-export type EnemyKind = 'candle' | 'eye_turret' | 'gray_rat' | 'cult_rat' | 'eye_acolyte' | 'yarn_bomber' | 'cone_knight' | 'bell_preacher';
+export type EnemyKind = 'candle' | 'eye_turret' | 'gray_rat' | 'cult_rat' | 'eye_acolyte' | 'yarn_bomber' | 'cone_knight' | 'bell_preacher' | 'grand_vacuum';
 
 export interface EnemyEntity {
   readonly poolIndex: number;
@@ -55,8 +55,11 @@ export interface PickupState {
 
 export interface BossState {
   hp: number;
+  maxHp: number;
   phase: 1 | 2;
   invulnerableTicks: number;
+  attackTicks: number;
+  transformed: boolean;
 }
 
 export function createEnemy(index: number): EnemyEntity {

@@ -149,7 +149,43 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
       ctx.fill();
       ctx.fillStyle = PAL.BONE;
       ctx.fillRect(-1, -1, 2, 2);
-    } else if (e.kind === 'cult_rat' || e.kind === 'eye_acolyte' || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher') {
+    } else if (e.kind === 'grand_vacuum') {
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 24, 31, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else ctx.fillStyle = PAL.GOLD;
+      ctx.fillRect(-24, -24, 48, 48);
+      ctx.fillStyle = PAL.INK;
+      ctx.fillRect(-19, -19, 38, 38);
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else ctx.fillStyle = PAL.DUSK;
+      ctx.fillRect(-16, -16, 32, 32);
+      ctx.strokeStyle = PAL.GOLD;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-24, -24, 48, 48);
+      ctx.strokeStyle = PAL.INK;
+      ctx.beginPath();
+      ctx.moveTo(-22, 8);
+      ctx.bezierCurveTo(-38, 12 + Math.sin(timeMs / 180) * 4, -34, 28, -18, 24);
+      ctx.moveTo(22, 8);
+      ctx.bezierCurveTo(38, 12 - Math.sin(timeMs / 180) * 4, 34, 28, 18, 24);
+      ctx.stroke();
+      ctx.fillStyle = PAL.CRIMSON;
+      ctx.beginPath();
+      ctx.arc(0, -2, e.aiState === 1 ? 10 : 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PAL.BONE;
+      ctx.fillRect(-2, -4, 4, 4);
+      if (e.hp <= e.maxHp / 2) {
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(-8, 12, 16, 8);
+      }
+    } else if (e.kind === 'cult_rat' || e.kind === 'eye_acolyte'
+ || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher') {
       ctx.fillStyle = PAL.INK;
       ctx.globalAlpha = 0.45;
       ctx.beginPath();

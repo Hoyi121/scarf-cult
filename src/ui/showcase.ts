@@ -7,6 +7,8 @@ export interface ShowcaseActions {
   toggleTargets(): void;
   clearScarf(): void;
   randomizeScarf(): void;
+  teleportBoss(): void;
+  fullPreset(): void;
 }
 
 export interface ShowcaseBar {
@@ -105,7 +107,15 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   styleButton(random);
   random.textContent = '随机4格';
   random.addEventListener('click', actions.randomizeScarf);
-  row.append(reset, toggleTargets, clear, random);
+  const boss = document.createElement('button');
+  styleButton(boss);
+  boss.textContent = '一键传送Boss房';
+  boss.addEventListener('click', actions.teleportBoss);
+  const full = document.createElement('button');
+  styleButton(full);
+  full.textContent = '满配神装预设';
+  full.addEventListener('click', actions.fullPreset);
+  row.append(reset, toggleTargets, clear, random, boss, full);
   element.append(row);
 
   const statsToggle = document.createElement('button');

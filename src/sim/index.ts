@@ -64,7 +64,7 @@ export interface SimulationState {
   sigils: SigilState[];
   boss: BossState | null;
   events: SimEventBuffer;
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number };
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -112,7 +112,7 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     sigils: [],
     boss: null,
     events: createEventBuffer(),
-    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0 },
+    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0, grazes: 0 },
     roomGrid,
     scarf: createScarfSim(12 * TILE, 9 * TILE, 0),
     nextEntityId: 1,
