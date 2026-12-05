@@ -1,14 +1,14 @@
 # SCARF.CULT Release Candidate 最终交付报告
 
-交付分支：`feat/release-m3-m4-wx`  
-最终验收 HEAD：`2b3c2ae568f1cebc6de8c47db76dcf0815bb39bd`  
+交付分支：`feat/release-m3-m4-wx`
+最终代码验收 HEAD：`f41bdda9015a746eeb5601512fd0a61a6c71e44a`
 验收日期：2026-12-05
 
 ## 1. Phase Commit Hash 与核心变更
 
 ### Phase A — 视觉硬伤精修与 HUD 统一
 
-Commit: `eb2666b55732e3a0aa49574acbbe69ff2fab4b03`  
+Commit: `eb2666b55732e3a0aa49574acbbe69ff2fab4b03`
 `feat(polish): sharp-eared cat, unified sidebar hud, dungeon architecture, compliance skin`
 
 核心变更：
@@ -22,7 +22,7 @@ Commit: `eb2666b55732e3a0aa49574acbbe69ff2fab4b03`
 
 ### Phase B — 9 房间地牢、敌人、消耗品与特殊房间
 
-Commit: `e04c3396001e1c090df33fe7b3ad8882c24a1d6a`  
+Commit: `e04c3396001e1c090df33fe7b3ad8882c24a1d6a`
 `feat(m3): 9-room seeded dungeon, 5 enemies, mystery can & catnip, altar rooms`
 
 核心变更：
@@ -36,9 +36,9 @@ Commit: `e04c3396001e1c090df33fe7b3ad8882c24a1d6a`
 
 ### Phase C — 两阶段 Boss、完整循环与微信导出
 
-Primary feature commit: `6b53a94421d74ea7adee41147b0eea4c02ccba7a`  
-Final integrated release commit: `16f9b61e72f9253e7274fe17278a326afcdaf4b5`  
-Final hardening HEAD: `2b3c2ae568f1cebc6de8c47db76dcf0815bb39bd`
+Primary feature commit: `6b53a94421d74ea7adee41147b0eea4c02ccba7a`
+Final integrated release commit: `16f9b61e72f9253e7274fe17278a326afcdaf4b5`
+Final hardening HEAD: `f41bdda9015a746eeb5601512fd0a61a6c71e44a`
 
 核心变更：
 
@@ -48,7 +48,7 @@ Final hardening HEAD: `2b3c2ae568f1cebc6de8c47db76dcf0815bb39bd`
 - F9 展演抽屉加入「一键传送 Boss 房」与「满配神装预设」。
 - `src/platform/adapter.ts` 抽象 Web/wx canvas、触控、存储与音频降级；`src/main-wx.ts` 使用同一套 Canvas 游戏渲染和触控语义。
 - `npm run build:wx` 产出 `dist-wx/` 微信小游戏包。
-- 后续硬化提交修复了槽位触控边界、FPS 文本遮挡、标题透底、结算卡页脚重叠、wx 标题/重开种子流和微信长按投掷语义。
+- 后续硬化提交修复了槽位触控边界、FPS 文本遮挡、标题透底、结算卡页脚重叠、wx 标题/重开种子流、微信长按投掷、微信多点触控/缩放坐标、键盘启动、Boss 退房重复、房间管线引用泄漏、锁定槽换序与猫草射速语义。
 
 ## 2. 自动化测试结果
 
@@ -58,7 +58,7 @@ Final hardening HEAD: `2b3c2ae568f1cebc6de8c47db76dcf0815bb39bd`
 |---|---:|
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS；`src/sim/` 无 DOM/Canvas/Window/Audio/wx 依赖，调色板检查通过 |
-| `npm test` | PASS：16 个测试文件，53/53 tests |
+| `npm test` | PASS：17 个测试文件，57/57 tests |
 | 1,000 种子地牢 BFS 连通率 | 1000/1000 = 100% |
 | 9 房间坐标唯一 / 类型数量 / Boss 死角 | 1000/1000 PASS |
 | 战斗房障碍门口 48px 安全区 | 1000/1000 PASS |
@@ -66,25 +66,25 @@ Final hardening HEAD: `2b3c2ae568f1cebc6de8c47db76dcf0815bb39bd`
 | `npm run build` | PASS |
 | Web gzip bundle | 31,537 / 153,600 bytes，PASS |
 | `npm run build:wx` | PASS |
-| `npm run test:e2e` | 15 passed / 3 skipped / 0 failed |
-| Chromium mobile 满载 FPS | 60.21 FPS，Console Error 0 |
-| WebKit mobile 满载 FPS | 62.19 FPS，Console Error 0 |
-| 4× CPU 冷启动最大样本 | 205.4ms，低于 2000ms 门槛 |
+| `npm run test:e2e` | 17 passed / 3 skipped / 0 failed |
+| Chromium mobile 满载 FPS | 60.06 FPS，Console Error 0 |
+| WebKit mobile 满载 FPS | 62.59 FPS，Console Error 0 |
+| 4× CPU 冷启动最大样本 | 187.0ms，低于 2000ms 门槛 |
 | 最终 UI 证据断言 | 8/8 PASS，Console/PageError/Network failure 均为 0 |
 
-说明：Playwright 的 3 个 skipped 是跨浏览器重复用例按项目显式跳过，不是失败或降标。最终 Boss/UI 证据验证中的真实战斗记录为最大敌方弹 21、最大玩家弹 28、最大敌人数 3，并诚实到达 victory，不是直接改写胜利状态。
+说明：Playwright 的 3 个 skipped 是跨浏览器重复用例按项目显式跳过，不是失败或降标。最终 Boss/UI 证据验证记录了真实移动/射击、阶段转换与胜利；胜利由战斗达成，不是直接改写 victory 状态。
 
 ## 3. `dist-wx/` 包体与微信开发者工具导入
 
 产物：
 
 ```text
-dist-wx/game.js              63,177 bytes
+dist-wx/game.js              64,011 bytes
 dist-wx/game.json               111 bytes
 dist-wx/project.config.json     169 bytes
 ```
 
-`game.js` 为 63,177 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
+`game.js` 为 64,011 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
 
 三步导入：
 
@@ -97,7 +97,7 @@ dist-wx/project.config.json     169 bytes
 主录像：
 
 - `reports/evidence/release/release-boss-demo.webm`
-- WebM/VP9，844×390，17.64s，约 1.76MB
+- WebM/VP9，844×390，18.04s，约 1.82MB
 - 内容：F9 传送 Boss 房、满配预设、真实移动/射击、一阶段弹幕、二阶段变身、诚实 victory 结算卡
 
 关键截图：
