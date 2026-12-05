@@ -115,7 +115,18 @@ describe('wechat minigame adapter', () => {
     expect(leftEdge.y).toBeCloseTo(FRAME_H / 2, 5);
   });
 
-  it('uses getWindowInfo safeArea and ignores touches in the unsafe horizontal bars', async () => {
+  it('converts portrait-up safeArea conservatively for either landscape rotation', () => {
+    const info: WxWindowInfo = {
+      windowWidth: 852,
+      windowHeight: 390,
+      safeArea: { left: 0, right: 393, top: 59, bottom: 818, width: 393, height: 759 },
+    };
+    const mock = createWxMock(info, true);
+    const viewport = createWxAdapter(mock.wxMock as unknown as WxApi).viewport?.();
+    expect(viewport?.safeArea).toEqual({ left: 59, right: 59, top: 0, bottom: 0 });
+  });
+
+  it('uses getWindowInfo safeArea and ignores touches in the unsafe bars', async () => {
     const info: WxWindowInfo = {
       windowWidth: 852,
       windowHeight: 390,

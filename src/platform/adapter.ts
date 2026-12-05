@@ -62,16 +62,29 @@ function readWxViewport(wxApi: WxApi): ViewportInfo {
   const width = Math.max(0, info?.windowWidth ?? 0);
   const height = Math.max(0, info?.windowHeight ?? 0);
   const safe = windowInfo?.safeArea ?? systemInfo?.safeArea;
-  return {
-    width,
-    height,
-    safeArea: {
-      left: Math.max(0, safe?.left ?? 0),
-      right: Math.max(0, width - (safe?.right ?? width)),
-      top: Math.max(0, safe?.top ?? 0),
-      bottom: Math.max(0, height - (safe?.bottom ?? height)),
-    },
+  const direct: SafeAreaInsets = {
+    left: Math.max(0, safe?.left ?? 0),
+    right: Math.max(0, width - (safe?.right ?? width)),
+    top: Math.max(0, safe?.top ?? 0),
+    bottom: Math.max(0, height - (safe?.bottom ?? height)),
   };
+  let safeArea = direct;
+  const safeWidth = safe ? safe.width ?? safe.right - safe.left : 0;
+  const safeHeight = safe ? safe.height ?? safe.bottom - safe.top : 0;
+  if (safe && width > height && safeWidth <= safeHeight) {
+    const portraitWidth = Math.max(height, safe.right);
+    const portraitHeight = Math.max(width, safe.bottom);
+    const portraitLeft = Math.max(0, safe.left);
+    const portraitRight = Math.max(0, portraitWidth - safe.right);
+    const portraitTop = Math.max(0, safe.top);
+    const portraitBottom = Math.max(0, portraitHeight - safe.bottom);
+    // wx exposes only portrait-up safeArea and does not distinguish landscapeLeft/Right;
+    // symmetric conservative insets keep controls clear in either rotation direction.
+    const horizontal = Math.max(portraitTop, portraitBottom);
+    const vertical = Math.max(portraitLeft, portraitRight);
+    safeArea = { left: horizontal, right: horizontal, top: vertical, bottom: vertical };
+  }
+  return { width, height, safeArea };
 }
 
 export interface FrameTransform {
