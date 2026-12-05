@@ -10,7 +10,13 @@ export type CharmId =
   | 'return_spool'
   | 'orbit_whisker'
   | 'catnip_ember'
-  | 'pentagram_stamp';
+  | 'pentagram_stamp'
+  | 'mirror_yarn'
+  | 'gravity_knot'
+  | 'static_fur'
+  | 'mimic_stitch'
+  | 'bone_dice'
+  | 'yarn_leech';
 
 export type CharmRole = 'modifier' | 'trigger';
 export type CharmHook = 'onFire' | 'onTravel' | 'onHit' | 'onExpire';

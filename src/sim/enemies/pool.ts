@@ -9,6 +9,7 @@ export interface EnemySpawnSpec {
   readonly hp: number;
   readonly radius: number;
   readonly tick: Tick;
+  readonly eliteAffix?: number;
 }
 
 export function spawnEnemy(pool: EnemyPool, spec: EnemySpawnSpec): EnemyEntity | null {
@@ -39,6 +40,7 @@ export function spawnEnemy(pool: EnemyPool, spec: EnemySpawnSpec): EnemyEntity |
   e.aiState = 0;
   e.aimX = 0;
   e.aimY = 0;
+  e.eliteAffix = spec.eliteAffix ?? 0;
   e.prevLive = pool.liveTail;
   e.nextLive = -1;
   if (pool.liveTail >= 0) pool.items[pool.liveTail].nextLive = index;

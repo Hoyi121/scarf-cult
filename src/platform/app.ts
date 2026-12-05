@@ -11,6 +11,8 @@ import type { FrameUiState } from '../render/frame';
 import { applyPipeline, createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
 import { releaseEnemy, spawnEnemy } from '../sim/enemies/pool';
 import { buildRoomGrid, setDoorsOpen } from '../sim/dungeon/rooms';
+import { generateDungeon } from '../sim/dungeon/generate';
+import { CHARM_DEFS } from '../sim/pipeline/compile';
 import type { CharmId } from '../sim/pipeline/types';
 import type { SeedChoice } from '../ui/title';
 import { createShowcaseBar } from '../ui/showcase';
@@ -124,6 +126,34 @@ export function startApp(): void {
     spawnTargetDummies();
   }
 
+  function teleportToBoss(floor: 1 | 2): void {
+    let index = sim.enemies.liveHead;
+    while (index >= 0) {
+      const next = sim.enemies.items[index].nextLive;
+      releaseEnemy(sim.enemies, sim.enemies.items[index]);
+      index = next;
+    }
+    if (sim.floor !== floor) {
+      sim.floor = floor;
+      sim.dungeon = generateDungeon(sim.seed, floor);
+    }
+    sim.trapdoorOpen = false;
+    sim.roomId = sim.dungeon.bossId;
+    const room = sim.dungeon.rooms[sim.roomId];
+    room.cleared = false;
+    buildRoomGrid(room, sim.roomGrid);
+    sim.doorsOpen = true;
+    setDoorsOpen(room, sim.roomGrid, true);
+    sim.player.x = 192;
+    sim.player.y = 220;
+    const kind = floor === 2 ? 'grand_clipper' : 'grand_vacuum';
+    const hp = floor === 2 ? 560 : 420;
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor === 2 ? 25 : 27, tick: sim.tick });
+    sim.nextEntityId += 1;
+    sim.boss = { kind, hp, maxHp: hp, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+    renderer.reset(sim);
+  }
+
   const showcase = createShowcaseBar(root, {
     applyPreset(slots: readonly CharmId[]): void {
       applyPipeline(sim, paddedSlots(slots));
@@ -140,7 +170,7 @@ export function startApp(): void {
       applyPipeline(sim, [null, null, null, null, null, null]);
     },
     randomizeScarf(): void {
-      const all: CharmId[] = ['cracked_bell', 'ricochet_claw', 'hairball_sac', 'soul_collar', 'twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin', 'return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp'];
+      const all = Object.keys(CHARM_DEFS) as CharmId[];
       const slots: CharmId[] = [];
       while (slots.length < 4) {
         const pick = all[Math.floor(Math.random() * all.length)];
@@ -149,21 +179,10 @@ export function startApp(): void {
       applyPipeline(sim, paddedSlots(slots));
     },
     teleportBoss(): void {
-      removeTargetDummies();
-      sim.roomId = sim.dungeon.bossId;
-      const room = sim.dungeon.rooms[sim.roomId];
-      room.cleared = false;
-      buildRoomGrid(room, sim.roomGrid);
-      sim.doorsOpen = true;
-      setDoorsOpen(room, sim.roomGrid, true);
-      sim.player.x = 192;
-      sim.player.y = 220;
-      if (sim.enemies.liveCount === 0) {
-        spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
-        sim.nextEntityId += 1;
-        sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
-      }
-      renderer.reset(sim);
+      teleportToBoss(1);
+    },
+    teleportBoss2(): void {
+      teleportToBoss(2);
     },
     fullPreset(): void {
       sim.player.openSlots = 6;

@@ -422,6 +422,9 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   ctx.font = '600 8px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(view.statsText, SIDEBAR_W / 2, 282);
+  ctx.fillStyle = PAL.GOLD;
+  ctx.font = '800 9px system-ui, sans-serif';
+  ctx.fillText(`F${sim.floor}`, 100, 14);
   if (sim.boss !== null) {
     ctx.fillStyle = PAL.INK;
     ctx.fillRect(176, 5, 256, 10);

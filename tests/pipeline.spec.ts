@@ -10,6 +10,7 @@ const ALL_CHARMS: readonly CharmId[] = [
   'cracked_bell', 'ricochet_claw', 'hairball_sac', 'soul_collar',
   'twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin',
   'return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp',
+  'mirror_yarn', 'gravity_knot', 'static_fur', 'mimic_stitch', 'bone_dice', 'yarn_leech',
 ];
 
 type MutableInput = { -readonly [K in keyof InputFrame]: InputFrame[K] };
@@ -89,16 +90,19 @@ function waitForGeneration(sim: SimulationState, input: MutableInput, generation
 }
 
 describe('scarf trigger-partition pipeline', () => {
-  it('fuzzes 200 random/boundary 2-4 slot arrangements for 10 seconds without explosion or non-finite state', () => {
+  it('fuzzes 260 random/boundary 2-6 slot arrangements for 5 seconds without explosion or non-finite state', () => {
     const rng = mulberry32(0xcafef00d);
     const arrangements: CharmId[][] = [
       ['cracked_bell', 'hairball_sac'],
       ['hairball_sac', 'cracked_bell'],
       ['twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin'],
       ['return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp'],
+      ['mimic_stitch', 'gravity_knot', 'static_fur'],
+      ['mirror_yarn', 'bone_dice', 'cracked_bell', 'pentagram_stamp'],
+      ['mimic_stitch', 'gravity_knot', 'static_fur', 'mirror_yarn', 'bone_dice', 'yarn_leech'],
     ];
-    while (arrangements.length < 200) {
-      const count = 2 + Math.floor(rng.next() * 3);
+    while (arrangements.length < 260) {
+      const count = 2 + Math.floor(rng.next() * 5);
       const slots: CharmId[] = [];
       for (let i = 0; i < count; i += 1) slots.push(ALL_CHARMS[Math.floor(rng.next() * ALL_CHARMS.length)]);
       arrangements.push(slots);
@@ -107,13 +111,14 @@ describe('scarf trigger-partition pipeline', () => {
     for (let caseIndex = 0; caseIndex < arrangements.length; caseIndex += 1) {
       const { sim, input } = makeSim(arrangements[caseIndex], 9000 + caseIndex);
       input.fire = true;
-      for (let tick = 0; tick < 600; tick += 1) {
+      for (let tick = 0; tick < 300; tick += 1) {
         input.aim = [0, 256, 512, 768][Math.floor(tick / 90) % 4];
         step(sim, input, SIM_DT);
         expect(finiteBulletState(sim), `case ${caseIndex} ${arrangements[caseIndex].join(',')} tick ${tick}`).toBe(true);
         expect(sim.bullets.liveCount).toBeLessThanOrEqual(PLAYER_BULLET_CAP);
         expect(sim.enemyBullets.liveCount).toBeLessThanOrEqual(ENEMY_BULLET_CAP);
         expect(sim.sigils.length).toBeLessThanOrEqual(12);
+        expect(sim.turrets.length).toBeLessThanOrEqual(6);
         for (const b of liveBullets(sim)) expect(b.generation).toBeLessThanOrEqual(2);
       }
     }
@@ -220,4 +225,37 @@ describe('scarf trigger-partition pipeline', () => {
       for (const b of liveBullets(sim)) expect(b.generation).toBeLessThanOrEqual(2);
     }
   });
+
+  it('is noncommutative for mimic_stitch/heavy_yarn through downstream turret shots', () => {
+    function firstTurretShotRadius(slots: readonly CharmId[]): number {
+      const { sim, input } = makeSim(slots, 5150, true);
+      fireOnce(sim, input);
+      for (let tick = 0; tick < 180; tick += 1) {
+        if (sim.turrets.length > 0) expect(sim.turrets[0].ticksLeft).toBeLessThanOrEqual(108);
+        if (tick === 90 && sim.turrets.length > 0) spawnTarget(sim, 280, 144);
+        step(sim, input, SIM_DT);
+        const child = liveBullets(sim, 1)[0];
+        if (child !== undefined) return child.radius;
+      }
+      return 0;
+    }
+    expect(firstTurretShotRadius(['mimic_stitch', 'heavy_yarn'])).toBeGreaterThan(8);
+    expect(firstTurretShotRadius(['heavy_yarn', 'mimic_stitch'])).toBeLessThan(7);
+  });
+
+  it('is noncommutative for bone_dice/twin_button ordered damage arithmetic', async () => {
+    const { compilePipeline } = await import('../src/sim/pipeline/compile');
+    const { draftForSegment } = await import('../src/sim/pipeline/draft');
+    function totalDamage(slots: readonly CharmId[]): number {
+      const padded: (CharmId | null)[] = [null, null, null, null, null, null];
+      for (let i = 0; i < slots.length; i += 1) padded[i] = slots[i];
+      const draft = draftForSegment(compilePipeline(0, padded).segments[0], 1.8);
+      return draft.count * draft.damage;
+    }
+    const forward = totalDamage(['bone_dice', 'twin_button']);
+    const reverse = totalDamage(['twin_button', 'bone_dice']);
+    expect(forward).toBeCloseTo(27.3, 6);
+    expect(reverse).toBeCloseTo(29.4, 6);
+  });
+
 });

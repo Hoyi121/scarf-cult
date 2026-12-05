@@ -104,6 +104,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     const room = sim.dungeon.rooms[i];
     rooms.push({
       id: room.id,
+      floor: room.floor,
       gx: room.gx,
       gy: room.gy,
       type: room.type,
@@ -189,6 +190,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
         aiState: e.aiState,
         aimX: e.aimX,
         aimY: e.aimY,
+        eliteAffix: e.eliteAffix,
         nextFree: e.nextFree,
         prevLive: e.prevLive,
         nextLive: e.nextLive,
@@ -196,6 +198,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     },
     dungeon: {
       seed: sim.dungeon.seed,
+      floor: sim.dungeon.floor,
       gridW: sim.dungeon.gridW,
       gridH: sim.dungeon.gridH,
       rooms,
@@ -204,6 +207,10 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
       bossId: sim.dungeon.bossId,
       attempts: sim.dungeon.attempts,
     },
+    floor: sim.floor,
+    fallTransitionTicks: sim.fallTransitionTicks,
+    trapdoorOpen: sim.trapdoorOpen,
+    trapdoorArmed: sim.trapdoorArmed,
     roomId: sim.roomId,
     waveIndex: sim.waveIndex,
     waveDelay: sim.waveDelay,
@@ -211,6 +218,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     lures: sim.lures.map((l) => ({ x: l.x, y: l.y, ticksLeft: l.ticksLeft })),
     pickups: sim.pickups.map((p) => ({ x: p.x, y: p.y, kind: p.kind, charmIndex: p.charmIndex })),
     items: { can: sim.items.can, catnip: sim.items.catnip },
+    turrets: sim.turrets.map((t) => ({ ...t })),
     sigils: sim.sigils.map((s) => ({ x: s.x, y: s.y, radius: s.radius, ticksLeft: s.ticksLeft, tickTimer: s.tickTimer, tickDamage: s.tickDamage })),
     boss: sim.boss,
     events: { count: sim.events.count, dropped: sim.events.dropped, items: eventItems },

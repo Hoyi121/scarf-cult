@@ -64,4 +64,36 @@ describe('consumables and release enemies', () => {
     for (let i = 0; i < 20; i += 1) step(sim, inputFrame(), SIM_DT);
     expect(enemy.hp).toBeLessThan(55);
   });
+
+  it('elite splitting and barrage affixes execute deterministic death effects and guaranteed drops', async () => {
+    const { spawnBullet } = await import('../src/sim/bullets/pool');
+    function killElite(affix: number) {
+      const sim = createSim({ mode: 'run', startCharms: [] }, 3000 + affix);
+      const enemy = spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_acolyte', x: 220, y: 144, hp: 5, radius: 8, tick: sim.tick, eliteAffix: affix });
+      if (enemy === null) throw new Error('spawn failed');
+      sim.nextEntityId += 1;
+      spawnBullet(sim.bullets, {
+        id: sim.nextEntityId, owner: 'player', generation: 0, pipelineId: sim.pipeline.id, segment: 0,
+        x: enemy.x - 18, y: enemy.y, vx: 4, vy: 0, z: 1, vz: 0, originAngle: 0,
+        radius: 6, damage: 20, life: 20, pierce: 0, knockback: 0, tick: sim.tick,
+      });
+      sim.nextEntityId += 1;
+      sim.pipeline.refCount += 1;
+      for (let i = 0; i < 20; i += 1) step(sim, inputFrame(), SIM_DT);
+      return sim;
+    }
+    const split = killElite(2);
+    expect(split.enemies.liveCount).toBe(2);
+    let splitIndex = split.enemies.liveHead;
+    while (splitIndex >= 0) {
+      expect(split.enemies.items[splitIndex].kind).toBe('cult_rat');
+      expect(split.enemies.items[splitIndex].maxHp).toBe(13);
+      splitIndex = split.enemies.items[splitIndex].nextLive;
+    }
+    expect(split.pickups.length).toBeGreaterThan(0);
+    const barrage = killElite(3);
+    expect(barrage.enemyBullets.liveCount).toBe(4);
+    expect(barrage.pickups.length).toBeGreaterThan(0);
+  });
+
 });

@@ -8,6 +8,7 @@ export interface ShowcaseActions {
   clearScarf(): void;
   randomizeScarf(): void;
   teleportBoss(): void;
+  teleportBoss2(): void;
   fullPreset(): void;
 }
 
@@ -24,6 +25,8 @@ const PRESETS: readonly { readonly name: string; readonly slots: readonly CharmI
   { name: '四联秘社祭坛', slots: ['hairball_sac', 'pentagram_stamp', 'twin_button'] },
   { name: '极速裂变巨炮', slots: ['cracked_bell', 'heavy_yarn', 'return_spool'] },
   { name: '隔墙弹球爆破', slots: ['ricochet_claw', 'hairball_sac', 'blood_fang'] },
+  { name: '替身黑洞绞杀', slots: ['mimic_stitch', 'gravity_knot', 'static_fur'] },
+  { name: '全屏镜像骨骰', slots: ['mirror_yarn', 'bone_dice', 'cracked_bell', 'pentagram_stamp'] },
 ];
 
 function styleButton(button: HTMLButtonElement): void {
@@ -109,13 +112,17 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   random.addEventListener('click', actions.randomizeScarf);
   const boss = document.createElement('button');
   styleButton(boss);
-  boss.textContent = '一键传送Boss房';
+  boss.textContent = '传送1层Boss';
   boss.addEventListener('click', actions.teleportBoss);
+  const boss2 = document.createElement('button');
+  styleButton(boss2);
+  boss2.textContent = '传送2层Boss';
+  boss2.addEventListener('click', actions.teleportBoss2);
   const full = document.createElement('button');
   styleButton(full);
   full.textContent = '满配神装预设';
   full.addEventListener('click', actions.fullPreset);
-  row.append(reset, toggleTargets, clear, random, boss, full);
+  row.append(reset, toggleTargets, clear, random, boss, boss2, full);
   element.append(row);
 
   const statsToggle = document.createElement('button');

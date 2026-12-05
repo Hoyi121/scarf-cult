@@ -14,14 +14,14 @@ import { draftForSegment, segmentHas, type BulletDraft } from '../pipeline/draft
 import type { ScarfPipeline, CharmId, CompiledSegment } from '../pipeline/types';
 import { moveCircleAxisSeparated, movePlayer } from '../player/move';
 import { releaseEnemy, spawnEnemy } from '../enemies/pool';
-import type { EnemyEntity, EnemyPool, LureState, PickupState } from '../enemies/types';
+import type { EnemyEntity, EnemyPool, LureState, PickupState, TurretState } from '../enemies/types';
 import { deriveStats } from '../player/stats';
 import type { PlayerState } from '../player/types';
 import type { RngStreams } from '../rng/types';
 import type { SigilState } from '../sigils';
 import type { DungeonGraph } from '../dungeon/types';
 import { buildRoomGrid, entryPosition, setDoorsOpen, tileDoorDirection } from '../dungeon/rooms';
-import { oppositeDir } from '../dungeon/generate';
+import { generateDungeon, oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
 import { addSigil } from '../sigils';
 import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
@@ -31,6 +31,7 @@ type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
 
 export interface StepSimulationState {
   tick: Tick;
+  readonly seed: number;
   readonly rng: RngStreams;
   hitstop: number;
   hitstopCooldown: number;
@@ -43,6 +44,10 @@ export interface StepSimulationState {
   enemies: EnemyPool;
   events: SimEventBuffer;
   dungeon: DungeonGraph;
+  floor: number;
+  fallTransitionTicks: number;
+  trapdoorOpen: boolean;
+  trapdoorArmed: boolean;
   roomId: number;
   waveIndex: number;
   waveDelay: number;
@@ -52,7 +57,8 @@ export interface StepSimulationState {
   items: { can: number; catnip: number };
   boss: import('../enemies/types').BossState | null;
   sigils: SigilState[];
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number };
+  turrets: TurretState[];
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number } ;
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -161,10 +167,12 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
   if (triggerId === 'ricochet_claw' && mode !== 'hit' && mode !== 'kill' && mode !== 'wall') return;
   if (triggerId === 'hairball_sac' && mode !== 'expire') return;
   if (triggerId === 'soul_collar' && mode !== 'kill') return;
+  if (triggerId === 'mirror_yarn' && mode !== 'hit' && mode !== 'kill') return;
+  if (triggerId === 'mimic_stitch' && mode !== 'expire') return;
 
   const next = pipeline.segments[parent.segment + 1];
   if (next === undefined) return;
-  const draft = draftForSegment(next);
+  const draft = draftForSegment(next, 0.6 + sim.rng.combat.next() * 1.5);
   const params = charmParams(triggerId);
   const count = Math.max(1, Math.round(numberParam(params, 'spawnCount', 1)));
   const copies = Math.max(1, Math.round(draft.count));
@@ -190,6 +198,8 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
       } else {
         baseAngle = atan2Approx(-parent.vy, -parent.vx);
       }
+    } else if (triggerId === 'mirror_yarn') {
+      baseAngle = atan2Approx(-parent.vy, -parent.vx);
     } else if (triggerId === 'soul_collar') {
       const target = nearestEnemy(sim, parent.x, parent.y);
       const base = target === null ? parent.originAngle : atan2Approx(target.y - parent.y, target.x - parent.x);
@@ -240,7 +250,22 @@ function hasHitId(b: BulletEntity, id: number): boolean {
 
 function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
   const segment = segmentFor(sim, b);
-  spawnTriggerChildren(sim, b, 'expire');
+  if (segment.triggerId === 'mimic_stitch') {
+    const params = charmParams('mimic_stitch');
+    if (sim.turrets.length < Math.round(numberParam(params, 'maxActiveTurrets', 6)) && pipelineFor(sim, b).segments[b.segment + 1] !== undefined) {
+      sim.turrets.push({
+        x: b.x,
+        y: b.y,
+        ticksLeft: Math.round(numberParam(params, 'turretDurationSec', 1.8) * 60),
+        fireTimer: 0,
+        shots: 0,
+        damageScale: numberParam(params, 'damageScale', 0.75),
+        pipelineId: b.pipelineId,
+        segment: b.segment + 1,
+      });
+    }
+  }
+  if (segment.triggerId !== 'mimic_stitch') spawnTriggerChildren(sim, b, 'expire');
   if (segmentHas(segment, 'pentagram_stamp')) {
     const params = charmParams('pentagram_stamp');
     addSigil(
@@ -291,7 +316,7 @@ export function applyPipelineToState(sim: StepSimulationState, slots: readonly (
 
 function firePipeline(sim: StepSimulationState): boolean {
   const segment = sim.pipeline.segments[0];
-  const draft = draftForSegment(segment);
+  const draft = draftForSegment(segment, 0.6 + sim.rng.combat.next() * 1.5);
   const grazeActive = sim.player.grazeChargeTicks > 0;
   if (grazeActive) draft.damage *= 1.25;
   const spread = draft.spreadDeg * Math.PI / 180;
@@ -335,6 +360,44 @@ function applyBurn(segment: CompiledSegment, enemy: EnemyEntity): void {
   enemy.slowTicks = Math.max(enemy.slowTicks, enemy.burnTicks);
 }
 
+function applyStaticChain(sim: StepSimulationState, b: BulletEntity, source: EnemyEntity): void {
+  const segment = segmentFor(sim, b);
+  if (segment.triggerId !== 'static_fur') return;
+  const params = charmParams('static_fur');
+  const radius = numberParam(params, 'chainRadiusPx', 76);
+  const maxTargets = Math.max(1, Math.round(numberParam(params, 'chainCount', 2)));
+  const damage = b.damage * numberParam(params, 'chainDamageRatio', 0.5);
+  const targets: EnemyEntity[] = [];
+  let index = sim.enemies.liveHead;
+  while (index >= 0 && targets.length < maxTargets) {
+    const enemy = sim.enemies.items[index];
+    const dx = enemy.x - source.x;
+    const dy = enemy.y - source.y;
+    if (enemy !== source && enemy.alive && dx * dx + dy * dy <= radius * radius) targets.push(enemy);
+    index = enemy.nextLive;
+  }
+  for (const enemy of targets) {
+    enemy.hp -= damage;
+    enemy.flashTicks = 5;
+    pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
+    if (enemy.hp <= 0) killEnemy(sim, enemy);
+  }
+}
+
+function grantYarnLeech(sim: StepSimulationState, bossHit: boolean): void {
+  if (!sim.player.charms.includes('yarn_leech')) return;
+  const params = charmParams('yarn_leech');
+  if (bossHit) sim.counters.leechBossHits += 1;
+  else sim.counters.leechKills += 1;
+  const bossNeed = Math.max(1, Math.round(numberParam(params, 'bossHitsPerHeal', 24)));
+  const killNeed = Math.max(1, Math.round(numberParam(params, 'killsPerHeal', 8)));
+  if (sim.counters.leechBossHits >= bossNeed || sim.counters.leechKills >= killNeed) {
+    sim.counters.leechBossHits = 0;
+    sim.counters.leechKills = 0;
+    sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + numberParam(params, 'healAmount', 1));
+  }
+}
+
 function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
   const bulletSegment = segmentFor(sim, b);
   const swept = !segmentHas(bulletSegment, 'orbit_whisker');
@@ -368,6 +431,8 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
         enemy.vy += (b.vy / speed) * (b.knockback / 60);
       }
       pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, b.damage);
+      applyStaticChain(sim, b, enemy);
+      if (enemy.kind === 'grand_vacuum' || enemy.kind === 'grand_clipper') grantYarnLeech(sim, true);
       let killed = false;
       if (enemy.hp <= 0) {
         killed = true;
@@ -389,6 +454,24 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
 
 function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
   const segment = segmentFor(sim, b);
+  if (segmentHas(segment, 'gravity_knot')) {
+    const params = charmParams('gravity_knot');
+    const radius = numberParam(params, 'pullRadiusPx', 68);
+    const pull = numberParam(params, 'pullForce', 140) / 60;
+    let enemyIndex = sim.enemies.liveHead;
+    while (enemyIndex >= 0) {
+      const enemy = sim.enemies.items[enemyIndex];
+      const dx = b.x - enemy.x;
+      const dy = b.y - enemy.y;
+      const d2 = dx * dx + dy * dy;
+      if (enemy.alive && d2 > 1 && d2 <= radius * radius) {
+        const dist = Math.sqrt(d2);
+        enemy.vx += (dx / dist) * pull;
+        enemy.vy += (dy / dist) * pull;
+      }
+      enemyIndex = enemy.nextLive;
+    }
+  }
   if (segmentHas(segment, 'return_spool')) {
     const params = charmParams('return_spool');
     const turnTick = Math.round(numberParam(params, 'turnTimeSec', 0.35) * 60);
@@ -551,6 +634,18 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   if (enemy.kind === 'yarn_bomber') {
     for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 0.75, 5, 180);
   }
+  if (enemy.eliteAffix === 2) {
+    for (let i = 0; i < 2; i += 1) {
+      spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'cult_rat', x: enemy.x + (i === 0 ? -12 : 12), y: enemy.y + 6, hp: 13, radius: 5, tick: sim.tick });
+      sim.nextEntityId += 1;
+    }
+  } else if (enemy.eliteAffix === 3) {
+    for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, Math.PI / 4 + i * HALF_PI, 0.55, 5, 260);
+  }
+  if (enemy.eliteAffix !== 0) {
+    const roll = sim.rng.loot.next();
+    sim.pickups.push({ x: enemy.x, y: enemy.y, kind: roll < 0.55 ? 'heart' : roll < 0.8 ? 'can' : 'catnip', charmIndex: -1 });
+  }
   if ((enemy.kind === 'pot' || enemy.kind === 'yarn_basket') && sim.rng.loot.chance(0.18)) {
     const roll = sim.rng.loot.next();
     const kind = roll < 0.45 ? 'heart' : roll < 0.72 ? 'can' : 'catnip';
@@ -558,6 +653,7 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   }
   releaseEnemy(sim.enemies, enemy);
   sim.counters.kills += 1;
+  grantYarnLeech(sim, false);
   pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
 }
 
@@ -575,9 +671,12 @@ function hostileCount(sim: StepSimulationState): number {
 function spawnRoomEnemies(sim: StepSimulationState): void {
   const room = sim.dungeon.rooms[sim.roomId];
   if (room.type === 'boss' && !room.cleared) {
-    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
+    const floor2 = sim.floor === 2;
+    const kind = floor2 ? 'grand_clipper' : 'grand_vacuum';
+    const hp = floor2 ? 560 : 420;
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor2 ? 25 : 27, tick: sim.tick });
     sim.nextEntityId += 1;
-    sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+    sim.boss = { kind, hp, maxHp: hp, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
     return;
   }
   if (room.type !== 'combat' || room.cleared) return;
@@ -587,8 +686,11 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
   const count = Math.min(5, 3 + Math.floor(depth / 2));
   for (let i = 0; i < count; i += 1) {
     const kind = kinds[(room.id + i + depth) % kinds.length];
-    const hp = kind === 'cult_rat' ? 26 : kind === 'eye_acolyte' ? 38 : kind === 'yarn_bomber' ? 32 : kind === 'cone_knight' ? 55 : 44;
+    let hp = kind === 'cult_rat' ? 26 : kind === 'eye_acolyte' ? 38 : kind === 'yarn_bomber' ? 32 : kind === 'cone_knight' ? 55 : 44;
     const radius = kind === 'cone_knight' ? 9 : kind === 'cult_rat' ? 7 : 8;
+    const elite = sim.floor === 2 ? (room.id + i) % 2 === 0 : (room.id * 5 + i * 3 + depth) % 7 === 0;
+    const eliteAffix = elite ? ((room.id + i) % 3) + 1 : 0;
+    if (elite) hp *= 1.6;
     spawnEnemy(sim.enemies, {
       id: sim.nextEntityId,
       kind,
@@ -597,6 +699,7 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
       hp,
       radius,
       tick: sim.tick,
+      eliteAffix,
     });
     sim.nextEntityId += 1;
   }
@@ -645,7 +748,19 @@ function clearRoomEntities(sim: StepSimulationState): void {
   sim.pickups.length = 0;
   sim.lures.length = 0;
   sim.sigils.length = 0;
+  sim.turrets.length = 0;
   sim.boss = null;
+}
+
+function transitionToFloor2(sim: StepSimulationState): void {
+  sim.floor = 2;
+  sim.dungeon = generateDungeon(sim.seed, 2);
+  sim.fallTransitionTicks = 16;
+  sim.trapdoorOpen = false;
+  sim.trapdoorArmed = false;
+  sim.player.x = 12 * 16;
+  sim.player.y = 9 * 16;
+  enterRoom(sim, sim.dungeon.startId, null);
 }
 
 function enterRoom(sim: StepSimulationState, roomId: number, enteredThrough: 'N' | 'E' | 'S' | 'W' | null): void {
@@ -709,7 +824,7 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
     const dx = sim.player.x - 12 * 16;
     const dy = sim.player.y - 9 * 16;
     if (room.type === 'treasure' && dx * dx + dy * dy < 42 * 42) {
-      const all: (typeof sim.player.charms[number])[] = ['cracked_bell', 'ricochet_claw', 'hairball_sac', 'soul_collar', 'twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin', 'return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp'];
+      const all = Object.keys(CHARM_DEFS) as CharmId[];
       for (let tries = 0; tries < 12; tries += 1) {
         const charm = all[Math.floor(sim.rng.loot.next() * all.length)];
         for (let i = 0; i < sim.player.openSlots; i += 1) {
@@ -727,7 +842,7 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
     } else if (room.type === 'altar' && dx * dx + dy * dy < 42 * 42 && sim.player.hp > 2) {
       sim.player.hp -= 2;
       if (sim.player.x < 12 * 16) {
-        const rare = ['orbit_whisker', 'catnip_ember', 'pentagram_stamp'] as const;
+        const rare = ['orbit_whisker', 'catnip_ember', 'pentagram_stamp', 'mirror_yarn', 'mimic_stitch', 'bone_dice', 'yarn_leech'] as const;
         const charm = rare[Math.floor(sim.rng.loot.next() * rare.length)];
         for (let i = 0; i < sim.player.openSlots; i += 1) {
           if (sim.player.charms[i] === null) {
@@ -758,6 +873,18 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
       if (pickup.kind === 'heart') sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
       else if (pickup.kind === 'can') sim.items.can = Math.min(3, sim.items.can + 1);
       else if (pickup.kind === 'catnip') sim.items.catnip = Math.min(3, sim.items.catnip + 1);
+      else if (pickup.kind === 'charm') {
+        const all = Object.keys(CHARM_DEFS) as CharmId[];
+        const charm = all[Math.abs(pickup.charmIndex) % all.length];
+        for (let slot = 0; slot < sim.player.openSlots; slot += 1) {
+          if (sim.player.charms[slot] === null) {
+            const slots = Array.from(sim.player.charms);
+            slots[slot] = charm;
+            applyPipelineToState(sim, slots);
+            break;
+          }
+        }
+      }
       sim.pickups.splice(i, 1);
     }
   }
@@ -768,7 +895,17 @@ function updateRoomLogic(sim: StepSimulationState): void {
   if (room.type === 'boss' && !room.cleared && hostileCount(sim) === 0 && sim.tick > 30) {
     room.cleared = true;
     sim.boss = null;
-    sim.phase = 'victory';
+    if (sim.floor === 1) {
+      sim.trapdoorOpen = true;
+      sim.trapdoorArmed = false;
+      sim.doorsOpen = true;
+      setDoorsOpen(room, sim.roomGrid, true);
+      const charmCount = Object.keys(CHARM_DEFS).length;
+      sim.pickups.push({ x: 12 * 16 - 28, y: 9 * 16, kind: 'charm', charmIndex: Math.floor(sim.rng.loot.next() * charmCount) });
+      pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
+    } else {
+      sim.phase = 'victory';
+    }
     return;
   }
   if (room.type === 'combat' && !room.cleared && hostileCount(sim) === 0 && sim.tick > 30) {
@@ -777,6 +914,16 @@ function updateRoomLogic(sim: StepSimulationState): void {
     setDoorsOpen(room, sim.roomGrid, true);
     pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
     dropRoomReward(sim);
+  }
+  if (sim.trapdoorOpen && sim.floor === 1) {
+    const dx = sim.player.x - 12 * 16;
+    const dy = sim.player.y - 9 * 16;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > 24 * 24) sim.trapdoorArmed = true;
+    if (sim.trapdoorArmed && d2 < 20 * 20) {
+      transitionToFloor2(sim);
+      return;
+    }
   }
   if (!sim.doorsOpen) return;
   const dir = tileDoorDirection(sim.player.x, sim.player.y);
@@ -830,7 +977,8 @@ function updateEnemies(sim: StepSimulationState): void {
     const uy = dy / dist;
     const slowRatio = numberParam(charmParams('catnip_ember'), 'slowRatio', 0.25);
     const slow = enemy.slowTicks > 0 ? 1 - slowRatio : 1;
-    enemy.aiTicks += 1;
+    enemy.aiTicks += enemy.eliteAffix === 1 ? 1.25 : 1;
+    if (enemy.eliteAffix === 1) enemy.fireTimer += 0.25;
     enemy.aimX = ux;
     enemy.aimY = uy;
     let mx = enemy.vx;
@@ -945,6 +1093,66 @@ function updateEnemies(sim: StepSimulationState): void {
           sim.player.vy += (enemy.y - sim.player.y) / 1300;
         }
       }
+    } else if (enemy.kind === 'grand_clipper') {
+      if (sim.boss !== null) {
+        sim.boss.hp = enemy.hp;
+        sim.boss.attackTicks += 1;
+        if (enemy.hp <= 280 && !sim.boss.transformed) {
+          sim.boss.transformed = true;
+          sim.boss.phase = 2;
+          enemy.flashTicks = 42;
+          enemy.aiState = 0;
+          enemy.vx = 0;
+          enemy.vy = 0;
+        }
+        if (sim.boss.phase === 1) {
+          mx += ux * 0.2 * slow;
+          my += uy * 0.2 * slow;
+          const t = sim.boss.attackTicks % 360;
+          if (t % 70 === 0) {
+            for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 1.05, 5, 230);
+          }
+          if (t % 140 === 35) {
+            for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, Math.PI / 4 + i * HALF_PI, 0.92, 5, 240);
+          }
+          if (t === 250) {
+            enemy.aiState = 2;
+            enemy.aiTicks = 0;
+            enemy.vx = ux * 4.1;
+            enemy.vy = uy * 4.1;
+          }
+          if (enemy.aiState === 2 && enemy.aiTicks >= 30) {
+            enemy.aiState = 3;
+            enemy.aiTicks = 0;
+            enemy.vx = 0;
+            enemy.vy = 0;
+            enemy.flashTicks = Math.max(enemy.flashTicks, 51);
+          }
+          if (enemy.aiState === 3 && enemy.aiTicks >= 51) {
+            enemy.aiState = 0;
+            enemy.aiTicks = 0;
+          }
+        } else {
+          mx += ux * 0.13 * slow;
+          my += uy * 0.13 * slow;
+          if (sim.boss.attackTicks % 24 === 0) {
+            const base = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
+            for (let i = -1; i <= 1; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.28, 1.08, 4, 250);
+          }
+          const ult = sim.boss.attackTicks % 300;
+          if (ult < 90 && ult % 10 === 0) {
+            const base = sim.boss.attackTicks * 0.045;
+            for (let lane = 0; lane < 12; lane += 1) {
+              if (lane % 6 === 2 || lane % 6 === 3) continue;
+              spawnEnemyShot(sim, enemy.x, enemy.y, base + lane * (Math.PI * 2 / 12), 0.78, 4, 330);
+            }
+          }
+          if (sim.boss.attackTicks % 9 === 0) {
+            const orbit = sim.boss.attackTicks * 0.07;
+            spawnEnemyShot(sim, enemy.x + cosApprox(orbit) * 44, enemy.y + sinApprox(orbit) * 44, orbit + HALF_PI, 0.82, 4, 180);
+          }
+        }
+      }
     } else if (enemy.kind === 'bell_preacher') {
       if (enemy.aiTicks >= 192 && enemy.aiState === 0) {
         enemy.x = 4 * 16 + sim.rng.ai.next() * 16 * 16;
@@ -968,10 +1176,14 @@ function updateEnemies(sim: StepSimulationState): void {
 
     const beforeX = enemy.x;
     const beforeY = enemy.y;
-    const chargeSpeed = enemy.kind === 'grand_vacuum' && enemy.aiState === 2 ? Math.sqrt(enemy.vx * enemy.vx + enemy.vy * enemy.vy) : 0;
+    const chargeSpeed = (enemy.kind === 'grand_vacuum' || enemy.kind === 'grand_clipper') && enemy.aiState === 2 ? Math.sqrt(enemy.vx * enemy.vx + enemy.vy * enemy.vy) : 0;
+    if (enemy.eliteAffix === 1) {
+      mx *= 1.25;
+      my *= 1.25;
+    }
     if (enemy.aiState !== 1 && enemy.aiState !== 2) moveCircleAxisSeparated(sim.roomGrid, enemy, mx, my, enemy.radius);
     else moveCircleAxisSeparated(sim.roomGrid, enemy, enemy.vx, enemy.vy, enemy.radius);
-    if (enemy.kind === 'grand_vacuum' && enemy.aiState === 2 && chargeSpeed > 0) {
+    if ((enemy.kind === 'grand_vacuum' || enemy.kind === 'grand_clipper') && enemy.aiState === 2 && chargeSpeed > 0) {
       const moved = Math.sqrt((enemy.x - beforeX) * (enemy.x - beforeX) + (enemy.y - beforeY) * (enemy.y - beforeY));
       if (moved < chargeSpeed * 0.45) {
         enemy.aiState = 3;
@@ -996,6 +1208,38 @@ function updateEnemies(sim: StepSimulationState): void {
       if (sim.player.hp <= 0) sim.phase = 'dead';
     }
     index = next;
+  }
+}
+
+function updateTurrets(sim: StepSimulationState): void {
+  for (let i = sim.turrets.length - 1; i >= 0; i -= 1) {
+    const turret = sim.turrets[i];
+    turret.ticksLeft -= 1;
+    turret.fireTimer += 1;
+    const pipeline = sim.pipelines[turret.pipelineId];
+    const segment = pipeline?.segments[turret.segment];
+    if (pipeline === null || pipeline === undefined || segment === undefined || turret.ticksLeft <= 0) {
+      if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
+      continue;
+    }
+    const params = charmParams('mimic_stitch');
+    if (turret.shots < Math.max(1, Math.round(numberParam(params, 'maxShots', 2))) && turret.fireTimer >= Math.max(1, Math.round(numberParam(params, 'fireIntervalSec', 0.7) * 60))) {
+      turret.fireTimer = 0;
+      const target = nearestEnemy(sim, turret.x, turret.y);
+      if (target !== null) {
+        const draft = draftForSegment(segment, 0.6 + sim.rng.combat.next() * 1.5);
+        draft.damage *= turret.damageScale;
+        const angle = atan2Approx(target.y - turret.y, target.x - turret.x);
+        fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
+        const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
+        if (child !== null) {
+          pipeline.refCount += 1;
+          configureTravelState(sim, child);
+          turret.shots += 1;
+        }
+      }
+    }
+    if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
   }
 }
 
@@ -1106,6 +1350,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
 
   processEnemyBullets(sim);
   updateEnemies(sim);
+  updateTurrets(sim);
   updateSigils(sim);
 
   for (let i = 0; i < sim.player.statuses.length; i += 1) {
@@ -1118,6 +1363,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
 
   updatePickupsAndLures(sim);
   updateRoomLogic(sim);
+  if (sim.fallTransitionTicks > 0) sim.fallTransitionTicks -= 1;
   if (sim.bullets.liveCount > sim.counters.maxLiveBullets) sim.counters.maxLiveBullets = sim.bullets.liveCount;
   sim.counters.droppedSpawns = sim.bullets.droppedSpawns;
   sim.tick = (sim.tick + 1) as Tick;

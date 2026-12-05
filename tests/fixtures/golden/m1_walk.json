@@ -6609,18 +6609,18 @@
     "seed": 20261203,
     "ticks": 600,
     "bot": "replay",
-    "finalHash": 3074589435,
+    "finalHash": 3691302986,
     "checkpoints": [
-      3097623367,
-      2032258329,
-      1455867774,
-      3850992091,
-      942806336,
-      1680694187,
-      2414702912,
-      386259153,
-      459990363,
-      3074589435
+      63790313,
+      89132195,
+      3511899012,
+      2071417484,
+      1840318483,
+      1870963906,
+      97491675,
+      106888178,
+      3974100813,
+      3691302986
     ],
     "counters": {
       "droppedSpawns": 0,
@@ -6630,6 +6630,6 @@
       "liveBullets": 1
     }
   },
-  "revision": "v2-p1-environmental-props",
-  "provenance": "Regenerated for V2 Phase 1 because combat rooms now contain deterministic destructible pot/yarn-basket props; input tape and seed unchanged."
+  "revision": "v2-p2-floor-elite-charms",
+  "provenance": "Regenerated for V2 Phase 2 because floor/trapdoor/elite/charm state is part of the deterministic simulation hash; input tape and seed unchanged."
 }

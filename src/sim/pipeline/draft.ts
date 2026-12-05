@@ -34,7 +34,7 @@ export function baseDraft(): BulletDraft {
   };
 }
 
-export function applyOrderedModifier(draft: BulletDraft, id: CharmId): void {
+export function applyOrderedModifier(draft: BulletDraft, id: CharmId, diceRoll = 1.2): void {
   const params = CHARM_DEFS[id].params;
   switch (id) {
     case 'twin_button':
@@ -65,15 +65,26 @@ export function applyOrderedModifier(draft: BulletDraft, id: CharmId): void {
     case 'orbit_whisker':
       draft.lifetimeSec += num(params.lifetimeAddSec, 0);
       break;
+    case 'gravity_knot':
+      draft.speedPxSec *= num(params.speedMult, 1);
+      break;
+    case 'bone_dice': {
+      const roll = Math.max(num(params.damageMin, 0.6), Math.min(num(params.damageMax, 2.1), diceRoll));
+      draft.damage *= roll;
+      if (roll >= num(params.critThreshold, 1.65)) draft.damage += num(params.critFlatBonus, 3);
+      const radiusT = (roll - num(params.damageMin, 0.6)) / Math.max(0.001, num(params.damageMax, 2.1) - num(params.damageMin, 0.6));
+      draft.radius *= num(params.radiusMin, 0.85) + radiusT * (num(params.radiusMax, 1.45) - num(params.radiusMin, 0.85));
+      break;
+    }
     default:
       break;
   }
   draft.cooldownSec *= num(params.cooldownMult, 1);
 }
 
-export function draftForSegment(segment: CompiledSegment): BulletDraft {
+export function draftForSegment(segment: CompiledSegment, diceRoll = 1.2): BulletDraft {
   const draft = baseDraft();
-  for (let i = 0; i < segment.modifierIds.length; i += 1) applyOrderedModifier(draft, segment.modifierIds[i]);
+  for (let i = 0; i < segment.modifierIds.length; i += 1) applyOrderedModifier(draft, segment.modifierIds[i], diceRoll);
   if (segment.triggerId === 'hairball_sac') {
     draft.forceLifetimeSec = num(CHARM_DEFS.hairball_sac.params.overrideLifetimeSec, draft.lifetimeSec);
     draft.lifetimeSec = draft.forceLifetimeSec;

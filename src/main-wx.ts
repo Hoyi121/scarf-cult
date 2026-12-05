@@ -8,7 +8,7 @@ import { ARENA_X, ENEMY_BULLET_CAP, PLAYER_BULLET_CAP } from './data/tuning';
 import { drawBullets } from './render/bullets';
 import { drawCat } from './render/cat';
 import { drawFrameUi } from './render/frame';
-import { drawEnemies, drawPickups, drawRoom, drawSigils } from './render/room';
+import { drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './render/room';
 import { drawScarf } from './render/scarf';
 
 export interface WxHarness {
@@ -187,7 +187,15 @@ export function bootWx(): WxHarness | null {
         ctx.scale(frameTransform.scale, frameTransform.scale);
         ctx.save();
         ctx.translate(ARENA_X, 0);
-        drawRoom(ctx, sim.roomGrid, sim.doorsOpen, Date.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type);
+        drawRoom(ctx, sim.roomGrid, sim.doorsOpen, Date.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type, sim.floor);
+        if (sim.trapdoorOpen) {
+          ctx.fillStyle = PAL.INK;
+          ctx.fillRect(166, 120, 52, 42);
+          ctx.strokeStyle = PAL.GOLD;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(168.5, 122.5, 47, 37);
+        }
+        drawTurrets(ctx, sim.turrets, Date.now());
         drawSigils(ctx, sim.sigils, Date.now());
         drawEnemies(ctx, sim.enemies, Date.now());
         drawPickups(ctx, sim.pickups, sim.lures, Date.now());

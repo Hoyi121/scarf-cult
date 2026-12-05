@@ -13,7 +13,7 @@ function enterBoss(sim: ReturnType<typeof createSim>): void {
   const boss = spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
   if (boss === null) throw new Error('boss spawn failed');
   sim.nextEntityId += 1;
-  sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+  sim.boss = { kind: 'grand_vacuum', hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
 }
 
 describe('grand vacuum boss', () => {
@@ -28,7 +28,7 @@ describe('grand vacuum boss', () => {
     expect(sim.enemies.liveCount).toBeGreaterThanOrEqual(3);
   });
 
-  it('boss death enters victory settlement state', () => {
+  it('floor-one boss death opens the trapdoor instead of ending the run', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 778);
     enterBoss(sim);
     const boss = sim.enemies.items[sim.enemies.liveHead];
@@ -41,6 +41,8 @@ describe('grand vacuum boss', () => {
     sim.nextEntityId += 1;
     sim.pipeline.refCount += 1;
     for (let i = 0; i < 40; i += 1) step(sim, inputFrame(), SIM_DT);
-    expect(sim.phase).toBe('victory');
+    expect(sim.phase).toBe('playing');
+    expect(sim.trapdoorOpen).toBe(true);
+    expect(sim.pickups.some((pickup) => pickup.kind === 'charm')).toBe(true);
   });
 });

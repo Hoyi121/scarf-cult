@@ -7,7 +7,7 @@ import { drawBullets } from './bullets';
 import { drawCat } from './cat';
 import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
-import { drawEnemies, drawPickups, drawRoom, drawSigils } from './room';
+import { drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './room';
 import { drawScarf } from './scarf';
 
 export interface Renderer {
@@ -166,13 +166,28 @@ export function createRenderer(root: HTMLElement): Renderer {
       }
       if (view.skipIntro) bossIntroMs = 0;
       if (baseDirty) {
-        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen, performance.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type);
+        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen, performance.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type, sim.floor);
         roomCtx.drawImage(decalCanvas, 0, 0);
         baseDirty = false;
       }
       arenaCtx.clearRect(0, 0, ARENA_W, ARENA_H);
       arenaCtx.drawImage(roomCanvas, 0, 0);
+      if (sim.trapdoorOpen) {
+        const pulse = 1 + Math.sin(now / 150) * 0.15;
+        arenaCtx.fillStyle = PAL.INK;
+        arenaCtx.fillRect(166, 120, 52, 42);
+        arenaCtx.strokeStyle = PAL.GOLD;
+        arenaCtx.lineWidth = 3;
+        arenaCtx.strokeRect(168.5, 122.5, 47, 37);
+        arenaCtx.globalAlpha = 0.45;
+        arenaCtx.fillStyle = PAL.GOLD;
+        arenaCtx.beginPath();
+        arenaCtx.ellipse(192, 141, 19 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
+        arenaCtx.fill();
+        arenaCtx.globalAlpha = 1;
+      }
       drawSigils(arenaCtx, sim.sigils, now);
+      drawTurrets(arenaCtx, sim.turrets, now);
       drawEnemies(arenaCtx, sim.enemies, now);
       drawPickups(arenaCtx, sim.pickups, sim.lures, now);
       drawScarf(arenaCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
@@ -269,6 +284,16 @@ export function createRenderer(root: HTMLElement): Renderer {
         else transitionX = -ARENA_W * t;
       }
       frameCtx.drawImage(arenaCanvas, ARENA_X + shakeX + transitionX, ARENA_Y + shakeY + transitionY);
+      if (sim.fallTransitionTicks > 0) {
+        frameCtx.globalAlpha = Math.min(1, sim.fallTransitionTicks / 8);
+        frameCtx.fillStyle = PAL.INK;
+        frameCtx.fillRect(ARENA_X, 0, 384, FRAME_H);
+        frameCtx.fillStyle = PAL.GOLD;
+        frameCtx.font = '900 13px system-ui, sans-serif';
+        frameCtx.textAlign = 'center';
+        frameCtx.fillText('坠入圣洁洗护圣殿', ARENA_X + 192, 144);
+        frameCtx.globalAlpha = 1;
+      }
       if (bossIntroMs > 0) {
         bossIntroMs = Math.max(0, bossIntroMs - dtMs);
         const t = 1 - bossIntroMs / 1100;
@@ -286,10 +311,10 @@ export function createRenderer(root: HTMLElement): Renderer {
           frameCtx.fillStyle = PAL.GOLD;
           frameCtx.font = '900 12px system-ui, sans-serif';
           frameCtx.textAlign = 'center';
-          frameCtx.fillText('秘社禁忌造物', 304, 121);
+          frameCtx.fillText(sim.floor === 2 ? '圣洁洗护圣殿终裁者' : '秘社禁忌造物', 304, 121);
           frameCtx.fillStyle = PAL.BONE;
           frameCtx.font = '900 18px system-ui, sans-serif';
-          frameCtx.fillText('暴食吸尘兽', 304, 146);
+          frameCtx.fillText(sim.floor === 2 ? '咔嚓圣手' : '暴食吸尘兽', 304, 146);
           frameCtx.fillStyle = PAL.DUSK;
           frameCtx.fillRect(214, 112, 32, 32);
           frameCtx.fillStyle = PAL.CRIMSON;

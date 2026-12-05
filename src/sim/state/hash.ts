@@ -160,12 +160,14 @@ export function hashSim(sim: SimulationState): number {
     h = hashInt32(h, e.aiState);
     h = hashFloat64(h, e.aimX);
     h = hashFloat64(h, e.aimY);
+    h = hashInt32(h, e.eliteAffix);
     h = hashInt32(h, e.nextFree);
     h = hashInt32(h, e.prevLive);
     h = hashInt32(h, e.nextLive);
   }
 
   h = hashInt32(h, sim.dungeon.seed);
+  h = hashInt32(h, sim.dungeon.floor);
   h = hashInt32(h, sim.dungeon.startId);
   h = hashInt32(h, sim.dungeon.bossId);
   h = hashInt32(h, sim.dungeon.attempts);
@@ -180,6 +182,10 @@ export function hashSim(sim: SimulationState): number {
     h = hashBoolean(h, room.rewardTaken);
   }
 
+  h = hashInt32(h, sim.floor);
+  h = hashInt32(h, sim.fallTransitionTicks);
+  h = hashBoolean(h, sim.trapdoorOpen);
+  h = hashBoolean(h, sim.trapdoorArmed);
   h = hashInt32(h, sim.roomId);
   h = hashInt32(h, sim.waveIndex);
   h = hashInt32(h, sim.waveDelay);
@@ -211,6 +217,7 @@ export function hashSim(sim: SimulationState): number {
   if (sim.boss === null) h = hashUint32(h, 0);
   else {
     h = hashUint32(h, 1);
+    h = hashString(h, sim.boss.kind);
     h = hashFloat64(h, sim.boss.hp);
     h = hashFloat64(h, sim.boss.maxHp);
     h = hashInt32(h, sim.boss.phase);
@@ -224,6 +231,16 @@ export function hashSim(sim: SimulationState): number {
   h = hashInt32(h, sim.counters.maxLiveBullets);
   h = hashInt32(h, sim.counters.kills);
   h = hashInt32(h, sim.counters.grazes);
+  h = hashInt32(h, sim.counters.leechKills);
+  h = hashInt32(h, sim.counters.leechBossHits);
+  h = hashUint32(h, sim.turrets.length);
+  for (let i = 0; i < sim.turrets.length; i += 1) {
+    h = hashFloat64(h, sim.turrets[i].x);
+    h = hashFloat64(h, sim.turrets[i].y);
+    h = hashInt32(h, sim.turrets[i].ticksLeft);
+    h = hashInt32(h, sim.turrets[i].fireTimer);
+    h = hashInt32(h, sim.turrets[i].shots);
+  }
 
   h = hashInt32(h, sim.events.count);
   h = hashInt32(h, sim.events.dropped);
