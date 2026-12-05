@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateDungeon } from '../src/sim/dungeon/generate';
+import { buildRoomGrid } from '../src/sim/dungeon/rooms';
+import type { TileGrid } from '../src/sim/collision/tiles';
 
 describe('seeded 9-room dungeon generation', () => {
   it('generates 1,000 seeds with exactly 9 fully connected non-overlapping rooms', () => {
@@ -29,15 +31,30 @@ describe('seeded 9-room dungeon generation', () => {
   });
 
   it('keeps combat obstacles outside the 48px door entry safety zone', () => {
-    for (let seed = 1; seed <= 200; seed += 1) {
+    const grid: TileGrid = { width: 24, height: 18, cells: new Uint8Array(24 * 18) };
+    const doorCenters = {
+      N: { x: 12 * 16, y: 0 },
+      S: { x: 12 * 16, y: 17 * 16 },
+      W: { x: 0, y: 9 * 16 },
+      E: { x: 23 * 16, y: 9 * 16 },
+    } as const;
+    for (let seed = 1; seed <= 1000; seed += 1) {
       const dungeon = generateDungeon(seed);
       for (const room of dungeon.rooms) {
         if (room.type !== 'combat') continue;
-        for (const spawn of Object.values(room.entrySpawn)) {
-          expect(spawn.tx).toBeGreaterThanOrEqual(2);
-          expect(spawn.tx).toBeLessThanOrEqual(21);
-          expect(spawn.ty).toBeGreaterThanOrEqual(2);
-          expect(spawn.ty).toBeLessThanOrEqual(15);
+        buildRoomGrid(room, grid);
+        for (let ty = 1; ty < 17; ty += 1) {
+          for (let tx = 1; tx < 23; tx += 1) {
+            if (grid.cells[ty * 24 + tx] !== 80) continue;
+            const px = tx * 16 + 8;
+            const py = ty * 16 + 8;
+            for (const dir of ['N', 'E', 'S', 'W'] as const) {
+              if (room.doors[dir] === null) continue;
+              const door = doorCenters[dir];
+              const distance = Math.sqrt((px - door.x) * (px - door.x) + (py - door.y) * (py - door.y));
+              expect(distance).toBeGreaterThanOrEqual(48);
+            }
+          }
         }
       }
     }

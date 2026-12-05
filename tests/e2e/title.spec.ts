@@ -13,7 +13,7 @@ test('canvas title buttons start deterministic daily and random runs', async ({ 
   });
   await page.goto('/?test=1');
   await page.waitForFunction(() => window.__SCARF_TEST__ !== undefined);
-  await clickFrame(page, 356, 192);
+  await clickFrame(page, 252, 192);
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.seed())).toBe(123456789);
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.tick() ?? 0)).toBeGreaterThan(0);
 });
@@ -22,7 +22,7 @@ test('canvas daily title button starts the daily seed', async ({ page }) => {
   await page.goto('/?test=1');
   await page.waitForFunction(() => window.__SCARF_TEST__ !== undefined);
   const daily = await page.evaluate(() => window.__SCARF_TEST__?.seed());
-  await clickFrame(page, 252, 192);
+  await clickFrame(page, 356, 192);
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.tick() ?? 0)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__SCARF_TEST__?.seed())).toBe(daily);
 });

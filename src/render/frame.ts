@@ -3,6 +3,7 @@ import { ARENA_H, ARENA_X, FRAME_H, FRAME_W, HP_PER_HEART, MAX_SLOTS, SIDEBAR_W 
 import type { SimulationState } from '../sim/index';
 import type { CharmId } from '../sim/pipeline/types';
 import { ZONES } from '../platform/canvas-controls';
+import { drawCat } from './cat';
 
 export interface FrameUiState {
   mode: 'title' | 'game' | 'dead' | 'victory';
@@ -277,35 +278,103 @@ function sidebarBase(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(FRAME_W - SIDEBAR_W, 0, 2, FRAME_H);
 }
 
+function victoryRescueArt(ctx: CanvasRenderingContext2D, timeMs: number): void {
+  const cageX = 220;
+  const cageY = 64;
+  const cageW = 66;
+  const cageH = 50;
+  ctx.strokeStyle = PAL.GOLD;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cageX, cageY, cageW, cageH);
+  ctx.lineWidth = 1;
+  for (let x = cageX + 10; x < cageX + cageW; x += 11) {
+    ctx.beginPath();
+    ctx.moveTo(x, cageY);
+    ctx.lineTo(x, cageY + cageH);
+    ctx.stroke();
+  }
+  ctx.fillStyle = PAL.BONE;
+  ctx.fillRect(cageX + 25, cageY + 13, 16, 14);
+  ctx.fillRect(cageX + 22, cageY + 27, 22, 17);
+  ctx.fillStyle = PAL.INK;
+  ctx.fillRect(cageX + 29, cageY + 19, 2, 2);
+  ctx.fillRect(cageX + 36, cageY + 19, 2, 2);
+  ctx.fillStyle = PAL.CRIMSON;
+  ctx.fillRect(cageX + 31, cageY + 25, 5, 2);
+  ctx.fillStyle = PAL.GOLD;
+  ctx.fillRect(cageX + 47, cageY + 34, 10, 9);
+  ctx.fillStyle = PAL.INK;
+  ctx.fillRect(cageX + 48, cageY + 36, 8, 2);
+
+  const catX = 344;
+  const catY = 94 + Math.sin(timeMs / 260) * 1.5;
+  ctx.strokeStyle = PAL.CRIMSON;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(catX - 7, catY + 1);
+  for (let i = 1; i <= 8; i += 1) {
+    ctx.lineTo(catX - 7 - i * 7, catY + 1 + Math.sin(timeMs / 150 + i * 0.8) * 5);
+  }
+  ctx.stroke();
+  drawCat(ctx, catX, catY, Math.PI, 1.2, 0, timeMs);
+}
+
 function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number, sim: SimulationState): void {
   ctx.globalAlpha = 0.82;
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(0, 0, FRAME_W, FRAME_H);
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center';
-  ctx.fillStyle = PAL.CRIMSON;
-  ctx.font = '900 34px system-ui, sans-serif';
-  ctx.fillText('SCARF.CULT', FRAME_W / 2, 78);
-  ctx.fillStyle = PAL.GOLD;
-  ctx.font = '700 17px system-ui, sans-serif';
-  ctx.fillText('咒巾猫秘社', FRAME_W / 2, 103);
-  ctx.fillStyle = PAL.BONE;
-  ctx.font = '600 12px system-ui, sans-serif';
-  if (view.mode === 'victory' || view.mode === 'dead') {
-    if (view.mode === 'victory') ctx.fillStyle = PAL.GOLD;
-    else ctx.fillStyle = PAL.CRIMSON;
-    ctx.font = '800 15px system-ui, sans-serif';
-    ctx.fillText(view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点', FRAME_W / 2, 126);
+  const result = view.mode === 'victory' || view.mode === 'dead';
+  if (!result) {
+    ctx.fillStyle = PAL.CRIMSON;
+    ctx.font = '900 32px system-ui, sans-serif';
+    ctx.fillText('SCARF.CULT', FRAME_W / 2, 58);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText('咒巾猫秘社', FRAME_W / 2, 84);
+    const catY = 126 + Math.sin(timeMs / 300) * 2;
+    ctx.strokeStyle = PAL.CRIMSON;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(FRAME_W / 2 - 8, catY + 2);
+    for (let i = 1; i <= 9; i += 1) {
+      ctx.lineTo(FRAME_W / 2 - 8 - i * 8, catY + 2 + Math.sin(timeMs / 140 + i * 0.75) * 5);
+    }
+    ctx.stroke();
+    drawCat(ctx, FRAME_W / 2, catY, 0, 1.2, 0, timeMs);
     ctx.fillStyle = PAL.BONE;
     ctx.font = '600 10px system-ui, sans-serif';
-    ctx.fillText(`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 144);
-    ctx.fillText(`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 159);
+    ctx.fillText('尖耳小猫已系好咒巾，准备救出铲屎官', FRAME_W / 2, 160);
   } else {
-    ctx.fillText('开始解救铲屎官', FRAME_W / 2, 136);
-    const bob = Math.sin(timeMs / 300) * 2;
-    catPawStar(ctx, FRAME_W / 2, 154 + bob, 11);
+    ctx.fillStyle = PAL.INK;
+    ctx.fillRect(164, 34, 280, 190);
+    if (view.mode === 'victory') ctx.strokeStyle = PAL.GOLD;
+    else ctx.strokeStyle = PAL.CRIMSON;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(165, 35, 278, 188);
+    if (view.mode === 'victory') victoryRescueArt(ctx, timeMs);
+    else catPawStar(ctx, FRAME_W / 2, 82, 16);
+    if (view.mode === 'victory') ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.CRIMSON;
+    ctx.font = '800 14px system-ui, sans-serif';
+    ctx.fillText(view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点', FRAME_W / 2, 52);
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 126);
+    ctx.fillText(`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 141);
+    if (view.mode === 'victory') {
+      ctx.font = '600 9px system-ui, sans-serif';
+      ctx.fillText('铲屎官：先别庆祝，我好像被饿小了一圈。', FRAME_W / 2, 156);
+      ctx.fillText('猫：救援成功，但你仍欠我三十罐。', FRAME_W / 2, 169);
+    } else {
+      ctx.font = '600 9px system-ui, sans-serif';
+      ctx.fillText('秘社把毛线团收走了，只留下一个空罐头。', FRAME_W / 2, 160);
+    }
   }
-  for (const [zone, label] of [[ZONES.daily, '挑战今日种子'], [ZONES.random, '再来一局']] as const) {
+  const randomLabel = result ? '再来一局' : '开始解救铲屎官';
+  const dailyLabel = result ? '挑战今日种子' : '每日种子挑战';
+  for (const [zone, label] of [[ZONES.random, randomLabel], [ZONES.daily, dailyLabel]] as const) {
     ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
     ctx.strokeStyle = PAL.BONE;

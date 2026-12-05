@@ -1,5 +1,7 @@
 import { createWxAdapter } from './platform/adapter';
 import { createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
+import { angleFromQuantum } from './sim/math/trig';
+import { dailySeed } from './platform/seed';
 import { FRAME_H, FRAME_W } from './data/tuning';
 import { PAL } from './data/palette';
 import { ARENA_X, ENEMY_BULLET_CAP, PLAYER_BULLET_CAP } from './data/tuning';
@@ -26,10 +28,24 @@ export function bootWx(): WxHarness | null {
   const canvas = adapter.createCanvas() as { width: number; height: number; getContext(type: '2d'): CanvasRenderingContext2D | null };
   canvas.width = FRAME_W;
   canvas.height = FRAME_H;
-  const sim = createSim({ mode: 'run', startCharms: [] }, 20261205);
+  let sim = createSim({ mode: 'run', startCharms: [] }, 20261205);
   const input = inputFrame() as { -readonly [K in keyof InputFrame]: InputFrame[K] };
   let started = false;
   let selectedSlot = -1;
+  function resetRun(seed: number): void {
+    sim = createSim({ mode: 'run', startCharms: [] }, seed);
+    input.moveX = 0;
+    input.moveY = 0;
+    input.aim = 0;
+    input.autoAim = true;
+    input.fire = false;
+    input.item = 0;
+    input.interact = false;
+    input.swapA = -1;
+    input.swapB = -1;
+    selectedSlot = -1;
+    harness.sim = sim;
+  }
   const px = new Float64Array(PLAYER_BULLET_CAP);
   const py = new Float64Array(PLAYER_BULLET_CAP);
   const ex = new Float64Array(ENEMY_BULLET_CAP);
@@ -42,7 +58,18 @@ export function bootWx(): WxHarness | null {
     },
     touch(x: number, y: number): void {
       if (!started) {
-        started = true;
+        if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
+          resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
+          started = true;
+        } else if (x >= 308 && x <= 404 && y >= 178 && y <= 206) {
+          resetRun(dailySeed());
+          started = true;
+        }
+        return;
+      }
+      if ((sim.phase === 'victory' || sim.phase === 'dead') && y >= 178 && y <= 206) {
+        if (x >= 204 && x <= 300) resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
+        else if (x >= 308 && x <= 404) resetRun(dailySeed());
         return;
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
@@ -115,7 +142,7 @@ export function bootWx(): WxHarness | null {
         drawScarf(ctx, sim.scarf, sim.player.x, sim.player.y, sim.player.charms, sim.player.grazeFlashTicks);
         drawBullets(ctx, sim.bullets, px, py, 1, sim.tick);
         drawBullets(ctx, sim.enemyBullets, ex, ey, 1, sim.tick);
-        drawCat(ctx, sim.player.x, sim.player.y, sim.player.aim, Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now());
+        drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now());
         ctx.restore();
         drawFrameUi(ctx, sim, {
           mode: started ? (sim.phase === 'victory' ? 'victory' : sim.phase === 'dead' ? 'dead' : 'game') : 'title',

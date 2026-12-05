@@ -39,8 +39,8 @@ export const ZONES = {
   mute: { x: 500, y: 4, w: 42, h: 16 },
   eye: { x: 548, y: 4, w: 42, h: 16 },
   interact: { x: 8, y: 110, w: 96, h: 32 },
-  daily: { x: 204, y: 178, w: 96, h: 28 },
-  random: { x: 308, y: 178, w: 96, h: 28 },
+  random: { x: 204, y: 178, w: 96, h: 28 },
+  daily: { x: 308, y: 178, w: 96, h: 28 },
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
@@ -136,7 +136,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     const p = framePoint(event.clientX, event.clientY);
     if (hooks.titleVisible()) {
       if (inRect(p.x, p.y, ZONES.random)) hooks.start('random');
-      else hooks.start('daily');
+      else if (inRect(p.x, p.y, ZONES.daily)) hooks.start('daily');
       event.preventDefault();
       return;
     }

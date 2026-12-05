@@ -2,6 +2,7 @@ import { PAL } from '../data/palette';
 import { ARENA_H, ARENA_W, ARENA_X, ARENA_Y, ENEMY_BULLET_CAP, FRAME_H, FRAME_W, PLAYER_BULLET_CAP } from '../data/tuning';
 import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT } from '../sim/core/events';
 import type { SimulationState } from '../sim/index';
+import { angleFromQuantum } from '../sim/math/trig';
 import { drawBullets } from './bullets';
 import { drawCat } from './cat';
 import { drawFrameUi, type FrameUiState } from './frame';
@@ -170,7 +171,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       drawBullets(arenaCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
       drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
-      drawCat(arenaCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, now);
+      drawCat(arenaCtx, x, y, angleFromQuantum(sim.player.aim), speed, sim.player.demonFaceTicks, now);
       if (sim.player.statuses.some((status) => status.id === 'nausea' && status.ticksLeft > 0)) {
         arenaCtx.fillStyle = PAL.BONE;
         arenaCtx.beginPath();
