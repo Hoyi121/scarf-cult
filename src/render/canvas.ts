@@ -1,6 +1,6 @@
 import { PAL } from '../data/palette';
 import { ARENA_H, ARENA_W, ARENA_X, ARENA_Y, ENEMY_BULLET_CAP, FRAME_H, FRAME_W, PLAYER_BULLET_CAP } from '../data/tuning';
-import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT } from '../sim/core/events';
+import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT, EV_PLAYER_HIT } from '../sim/core/events';
 import type { SimulationState } from '../sim/index';
 import { angleFromQuantum } from '../sim/math/trig';
 import { drawBullets } from './bullets';
@@ -131,15 +131,15 @@ export function createRenderer(root: HTMLElement): Renderer {
       for (let i = 0; i < sim.events.count; i += 1) {
         const ev = sim.events.items[i];
         if (ev.type === EV_FIRE) shakeTicks = Math.max(shakeTicks, 2);
-        if (ev.type === EV_HIT || ev.type === EV_DEATH) {
+        if (ev.type === EV_HIT || ev.type === EV_PLAYER_HIT || ev.type === EV_DEATH) {
           decalCtx.globalAlpha = 0.55;
-          if (ev.type === EV_DEATH) decalCtx.fillStyle = PAL.CRIMSON;
+          if (ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT) decalCtx.fillStyle = PAL.CRIMSON;
           else decalCtx.fillStyle = PAL.GOLD;
           decalCtx.fillRect(Math.round(ev.a) - 2, Math.round(ev.b) - 1, 5, 3);
           decalCtx.fillRect(Math.round(ev.a) + 3, Math.round(ev.b) + 2, 2, 2);
           decalCtx.globalAlpha = 1;
           baseDirty = true;
-          shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH ? 4 : 2);
+          shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT ? 4 : 2);
         } else if (ev.type === EV_EXPIRE && ev.d === 1) {
           decalCtx.globalAlpha = 0.35;
           decalCtx.fillStyle = PAL.CRIMSON;

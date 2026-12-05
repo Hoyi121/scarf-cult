@@ -25,7 +25,7 @@ import { buildRoomGrid, entryPosition, setDoorsOpen, tileDoorDirection } from '.
 import { generateDungeon, oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
 import { addSigil } from '../sigils';
-import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -567,7 +567,7 @@ function processEnemyBullet(sim: StepSimulationState, b: BulletEntity): void {
         sim.player.hp -= b.damage;
         sim.player.iframes = 60;
         sim.player.grazeFlashTicks = 0;
-        pushEvent(sim.events, EV_HIT, sim.player.x, sim.player.y, sim.player.hp, b.damage);
+        pushEvent(sim.events, EV_PLAYER_HIT, sim.player.x, sim.player.y, sim.player.hp, b.damage);
         if (sim.player.hp <= 0) {
           sim.player.hp = 0;
           sim.phase = 'dead';
@@ -1210,7 +1210,7 @@ function updateEnemies(sim: StepSimulationState): void {
     if (enemy.kind !== 'candle' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket' && pdx * pdx + pdy * pdy < rr * rr && sim.player.iframes <= 0) {
       sim.player.hp = Math.max(0, sim.player.hp - 1);
       sim.player.iframes = 60;
-      pushEvent(sim.events, EV_HIT, sim.player.x, sim.player.y, sim.player.hp, 1);
+      pushEvent(sim.events, EV_PLAYER_HIT, sim.player.x, sim.player.y, sim.player.hp, 1);
       if (sim.player.hp <= 0) sim.phase = 'dead';
     }
     index = next;

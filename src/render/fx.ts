@@ -1,5 +1,5 @@
 import { PAL } from '../data/palette';
-import { EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
 import { fillTextCached } from './text-cache';
 
 interface Particle {
@@ -78,7 +78,7 @@ export function consumeSimEvents(state: FxState, events: SimEventBuffer): void {
   if (!state.enabled) return;
   for (let i = 0; i < events.count; i += 1) {
     const ev = events.items[i];
-    if (ev.type === EV_HIT) spawnText(state, ev.a, ev.b, `${Math.max(1, Math.round(ev.d))}`, ev.d >= 10 ? 1 : 0);
+    if (ev.type === EV_HIT || ev.type === EV_PLAYER_HIT) spawnText(state, ev.a, ev.b, `${Math.max(1, Math.round(ev.d))}`, ev.d >= 10 ? 1 : 0);
     else if (ev.type === EV_GRAZE) spawnText(state, ev.a, ev.b, '擦弹!', 1);
     else if (ev.type === EV_WALL && ev.d === 2) spawnText(state, ev.a, ev.b, '弹反!', 1);
     if (ev.type !== EV_FIRE && ev.type !== EV_WALL && ev.type !== EV_EXPIRE) continue;
