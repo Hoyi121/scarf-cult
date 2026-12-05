@@ -3,7 +3,6 @@ import {
   ENEMY_CAP,
   PIPELINE_TABLE_CAP,
   PLAYER_BULLET_CAP,
-  START_MAX_HP_HEARTS,
   START_SLOTS,
   TILE,
   HP_PER_HEART,
@@ -22,6 +21,7 @@ import { createEmptyEnemyPool } from './enemies/types';
 import { compileEmptyPipeline } from './pipeline/compile';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
+import { STARTER_CLASSES, type StarterClassId } from '../data/classes';
 import type { PlayerState } from './player/types';
 import type { RngStreams } from './rng/types';
 import { createRngStreams } from './rng/streams';
@@ -34,6 +34,8 @@ export interface SimConfig {
   readonly mode: 'run' | 'lab';
   readonly startCharms: readonly CharmId[];
   readonly labRoom?: string;
+  readonly starterClass?: StarterClassId;
+  readonly loopCount?: number;
 }
 
 export const DEFAULT_START_CHARMS: readonly CharmId[] = ['cracked_bell', 'orbit_whisker'];
@@ -54,6 +56,7 @@ export interface SimulationState {
   enemyBullets: BulletPool;
   enemies: EnemyPool;
   dungeon: DungeonGraph;
+  loopCount: number;
   floor: number;
   fallTransitionTicks: number;
   trapdoorOpen: boolean;
@@ -85,13 +88,15 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
   const roomGrid: TileGrid = { width: 24, height: 18, cells: new Uint8Array(24 * 18) };
   buildRoomGrid(dungeon.rooms[dungeon.startId], roomGrid);
   setDoorsOpen(dungeon.rooms[dungeon.startId], roomGrid, true);
+  const classDef = STARTER_CLASSES.find((entry) => entry.id === (config.starterClass ?? 'red_scarf')) ?? STARTER_CLASSES[0];
+  const initialCharms = config.startCharms.length > 0 ? config.startCharms : classDef.startCharms;
   const startSlots: (CharmId | null)[] = [null, null, null, null, null, null];
-  for (let i = 0; i < config.startCharms.length; i += 1) startSlots[i] = config.startCharms[i];
+  for (let i = 0; i < initialCharms.length; i += 1) startSlots[i] = initialCharms[i];
   const pipeline = compileEmptyPipeline(0, startSlots);
   const pipelines: (ScarfPipeline | null)[] = [];
   for (let i = 0; i < PIPELINE_TABLE_CAP; i += 1) pipelines.push(null);
   pipelines[0] = pipeline;
-  const maxHp = START_MAX_HP_HEARTS * HP_PER_HEART;
+  const maxHp = classDef.hearts * HP_PER_HEART;
 
   const sim: SimulationState = {
     tick: 0 as Tick,
@@ -100,13 +105,20 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     phase: 'playing',
     hitstop: 0,
     hitstopCooldown: 0,
-    player: (() => { const player = createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp); for (let i = 0; i < startSlots.length; i += 1) player.charms[i] = startSlots[i]; return player; })(),
+    player: (() => {
+      const player = createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp);
+      for (let i = 0; i < startSlots.length; i += 1) player.charms[i] = startSlots[i];
+      (player.base as { fireInterval: number }).fireInterval *= classDef.fireIntervalMult;
+      player.grazeDamageMult = classDef.grazeDamageMult;
+      return player;
+    })(),
     pipeline,
     pipelines,
     bullets: createBulletPool(PLAYER_BULLET_CAP),
     enemyBullets: createBulletPool(ENEMY_BULLET_CAP),
     enemies: createEmptyEnemyPool(ENEMY_CAP),
     dungeon,
+    loopCount: Math.max(0, Math.floor(config.loopCount ?? 0)),
     floor: 1,
     fallTransitionTicks: 0,
     trapdoorOpen: false,
@@ -117,7 +129,7 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     doorsOpen: true,
     lures: [],
     pickups: [],
-    items: { can: 1, catnip: 1 },
+    items: { can: classDef.can, catnip: classDef.catnip },
     sigils: [],
     turrets: [],
     boss: null,

@@ -122,6 +122,7 @@ export function hashSim(sim: SimulationState): number {
   h = hashInt32(h, p.grazeChargeTicks);
   h = hashInt32(h, p.grazeFlashTicks);
   h = hashBoolean(h, p.grazeCooldownDiscount);
+  h = hashFloat64(h, p.grazeDamageMult);
 
   h = hashPipeline(h, sim.pipeline);
   h = hashUint32(h, sim.pipelines.length);
@@ -182,6 +183,7 @@ export function hashSim(sim: SimulationState): number {
     h = hashBoolean(h, room.rewardTaken);
   }
 
+  h = hashInt32(h, sim.loopCount);
   h = hashInt32(h, sim.floor);
   h = hashInt32(h, sim.fallTransitionTicks);
   h = hashBoolean(h, sim.trapdoorOpen);

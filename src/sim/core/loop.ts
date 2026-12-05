@@ -44,6 +44,7 @@ export interface StepSimulationState {
   enemies: EnemyPool;
   events: SimEventBuffer;
   dungeon: DungeonGraph;
+  loopCount: number;
   floor: number;
   fallTransitionTicks: number;
   trapdoorOpen: boolean;
@@ -318,7 +319,7 @@ function firePipeline(sim: StepSimulationState): boolean {
   const segment = sim.pipeline.segments[0];
   const draft = draftForSegment(segment, 0.6 + sim.rng.combat.next() * 1.5);
   const grazeActive = sim.player.grazeChargeTicks > 0;
-  if (grazeActive) draft.damage *= 1.25;
+  if (grazeActive) draft.damage *= sim.player.grazeDamageMult;
   const spread = draft.spreadDeg * Math.PI / 180;
   let fired = false;
   for (let i = 0; i < draft.count; i += 1) {
@@ -673,7 +674,7 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
   if (room.type === 'boss' && !room.cleared) {
     const floor2 = sim.floor === 2;
     const kind = floor2 ? 'grand_clipper' : 'grand_vacuum';
-    const hp = floor2 ? 560 : 420;
+    const hp = Math.round((floor2 ? 560 : 420) * (1 + 0.55 * sim.loopCount));
     spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor2 ? 25 : 27, tick: sim.tick });
     sim.nextEntityId += 1;
     sim.boss = { kind, hp, maxHp: hp, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
@@ -688,8 +689,12 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
     const kind = kinds[(room.id + i + depth) % kinds.length];
     let hp = kind === 'cult_rat' ? 26 : kind === 'eye_acolyte' ? 38 : kind === 'yarn_bomber' ? 32 : kind === 'cone_knight' ? 55 : 44;
     const radius = kind === 'cone_knight' ? 9 : kind === 'cult_rat' ? 7 : 8;
-    const elite = sim.floor === 2 ? (room.id + i) % 2 === 0 : (room.id * 5 + i * 3 + depth) % 7 === 0;
+    const eliteSeed = (room.id * 5 + i * 3 + depth) % 7;
+    const elite = sim.floor === 2
+      ? (sim.loopCount > 0 ? true : (room.id + i) % 2 === 0)
+      : (sim.loopCount > 0 ? eliteSeed < 2 : eliteSeed === 0);
     const eliteAffix = elite ? ((room.id + i) % 3) + 1 : 0;
+    hp *= 1 + 0.55 * sim.loopCount;
     if (elite) hp *= 1.6;
     spawnEnemy(sim.enemies, {
       id: sim.nextEntityId,

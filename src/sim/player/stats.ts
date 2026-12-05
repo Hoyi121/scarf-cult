@@ -51,5 +51,6 @@ export function createPlayer(x: number, y: number, openSlots: number, maxHp: num
     grazeChargeTicks: 0,
     grazeFlashTicks: 0,
     grazeCooldownDiscount: false,
+    grazeDamageMult: 1.25,
   };
 }

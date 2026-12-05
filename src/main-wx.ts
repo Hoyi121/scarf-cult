@@ -1,5 +1,8 @@
 import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo } from './platform/adapter';
-import { createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
+import { applyPipeline, createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
+import { STARTER_CLASSES } from './data/classes';
+import { createWxStorage } from './platform/storage';
+import { ACHIEVEMENTS, completeRun, evaluateAchievements, loadMeta, noteCharms, saveMeta } from './platform/progress';
 import { angleFromQuantum } from './sim/math/trig';
 import { dailySeed } from './platform/seed';
 import { FRAME_H, FRAME_W } from './data/tuning';
@@ -35,7 +38,14 @@ export function bootWx(): WxHarness | null {
   const canvas = adapter.createCanvas() as { width: number; height: number; getContext(type: '2d'): CanvasRenderingContext2D | null };
   canvas.width = FRAME_W;
   canvas.height = FRAME_H;
-  let sim = createSim({ mode: 'run', startCharms: [] }, 20261205);
+  const storage = createWxStorage(wxApi);
+  const meta = loadMeta(storage);
+  let selectedClassIndex = 0;
+  let codexOpen = false;
+  let runCompleted = false;
+  let achievementText = '';
+  let achievementMs = 0;
+  let sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[0].id }, 20261205);
   const input = inputFrame() as { -readonly [K in keyof InputFrame]: InputFrame[K] };
   let started = false;
   let selectedSlot = -1;
@@ -53,7 +63,11 @@ export function bootWx(): WxHarness | null {
     input.aim = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 512) : (dy >= 0 ? 256 : 768);
   }
   function resetRun(seed: number): void {
-    sim = createSim({ mode: 'run', startCharms: [] }, seed);
+    sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id }, seed);
+    runCompleted = false;
+    codexOpen = false;
+    noteCharms(meta, sim.player.charms);
+    saveMeta(storage, meta);
     input.moveX = 0;
     input.moveY = 0;
     input.aim = 0;
@@ -68,6 +82,30 @@ export function bootWx(): WxHarness | null {
     fireTouchId = -1;
     harness.sim = sim;
   }
+  function startLoopPlus(): void {
+    if (sim.phase !== 'victory') return;
+    const previous = sim;
+    const next = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id, loopCount: previous.loopCount + 1 }, sim.seed);
+    next.player.openSlots = previous.player.openSlots;
+    next.player.maxHp = previous.player.maxHp;
+    next.player.hp = previous.player.maxHp;
+    next.items.can = previous.items.can;
+    next.items.catnip = previous.items.catnip;
+    applyPipeline(next, Array.from(previous.player.charms));
+    sim = next;
+    runCompleted = false;
+    harness.sim = sim;
+  }
+  function updateProgress(): void {
+    let dirty = noteCharms(meta, sim.player.charms);
+    const unlocked = evaluateAchievements(meta, { grazes: meta.totalGrazes + sim.counters.grazes, floor: sim.floor, loopCount: sim.loopCount });
+    if (unlocked.length > 0) {
+      achievementText = `成就解锁：${ACHIEVEMENTS.find((entry) => entry.id === unlocked[0])?.name ?? unlocked[0]}`;
+      achievementMs = 2200;
+      dirty = true;
+    }
+    if (dirty) saveMeta(storage, meta);
+  }
   const px = new Float64Array(PLAYER_BULLET_CAP);
   const py = new Float64Array(PLAYER_BULLET_CAP);
   const ex = new Float64Array(ENEMY_BULLET_CAP);
@@ -76,22 +114,37 @@ export function bootWx(): WxHarness | null {
     sim,
     input,
     stepLogic(ticks: number): void {
-      for (let i = 0; i < ticks; i += 1) { step(sim, input, SIM_DT); input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1; }
+      for (let i = 0; i < ticks; i += 1) {
+        step(sim, input, SIM_DT);
+        input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1;
+      }
+      updateProgress();
+      if (!runCompleted && sim.phase !== 'playing') {
+        completeRun(meta, { victory: sim.phase === 'victory', ticks: sim.tick, grazes: sim.counters.grazes, loopCount: sim.loopCount, dailyKey: null });
+        saveMeta(storage, meta);
+        runCompleted = true;
+      }
     },
     touch(x: number, y: number, id = 1): void {
       if (!started) {
-        if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
+        if (x >= 532 && x <= 596 && y >= 6 && y <= 26) codexOpen = !codexOpen;
+        else if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
           resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
           started = true;
         } else if (x >= 308 && x <= 404 && y >= 178 && y <= 206) {
           resetRun(dailySeed());
           started = true;
+        } else if (y >= 128 && y <= 170) {
+          if (x >= 79 && x <= 219) selectedClassIndex = 0;
+          else if (x >= 234 && x <= 374) selectedClassIndex = 1;
+          else if (x >= 389 && x <= 529) selectedClassIndex = 2;
         }
         return;
       }
       if ((sim.phase === 'victory' || sim.phase === 'dead') && y >= 178 && y <= 206) {
         if (x >= 204 && x <= 300) resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
         else if (x >= 308 && x <= 404) resetRun(dailySeed());
+        else if (sim.phase === 'victory' && x >= 412 && x <= 508) startLoopPlus();
         return;
       }
       if (id === moveTouchId) {
@@ -204,7 +257,8 @@ export function bootWx(): WxHarness | null {
         drawBullets(ctx, sim.enemyBullets, ex, ey, 1, sim.tick);
         drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now());
         ctx.restore();
-        drawFrameUi(ctx, sim, {
+        if (achievementMs > 0) achievementMs = Math.max(0, achievementMs - 16.67);
+      drawFrameUi(ctx, sim, {
           mode: started ? (sim.phase === 'victory' ? 'victory' : sim.phase === 'dead' ? 'dead' : 'game') : 'title',
           moveActive: input.moveX !== 0 || input.moveY !== 0,
           moveKnobX: input.moveX / 127 * 34,
@@ -218,6 +272,10 @@ export function bootWx(): WxHarness | null {
           resultText: '',
           titleSubtitle: 'SCARF.CAT',
           controlsHint: '左侧轮盘移动 · 右侧四向按键攻击',
+          starterClassIndex: selectedClassIndex,
+          codexOpen,
+          codexIds: meta.codex,
+          achievementText: achievementMs > 0 ? achievementText : '',
         }, Date.now());
         ctx.restore();
       } catch {

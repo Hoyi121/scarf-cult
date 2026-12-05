@@ -4,6 +4,8 @@ import type { SimulationState } from '../sim/index';
 import type { CharmId } from '../sim/pipeline/types';
 import { ZONES } from '../platform/canvas-controls';
 import { drawCat } from './cat';
+import { STARTER_CLASSES } from '../data/classes';
+import { CHARM_DEFS } from '../sim/pipeline/compile';
 
 export interface FrameUiState {
   mode: 'title' | 'game' | 'dead' | 'victory';
@@ -20,6 +22,10 @@ export interface FrameUiState {
   titleSubtitle?: string;
   controlsHint?: string;
   skipIntro?: boolean;
+  starterClassIndex?: number;
+  codexOpen?: boolean;
+  codexIds?: readonly string[];
+  achievementText?: string;
 }
 
 function iconForCharm(id: CharmId): string {
@@ -27,6 +33,7 @@ function iconForCharm(id: CharmId): string {
     cracked_bell: '铃', ricochet_claw: '爪', hairball_sac: '球', soul_collar: '魂',
     twin_button: '双', blood_fang: '牙', heavy_yarn: '重', needle_pin: '针',
     return_spool: '回', orbit_whisker: '星', catnip_ember: '火', pentagram_stamp: '阵',
+    mirror_yarn: '镜', gravity_knot: '引', static_fur: '电', mimic_stitch: '替', bone_dice: '骰', yarn_leech: '汲',
   };
   return icons[id] ?? '?';
 }
@@ -334,7 +341,7 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '700 16px system-ui, sans-serif';
     ctx.fillText('咒巾猫秘社', FRAME_W / 2, 84);
-    const catY = 126 + Math.sin(timeMs / 300) * 2;
+    const catY = 105 + Math.sin(timeMs / 300) * 2;
     ctx.strokeStyle = PAL.CRIMSON;
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -346,14 +353,40 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     drawCat(ctx, FRAME_W / 2, catY, 0, 1.2, 0, timeMs);
     ctx.fillStyle = PAL.BONE;
     ctx.font = '600 10px system-ui, sans-serif';
-    ctx.fillText('尖耳小猫已系好咒巾，准备救出铲屎官', FRAME_W / 2, 160);
+    const selectedClass = view.starterClassIndex ?? 0;
+    ctx.textAlign = 'center';
+    for (let i = 0; i < STARTER_CLASSES.length; i += 1) {
+      const zone = ZONES.classCards[i];
+      const def = STARTER_CLASSES[i];
+      if (i === selectedClass) ctx.fillStyle = PAL.DUSK;
+      else ctx.fillStyle = PAL.INK;
+      ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+      if (i === selectedClass) ctx.strokeStyle = PAL.GOLD;
+      else ctx.strokeStyle = PAL.BONE;
+      ctx.lineWidth = i === selectedClass ? 2 : 1;
+      ctx.strokeRect(zone.x + 0.5, zone.y + 0.5, zone.w - 1, zone.h - 1);
+      if (i === selectedClass) ctx.fillStyle = PAL.GOLD;
+      else ctx.fillStyle = PAL.BONE;
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillText(def.name, zone.x + zone.w / 2, zone.y + 14);
+      ctx.fillStyle = PAL.BONE;
+      ctx.font = '600 8px system-ui, sans-serif';
+      ctx.fillText(def.short, zone.x + zone.w / 2, zone.y + 30);
+    }
+    ctx.fillStyle = PAL.DUSK;
+    ctx.fillRect(ZONES.codex.x, ZONES.codex.y, ZONES.codex.w, ZONES.codex.h);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.strokeRect(ZONES.codex.x + 0.5, ZONES.codex.y + 0.5, ZONES.codex.w - 1, ZONES.codex.h - 1);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillText('图鉴', ZONES.codex.x + ZONES.codex.w / 2, ZONES.codex.y + 14);
   } else {
     ctx.fillStyle = PAL.INK;
-    ctx.fillRect(164, 34, 280, 190);
+    ctx.fillRect(144, 34, 320, 190);
     if (view.mode === 'victory') ctx.strokeStyle = PAL.GOLD;
     else ctx.strokeStyle = PAL.CRIMSON;
     ctx.lineWidth = 2;
-    ctx.strokeRect(165, 35, 278, 188);
+    ctx.strokeRect(145, 35, 318, 188);
     if (view.mode === 'victory') victoryRescueArt(ctx, timeMs);
     else catPawStar(ctx, FRAME_W / 2, 82, 16);
     if (view.mode === 'victory') ctx.fillStyle = PAL.GOLD;
@@ -385,10 +418,60 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     ctx.font = '700 13px system-ui, sans-serif';
     ctx.fillText(label, zone.x + zone.w / 2, zone.y + 17);
   }
+  if (view.mode === 'victory') {
+    const zone = ZONES.loopPlus;
+    ctx.fillStyle = PAL.DUSK;
+    ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(zone.x + 1, zone.y + 1, zone.w - 2, zone.h - 2);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText('开启二周目轮回', zone.x + zone.w / 2, zone.y + 17);
+  }
   if (!result) {
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.fillText(view.controlsHint ?? 'WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
+  }
+  if (!result && view.codexOpen === true) {
+    ctx.fillStyle = PAL.INK;
+    ctx.fillRect(124, 28, 360, 226);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(125, 29, 358, 224);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('秘社饰物图鉴', 304, 46);
+    const ids = Object.keys(CHARM_DEFS) as CharmId[];
+    const unlocked = new Set(view.codexIds ?? []);
+    for (let i = 0; i < ids.length; i += 1) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const x = 140 + col * 112;
+      const y = 60 + row * 31;
+      const id = ids[i];
+      const open = unlocked.has(id);
+      ctx.fillStyle = PAL.DUSK;
+      ctx.fillRect(x, y, 104, 26);
+      if (open) ctx.strokeStyle = PAL.BONE;
+      else ctx.strokeStyle = PAL.DUSK;
+      ctx.strokeRect(x + 0.5, y + 0.5, 103, 25);
+      if (open) ctx.fillStyle = PAL.GOLD;
+      else ctx.fillStyle = PAL.BONE;
+      ctx.font = '800 10px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(open ? `${iconForCharm(id)} ${CHARM_DEFS[id].name}` : '???', x + 5, y + 11);
+      ctx.fillStyle = PAL.BONE;
+      ctx.font = '500 7px system-ui, sans-serif';
+      const desc = open ? CHARM_DEFS[id].description : '未发现的神秘织物';
+      ctx.fillText(desc.slice(0, 15), x + 5, y + 21);
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 8px system-ui, sans-serif';
+    ctx.fillText('再次点击图鉴关闭 · 对局中拾取后永久解锁', 304, 246);
   }
 }
 
@@ -425,6 +508,20 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   ctx.fillStyle = PAL.GOLD;
   ctx.font = '800 9px system-ui, sans-serif';
   ctx.fillText(`F${sim.floor}`, 100, 14);
+  if (sim.loopCount > 0) {
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '900 10px system-ui, sans-serif';
+    ctx.fillText(`LOOP ${sim.loopCount + 1}`, 92, 29);
+  }
+  if (view.achievementText !== undefined && view.achievementText.length > 0) {
+    ctx.fillStyle = PAL.INK;
+    ctx.fillRect(174, 20, 260, 22);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.strokeRect(174.5, 20.5, 259, 21);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.fillText(view.achievementText, 304, 35);
+  }
   if (sim.boss !== null) {
     ctx.fillStyle = PAL.INK;
     ctx.fillRect(176, 5, 256, 10);
@@ -435,7 +532,7 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
     ctx.fillStyle = PAL.BONE;
     ctx.font = '700 8px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`戴森之眼 ${sim.boss.phase === 1 ? '一阶段' : '二阶段'}`, 304, 11);
+    ctx.fillText(`${sim.floor === 2 ? '咔嚓圣手' : '戴森之眼'} ${sim.boss.phase === 1 ? '一阶段' : '二阶段'}`, 304, 11);
   }
   if (view.mode !== 'game') title(ctx, view, timeMs, sim);
 }

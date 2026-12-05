@@ -31,6 +31,7 @@ export interface PlayerState {
   grazeChargeTicks: number;
   grazeFlashTicks: number;
   grazeCooldownDiscount: boolean;
+  grazeDamageMult: number;
 }
 
 export type DeriveStats = (base: Readonly<BaseStats>, statuses: readonly StatusInstance[]) => BaseStats;

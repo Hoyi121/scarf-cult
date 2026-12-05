@@ -6609,18 +6609,18 @@
     "seed": 20261203,
     "ticks": 600,
     "bot": "replay",
-    "finalHash": 3691302986,
+    "finalHash": 1921611607,
     "checkpoints": [
-      63790313,
-      89132195,
-      3511899012,
-      2071417484,
-      1840318483,
-      1870963906,
-      97491675,
-      106888178,
-      3974100813,
-      3691302986
+      3773586388,
+      1211633862,
+      675165513,
+      1622605731,
+      697906532,
+      1343749295,
+      472852822,
+      3847789471,
+      1161623780,
+      1921611607
     ],
     "counters": {
       "droppedSpawns": 0,
@@ -6630,6 +6630,6 @@
       "liveBullets": 1
     }
   },
-  "revision": "v2-p2-floor-elite-charms",
-  "provenance": "Regenerated for V2 Phase 2 because floor/trapdoor/elite/charm state is part of the deterministic simulation hash; input tape and seed unchanged."
+  "revision": "v2-p3-classes-loop-progression",
+  "provenance": "Regenerated for V2 Phase 3 because starter-class stats and loop count are deterministic simulation state; input tape and seed unchanged."
 }
