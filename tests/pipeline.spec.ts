@@ -270,20 +270,30 @@ describe('scarf trigger-partition pipeline', () => {
     expect(maxVolley).toBe(2);
   });
 
-  it('static_fur chains damage without emitting an extra trigger projectile', () => {
+  it('static_fur chains damage and still emits downstream trigger shots', () => {
     const { sim, input } = makeSim(['static_fur'], 5152, true);
     spawnTarget(sim, 260, 144);
-    spawnTarget(sim, 300, 144);
+    const chainTarget = spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'gray_rat', x: 300, y: 144, hp: 100, radius: 8, tick: sim.tick });
+    if (chainTarget === null) throw new Error('enemy pool full');
+    sim.nextEntityId += 1;
     fireOnce(sim, input);
-    runTicks(sim, input, 30);
-    expect(liveBullets(sim, 1)).toHaveLength(0);
-    const survivors: number[] = [];
-    let index = sim.enemies.liveHead;
-    while (index >= 0) {
-      survivors.push(sim.enemies.items[index].hp);
-      index = sim.enemies.items[index].nextLive;
+    let downstreamCount = 0;
+    for (let tick = 0; tick < 30; tick += 1) {
+      step(sim, input, SIM_DT);
+      downstreamCount = Math.max(downstreamCount, liveBullets(sim, 1).length);
     }
-    expect(survivors.some((hp) => hp < 10)).toBe(true);
+    expect(downstreamCount).toBe(1);
+    expect(chainTarget.hp).toBeLessThan(100);
+
+    const twin = makeSim(['static_fur', 'twin_button'], 5153, true);
+    spawnTarget(twin.sim, 260, 144);
+    fireOnce(twin.sim, twin.input);
+    let twinDownstreamCount = 0;
+    for (let tick = 0; tick < 30; tick += 1) {
+      step(twin.sim, twin.input, SIM_DT);
+      twinDownstreamCount = Math.max(twinDownstreamCount, liveBullets(twin.sim, 1).length);
+    }
+    expect(twinDownstreamCount).toBeGreaterThanOrEqual(2);
   });
 
 });

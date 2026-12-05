@@ -170,7 +170,7 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
   if (triggerId === 'hairball_sac' && mode !== 'expire') return;
   if (triggerId === 'soul_collar' && mode !== 'kill') return;
   if (triggerId === 'mirror_yarn' && mode !== 'hit' && mode !== 'kill') return;
-  if (triggerId === 'static_fur') return;
+  if (triggerId === 'static_fur' && mode !== 'hit' && mode !== 'kill') return;
   if (triggerId === 'mimic_stitch' && mode !== 'expire') return;
 
   const next = pipeline.segments[parent.segment + 1];
