@@ -276,6 +276,31 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
         ctx.fillStyle = PAL.CRIMSON;
         ctx.fillRect(-1, -1, 2, 2);
       }
+    } else if (e.kind === 'pot' || e.kind === 'yarn_basket') {
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 9, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else if (e.kind === 'pot') ctx.fillStyle = PAL.GOLD;
+      else ctx.fillStyle = PAL.DUSK;
+      if (e.kind === 'pot') {
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(-4, -8, 8, 3);
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(-2, -2, 4, 3);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = PAL.BONE;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else {
       ctx.fillStyle = PAL.INK;
       ctx.globalAlpha = 0.45;

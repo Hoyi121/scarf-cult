@@ -228,6 +228,8 @@ export function startApp(): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
       input.setPlayerScreenPosition(rect.left + (ARENA_X + sim.player.x) * renderer.scale, rect.top + sim.player.y * renderer.scale);
       const frenzy = sim.player.statuses.some((status) => status.id === 'frenzy' && status.ticksLeft > 0);
+      const room = sim.dungeon.rooms[sim.roomId];
+      sfx.syncMusic(!started ? 'explore' : sim.boss !== null ? 'boss' : room.type === 'combat' && !room.cleared ? 'combat' : 'explore', sim.boss?.phase === 2);
       const view: FrameUiState = {
         mode: !started ? 'title' : sim.phase === 'dead' ? 'dead' : sim.phase === 'victory' ? 'victory' : 'game',
         moveActive: controls.moveActive,
@@ -240,6 +242,7 @@ export function startApp(): void {
         portraitMood: frenzy ? 'frenzy' : sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal',
         statsText: `${Math.round(dtMs > 0 ? 1000 / dtMs : 60)}FPS ${sim.bullets.liveCount}+${sim.enemyBullets.liveCount}`,
         resultText: '',
+        skipIntro: input.snapshot().fire || input.snapshot().interact,
       };
       renderer.render(sim, alpha, dtMs, view);
       showcase.setStats(dtMs > 0 ? 1000 / dtMs : 60, sim.bullets.liveCount, sim.enemyBullets.liveCount);

@@ -6606,20 +6606,30 @@
     }
   ],
   "expected": {
-    "finalHash": 2813560191,
+    "seed": 20261203,
+    "ticks": 600,
+    "bot": "replay",
+    "finalHash": 3074589435,
     "checkpoints": [
       3097623367,
       2032258329,
       1455867774,
-      129997859,
-      784089294,
-      2908083479,
-      2292514202,
-      4218522812,
-      2950204192,
-      2813560191
-    ]
+      3850992091,
+      942806336,
+      1680694187,
+      2414702912,
+      386259153,
+      459990363,
+      3074589435
+    ],
+    "counters": {
+      "droppedSpawns": 0,
+      "generationBlocked": 0,
+      "maxLiveBullets": 3,
+      "kills": 0,
+      "liveBullets": 1
+    }
   },
-  "revision": 3,
-  "provenance": "Regenerated for feat/overnight-m15-m25 review fixes after explicit combat correctness changes; fixed input replay remains the acceptance oracle."
+  "revision": "v2-p1-environmental-props",
+  "provenance": "Regenerated for V2 Phase 1 because combat rooms now contain deterministic destructible pot/yarn-basket props; input tape and seed unchanged."
 }

@@ -38,6 +38,14 @@ export class VoiceBank {
     return this.muted;
   }
 
+  get audioContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  get output(): AudioNode | null {
+    return this.master;
+  }
+
   voiceCount(): number {
     return this.voices.length;
   }

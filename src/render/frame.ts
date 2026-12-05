@@ -19,6 +19,7 @@ export interface FrameUiState {
   resultText: string;
   titleSubtitle?: string;
   controlsHint?: string;
+  skipIntro?: boolean;
 }
 
 function iconForCharm(id: CharmId): string {

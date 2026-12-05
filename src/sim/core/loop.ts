@@ -551,6 +551,11 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   if (enemy.kind === 'yarn_bomber') {
     for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 0.75, 5, 180);
   }
+  if ((enemy.kind === 'pot' || enemy.kind === 'yarn_basket') && sim.rng.loot.chance(0.18)) {
+    const roll = sim.rng.loot.next();
+    const kind = roll < 0.45 ? 'heart' : roll < 0.72 ? 'can' : 'catnip';
+    sim.pickups.push({ x: enemy.x, y: enemy.y, kind, charmIndex: -1 });
+  }
   releaseEnemy(sim.enemies, enemy);
   sim.counters.kills += 1;
   pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
@@ -561,7 +566,7 @@ function hostileCount(sim: StepSimulationState): number {
   let index = sim.enemies.liveHead;
   while (index >= 0) {
     const enemy = sim.enemies.items[index];
-    if (enemy.kind !== 'candle' && enemy.kind !== 'eye_turret' && enemy.kind !== 'gray_rat') count += 1;
+    if (enemy.kind !== 'candle' && enemy.kind !== 'eye_turret' && enemy.kind !== 'gray_rat' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket') count += 1;
     index = enemy.nextLive;
   }
   return count;
@@ -593,6 +598,12 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
       radius,
       tick: sim.tick,
     });
+    sim.nextEntityId += 1;
+  }
+  const propPositions: [number, number][] = [[4, 9], [20, 9]];
+  for (let i = 0; i < propPositions.length; i += 1) {
+    const kind = (room.id + i) % 2 === 0 ? 'pot' : 'yarn_basket';
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: propPositions[i][0] * 16, y: propPositions[i][1] * 16, hp: 10, radius: 7, tick: sim.tick });
     sim.nextEntityId += 1;
   }
 }
@@ -978,7 +989,7 @@ function updateEnemies(sim: StepSimulationState): void {
     const pdx = enemy.x - sim.player.x;
     const pdy = enemy.y - sim.player.y;
     const rr = enemy.radius + 6;
-    if (enemy.kind !== 'candle' && pdx * pdx + pdy * pdy < rr * rr && sim.player.iframes <= 0) {
+    if (enemy.kind !== 'candle' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket' && pdx * pdx + pdy * pdy < rr * rr && sim.player.iframes <= 0) {
       sim.player.hp = Math.max(0, sim.player.hp - 1);
       sim.player.iframes = 60;
       pushEvent(sim.events, EV_HIT, sim.player.x, sim.player.y, sim.player.hp, 1);

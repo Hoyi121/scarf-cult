@@ -1,12 +1,19 @@
 import { SFX, type SfxId } from '../data/sfx.data';
 import { EV_DOOR, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { BgmPlayer, type BgmMode } from './bgm';
 import { VoiceBank } from './voices';
 
 export class SfxPlayer {
   readonly voices = new VoiceBank();
+  private readonly bgm = new BgmPlayer(this.voices);
 
   unlock(): void {
     this.voices.unlock();
+    this.bgm.unlock();
+  }
+
+  syncMusic(mode: BgmMode, phase2: boolean): void {
+    this.bgm.sync(mode, phase2);
   }
 
   setMuted(muted: boolean): void {

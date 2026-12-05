@@ -1,5 +1,5 @@
 import { PAL } from '../data/palette';
-import { EV_EXPIRE, EV_FIRE, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
 
 interface Particle {
   active: boolean;
@@ -12,8 +12,19 @@ interface Particle {
   color: number;
 }
 
+interface FloatText {
+  active: boolean;
+  x: number;
+  y: number;
+  life: number;
+  maxLife: number;
+  text: string;
+  color: number;
+}
+
 export interface FxState {
   readonly particles: Particle[];
+  readonly texts: FloatText[];
   enabled: boolean;
 }
 
@@ -22,7 +33,9 @@ export function createFxState(capacity = 96): FxState {
   for (let i = 0; i < capacity; i += 1) {
     particles.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 1, color: 0 });
   }
-  return { particles, enabled: true };
+  const texts: FloatText[] = [];
+  for (let i = 0; i < 32; i += 1) texts.push({ active: false, x: 0, y: 0, life: 0, maxLife: 1, text: '', color: 0 });
+  return { particles, texts, enabled: true };
 }
 
 function nextSeed(seed: number): number {
@@ -45,10 +58,28 @@ function spawnParticle(state: FxState, x: number, y: number, vx: number, vy: num
   }
 }
 
+function spawnText(state: FxState, x: number, y: number, text: string, color: number): void {
+  for (let i = 0; i < state.texts.length; i += 1) {
+    const t = state.texts[i];
+    if (t.active) continue;
+    t.active = true;
+    t.x = x;
+    t.y = y - 8;
+    t.life = 42;
+    t.maxLife = 42;
+    t.text = text;
+    t.color = color;
+    return;
+  }
+}
+
 export function consumeSimEvents(state: FxState, events: SimEventBuffer): void {
   if (!state.enabled) return;
   for (let i = 0; i < events.count; i += 1) {
     const ev = events.items[i];
+    if (ev.type === EV_HIT) spawnText(state, ev.a, ev.b, `${Math.max(1, Math.round(ev.d))}`, ev.d >= 10 ? 1 : 0);
+    else if (ev.type === EV_GRAZE) spawnText(state, ev.a, ev.b, '擦弹!', 1);
+    else if (ev.type === EV_WALL && ev.d === 2) spawnText(state, ev.a, ev.b, '弹反!', 1);
     if (ev.type !== EV_FIRE && ev.type !== EV_WALL && ev.type !== EV_EXPIRE) continue;
     let seed = (ev.d >>> 0) || 1;
     const count = ev.type === EV_FIRE ? 5 : 3;
@@ -90,9 +121,27 @@ export function updateAndDrawFx(ctx: CanvasRenderingContext2D, state: FxState, d
     else ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
   }
+  ctx.font = '900 9px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < state.texts.length; i += 1) {
+    const t = state.texts[i];
+    if (!t.active) continue;
+    t.life -= dt;
+    if (t.life <= 0) {
+      t.active = false;
+      continue;
+    }
+    const rise = (1 - t.life / t.maxLife) * 14;
+    ctx.globalAlpha = Math.min(1, t.life / 12);
+    if (t.color === 1) ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.BONE;
+    ctx.fillText(t.text, t.x, t.y - rise);
+  }
   ctx.globalAlpha = 1;
 }
 
 export function clearFx(state: FxState): void {
   for (let i = 0; i < state.particles.length; i += 1) state.particles[i].active = false;
+  for (let i = 0; i < state.texts.length; i += 1) state.texts[i].active = false;
 }

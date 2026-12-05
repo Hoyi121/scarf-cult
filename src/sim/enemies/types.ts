@@ -1,6 +1,6 @@
 import type { EntityId, Tick } from '../core/types';
 
-export type EnemyKind = 'candle' | 'eye_turret' | 'gray_rat' | 'cult_rat' | 'eye_acolyte' | 'yarn_bomber' | 'cone_knight' | 'bell_preacher' | 'grand_vacuum';
+export type EnemyKind = 'candle' | 'eye_turret' | 'gray_rat' | 'cult_rat' | 'eye_acolyte' | 'yarn_bomber' | 'cone_knight' | 'bell_preacher' | 'grand_vacuum' | 'pot' | 'yarn_basket';
 
 export interface EnemyEntity {
   readonly poolIndex: number;
