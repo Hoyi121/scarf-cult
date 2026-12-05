@@ -1,4 +1,4 @@
-import { createWxAdapter } from './platform/adapter';
+import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo } from './platform/adapter';
 import { createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
 import { angleFromQuantum } from './sim/math/trig';
 import { dailySeed } from './platform/seed';
@@ -23,8 +23,15 @@ declare global {
 }
 
 export function bootWx(): WxHarness | null {
-  if (typeof globalThis.wx === 'undefined') return null;
-  const adapter = createWxAdapter(globalThis.wx);
+  const wxApi = globalThis.wx;
+  if (wxApi === undefined) return null;
+  try {
+    wxApi.showShareMenu?.({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] });
+    wxApi.onShareAppMessage?.(() => ({ title: '快帮我的诅咒小猫救回蠢铲屎官！' }));
+  } catch {
+    // 分享能力不可用时保持游戏可启动。
+  }
+  const adapter = createWxAdapter(wxApi);
   const canvas = adapter.createCanvas() as { width: number; height: number; getContext(type: '2d'): CanvasRenderingContext2D | null };
   canvas.width = FRAME_W;
   canvas.height = FRAME_H;
@@ -114,21 +121,24 @@ export function bootWx(): WxHarness | null {
         } else selectedSlot = slot;
         return;
       }
-      if (x < 112 && moveTouchId < 0) {
+      if (x >= 0 && x < 112 && moveTouchId < 0) {
         moveTouchId = id;
         updateMove(x, y);
-      } else if (x > 496 && y > 188 && fireTouchId < 0) {
+      } else if (x <= FRAME_W && x > 496 && y > 188 && fireTouchId < 0) {
         fireTouchId = id;
         updateFire(x, y);
       }
     },
   };
   let pendingItem: { id: number; kind: 1 | 2; at: number } | null = null;
-  const systemInfo = globalThis.wx.getSystemInfoSync?.();
-  const touchScaleX = FRAME_W / Math.max(1, systemInfo?.windowWidth ?? FRAME_W);
-  const touchScaleY = FRAME_H / Math.max(1, systemInfo?.windowHeight ?? FRAME_H);
+  const viewport: ViewportInfo = adapter.viewport?.() ?? {
+    width: FRAME_W,
+    height: FRAME_H,
+    safeArea: { left: 0, right: 0, top: 0, bottom: 0 },
+  };
+  const frameTransform = computeFrameTransform(viewport, FRAME_W, FRAME_H);
   function framePoint(x: number, y: number): { x: number; y: number } {
-    return { x: x * touchScaleX, y: y * touchScaleY };
+    return viewportPointToFrame(x, y, viewport, frameTransform, FRAME_W, FRAME_H);
   }
   adapter.onTouchStart((rawX, rawY, id) => {
     const p = framePoint(rawX, rawY);
@@ -169,8 +179,12 @@ export function bootWx(): WxHarness | null {
         if (started) harness.stepLogic(1);
         for (let i = 0; i < sim.bullets.items.length; i += 1) { px[i] = sim.bullets.items[i].x; py[i] = sim.bullets.items[i].y; }
         for (let i = 0; i < sim.enemyBullets.items.length; i += 1) { ex[i] = sim.enemyBullets.items[i].x; ey[i] = sim.enemyBullets.items[i].y; }
+        if (typeof ctx.setTransform === 'function') ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = PAL.INK;
         ctx.fillRect(0, 0, FRAME_W, FRAME_H);
+        ctx.save();
+        ctx.translate(frameTransform.offsetX, frameTransform.offsetY);
+        ctx.scale(frameTransform.scale, frameTransform.scale);
         ctx.save();
         ctx.translate(ARENA_X, 0);
         drawRoom(ctx, sim.roomGrid, sim.doorsOpen, Date.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type);
@@ -194,7 +208,10 @@ export function bootWx(): WxHarness | null {
           portraitMood: sim.player.statuses.some((status) => status.id === 'frenzy' && status.ticksLeft > 0) ? 'frenzy' : sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal',
           statsText: `${sim.tick}`,
           resultText: '',
+          titleSubtitle: 'SCARF.CAT',
+          controlsHint: '左侧轮盘移动 · 右侧四向按键攻击',
         }, Date.now());
+        ctx.restore();
       } catch {
         // 渲染降级不影响确定性逻辑。
       }

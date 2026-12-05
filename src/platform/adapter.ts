@@ -1,3 +1,16 @@
+export interface SafeAreaInsets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface ViewportInfo {
+  width: number;
+  height: number;
+  safeArea: SafeAreaInsets;
+}
+
 export interface PlatformAdapter {
   createCanvas(): unknown;
   onTouchStart(cb: (x: number, y: number, id: number) => void): void;
@@ -7,6 +20,20 @@ export interface PlatformAdapter {
   playTone(freq: number, durationMs: number): void;
   storageGet(key: string): string | null;
   storageSet(key: string, value: string): void;
+  viewport?(): ViewportInfo;
+}
+
+export interface WxWindowInfo {
+  windowWidth: number;
+  windowHeight: number;
+  safeArea?: {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width?: number;
+    height?: number;
+  };
 }
 
 export interface WxApi {
@@ -16,13 +43,67 @@ export interface WxApi {
   onTouchEnd(cb: (e: { changedTouches: { clientX: number; clientY: number; identifier: number }[] }) => void): void;
   requestAnimationFrame?(cb: () => void): number;
   createInnerAudioContext?(): { src: string; play(): void; onError?(cb: () => void): void };
-  getSystemInfoSync?(): { windowWidth: number; windowHeight: number };
+  getSystemInfoSync?(): WxWindowInfo;
+  getWindowInfo?(): WxWindowInfo;
+  showShareMenu?(options: { withShareTicket?: boolean; menus?: string[] }): void;
+  onShareAppMessage?(cb: () => { title: string }): void;
   getStorageSync?(key: string): string;
   setStorageSync?(key: string, value: string): void;
 }
 
 declare global {
   var wx: WxApi | undefined;
+}
+
+function readWxViewport(wxApi: WxApi): ViewportInfo {
+  const windowInfo = wxApi.getWindowInfo?.();
+  const systemInfo = wxApi.getSystemInfoSync?.();
+  const info = windowInfo ?? systemInfo;
+  const width = Math.max(0, info?.windowWidth ?? 0);
+  const height = Math.max(0, info?.windowHeight ?? 0);
+  const safe = windowInfo?.safeArea ?? systemInfo?.safeArea;
+  return {
+    width,
+    height,
+    safeArea: {
+      left: Math.max(0, safe?.left ?? 0),
+      right: Math.max(0, width - (safe?.right ?? width)),
+      top: Math.max(0, safe?.top ?? 0),
+      bottom: Math.max(0, height - (safe?.bottom ?? height)),
+    },
+  };
+}
+
+export interface FrameTransform {
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+export function computeFrameTransform(viewport: ViewportInfo, frameW: number, frameH: number): FrameTransform {
+  const width = viewport.width > 0 ? viewport.width : frameW;
+  const height = viewport.height > 0 ? viewport.height : frameH;
+  const padLeft = viewport.safeArea.left / width * frameW;
+  const padRight = viewport.safeArea.right / width * frameW;
+  const padTop = viewport.safeArea.top / height * frameH;
+  const padBottom = viewport.safeArea.bottom / height * frameH;
+  const availableW = Math.max(1, frameW - padLeft - padRight);
+  const availableH = Math.max(1, frameH - padTop - padBottom);
+  const scale = Math.min(1, availableW / frameW, availableH / frameH);
+  return {
+    scale,
+    offsetX: padLeft + (availableW - frameW * scale) / 2,
+    offsetY: padTop + (availableH - frameH * scale) / 2,
+  };
+}
+
+export function viewportPointToFrame(x: number, y: number, viewport: ViewportInfo, transform: FrameTransform, frameW: number, frameH: number): { x: number; y: number } {
+  const width = viewport.width > 0 ? viewport.width : frameW;
+  const height = viewport.height > 0 ? viewport.height : frameH;
+  return {
+    x: (x / width * frameW - transform.offsetX) / transform.scale,
+    y: (y / height * frameH - transform.offsetY) / transform.scale,
+  };
 }
 
 export function createWxAdapter(wxApi: WxApi): PlatformAdapter {
@@ -46,6 +127,7 @@ export function createWxAdapter(wxApi: WxApi): PlatformAdapter {
     },
     storageGet(key) { try { return wxApi.getStorageSync?.(key) ?? null; } catch { return null; } },
     storageSet(key, value) { try { wxApi.setStorageSync?.(key, value); } catch { /* storage optional */ } },
+    viewport() { return readWxViewport(wxApi); },
   };
 }
 
@@ -77,5 +159,12 @@ export function createWebAdapter(doc: Document, win: Window): PlatformAdapter {
     },
     storageGet(key) { try { return win.localStorage.getItem(key); } catch { return null; } },
     storageSet(key, value) { try { win.localStorage.setItem(key, value); } catch { /* storage optional */ } },
+    viewport() {
+      return {
+        width: win.innerWidth,
+        height: win.innerHeight,
+        safeArea: { left: 0, right: 0, top: 0, bottom: 0 },
+      };
+    },
   };
 }

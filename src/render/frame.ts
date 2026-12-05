@@ -17,6 +17,8 @@ export interface FrameUiState {
   portraitMood: 'normal' | 'demon' | 'scared' | 'frenzy';
   statsText: string;
   resultText: string;
+  titleSubtitle?: string;
+  controlsHint?: string;
 }
 
 function iconForCharm(id: CharmId): string {
@@ -327,7 +329,7 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
   if (!result) {
     ctx.fillStyle = PAL.CRIMSON;
     ctx.font = '900 32px system-ui, sans-serif';
-    ctx.fillText('SCARF.CULT', FRAME_W / 2, 58);
+    ctx.fillText(view.titleSubtitle ?? 'SCARF.CULT', FRAME_W / 2, 58);
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '700 16px system-ui, sans-serif';
     ctx.fillText('咒巾猫秘社', FRAME_W / 2, 84);
@@ -385,7 +387,7 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
   if (!result) {
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '600 10px system-ui, sans-serif';
-    ctx.fillText('WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
+    ctx.fillText(view.controlsHint ?? 'WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
   }
 }
 
