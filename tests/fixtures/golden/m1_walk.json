@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "source": "Release dungeon regression golden, revision 4. The quantized input script is fixed input data. Revision 4 reference hashes were regenerated only for the intentional M3 9-room safe-start dungeon semantics; they prove regression stability and browser/Node equality, not independent semantic correctness.",
+  "version": 5,
+  "source": "Release dungeon regression golden, revision 5. The quantized input script is fixed input data. Revision 5 reference hashes were regenerated only for the intentional release room-transition semantics that clear room-scoped entities/shots; they prove regression stability and browser/Node equality, not independent semantic correctness.",
   "seed": 20261203,
   "ticks": 600,
   "inputs": [
@@ -6606,18 +6606,18 @@
     }
   ],
   "expected": {
-    "finalHash": 1689776543,
+    "finalHash": 2813560191,
     "checkpoints": [
       3097623367,
       2032258329,
       1455867774,
-      2791190595,
-      3086369134,
-      130148791,
-      1072042106,
-      2058696028,
-      1552507904,
-      1689776543
+      129997859,
+      784089294,
+      2908083479,
+      2292514202,
+      4218522812,
+      2950204192,
+      2813560191
     ]
   },
   "revision": 3,
