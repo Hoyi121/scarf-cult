@@ -139,7 +139,7 @@ export function bootWx(): WxHarness | null {
     harness.touch(p.x, p.y, id);
   });
   adapter.onTouchMove((rawX, rawY, id) => {
-    if (pendingItem === null) {
+    if (pendingItem === null || pendingItem.id !== id) {
       const p = framePoint(rawX, rawY);
       harness.touch(p.x, p.y, id);
     }
