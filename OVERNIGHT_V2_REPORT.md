@@ -12,12 +12,12 @@
 ## Final gates
 
 - `npm run test:release`: PASS (`typecheck`, `lint`, `test`, `build`, `build:wx`, `test:e2e`).
-- Vitest: 20 files, 83/83 PASS.
+- Vitest: 20 files, 84/84 PASS.
 - Playwright E2E: 23 passed / 3 cross-project skipped / 0 failed.
 - `dist-wx/game.js`: 86,270 bytes (< 120,000 byte requirement).
 - Heavy stress pipeline from the expanded 18-charm pool (`twin_button ×3`, `orbit_whisker`, `pentagram_stamp`, `mirror_yarn`), BGM path enabled by user gesture, targets/floating text active:
-  - Chromium mobile: 59.06 FPS, max player bullets 32, sigils 12, console errors 0.
-  - WebKit mobile: 62.41 FPS, max player bullets 32, sigils 12, console errors 0.
+  - Chromium mobile: 60.45 FPS, max player bullets 32, sigils 12, console errors 0.
+  - WebKit mobile: 62.34 FPS, max player bullets 32, sigils 12, console errors 0.
 
 ## Required verification highlights
 

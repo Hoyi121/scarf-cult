@@ -296,4 +296,22 @@ describe('scarf trigger-partition pipeline', () => {
     expect(twinDownstreamCount).toBeGreaterThanOrEqual(2);
   });
 
+  it('centers capped mimic turret volleys instead of using one-sided leading angles', () => {
+    const { sim, input } = makeSim(['mimic_stitch', 'twin_button', 'twin_button'], 5154, true);
+    fireOnce(sim, input);
+    let volley: BulletEntity[] = [];
+    for (let tick = 0; tick < 180; tick += 1) {
+      if (tick === 90 && sim.turrets.length > 0) spawnTarget(sim, 280, 144);
+      step(sim, input, SIM_DT);
+      const children = liveBullets(sim, 1);
+      if (children.length >= 2) {
+        volley = children;
+        break;
+      }
+    }
+    expect(volley).toHaveLength(2);
+    expect(volley[0].vy * volley[1].vy).toBeLessThan(0);
+    expect(Math.abs(volley[0].vy + volley[1].vy)).toBeLessThan(0.000001);
+  });
+
 });

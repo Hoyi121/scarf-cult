@@ -1238,19 +1238,18 @@ function updateTurrets(sim: StepSimulationState): void {
         draft.damage *= turret.damageScale;
         const baseAngle = atan2Approx(target.y - turret.y, target.x - turret.x);
         const spread = draft.spreadDeg * Math.PI / 180;
-        let volleyFired = false;
-        for (let shot = 0; shot < draft.count && turret.shots < maxShots; shot += 1) {
-          const angle = baseAngle + (shot - (draft.count - 1) / 2) * (draft.count > 1 ? spread / Math.max(1, draft.count - 1) : 0);
+        const shotsThisVolley = Math.min(draft.count, maxShots - turret.shots);
+        const angleStep = draft.count > 1 ? spread / Math.max(1, draft.count - 1) : 0;
+        for (let shot = 0; shot < shotsThisVolley; shot += 1) {
+          const angle = baseAngle + (shot - (shotsThisVolley - 1) / 2) * angleStep;
           fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
           const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
           if (child !== null) {
             pipeline.refCount += 1;
             configureTravelState(sim, child);
-            volleyFired = true;
             turret.shots += 1;
           }
         }
-        if (!volleyFired) turret.fireTimer = 0;
       }
     }
     if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
