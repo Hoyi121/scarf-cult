@@ -270,4 +270,20 @@ describe('scarf trigger-partition pipeline', () => {
     expect(maxVolley).toBe(2);
   });
 
+  it('static_fur chains damage without emitting an extra trigger projectile', () => {
+    const { sim, input } = makeSim(['static_fur'], 5152, true);
+    spawnTarget(sim, 260, 144);
+    spawnTarget(sim, 300, 144);
+    fireOnce(sim, input);
+    runTicks(sim, input, 30);
+    expect(liveBullets(sim, 1)).toHaveLength(0);
+    const survivors: number[] = [];
+    let index = sim.enemies.liveHead;
+    while (index >= 0) {
+      survivors.push(sim.enemies.items[index].hp);
+      index = sim.enemies.items[index].nextLive;
+    }
+    expect(survivors.some((hp) => hp < 10)).toBe(true);
+  });
+
 });

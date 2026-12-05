@@ -172,7 +172,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       }
       arenaCtx.clearRect(0, 0, ARENA_W, ARENA_H);
       arenaCtx.drawImage(roomCanvas, 0, 0);
-      if (sim.trapdoorOpen) {
+      if (sim.trapdoorOpen && sim.roomId === sim.dungeon.bossId) {
         const pulse = 1 + Math.sin(now / 150) * 0.15;
         arenaCtx.fillStyle = PAL.INK;
         arenaCtx.fillRect(166, 120, 52, 42);

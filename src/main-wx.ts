@@ -302,7 +302,7 @@ export function bootWx(): WxHarness | null {
         ctx.save();
         ctx.translate(ARENA_X, 0);
         drawRoom(ctx, sim.roomGrid, sim.doorsOpen, Date.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type, sim.floor);
-        if (sim.trapdoorOpen) {
+        if (sim.trapdoorOpen && sim.roomId === sim.dungeon.bossId) {
           ctx.fillStyle = PAL.INK;
           ctx.fillRect(166, 120, 52, 42);
           ctx.strokeStyle = PAL.GOLD;

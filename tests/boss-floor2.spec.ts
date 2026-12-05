@@ -77,4 +77,21 @@ describe('floor-two grand clipper progression', () => {
     expect(sim.floor).toBe(1);
   });
 
+  it('amplifies damage during grand clipper post-clamp vulnerability', () => {
+    const sim = createSim({ mode: 'run', startCharms: [] }, 9202);
+    enterBoss(sim, 2);
+    const boss = sim.enemies.items[sim.enemies.liveHead];
+    boss.aiState = 3;
+    const hpBefore = boss.hp;
+    spawnBullet(sim.bullets, {
+      id: sim.nextEntityId, owner: 'player', generation: 0, pipelineId: sim.pipeline.id, segment: 0,
+      x: boss.x - 8, y: boss.y, vx: 4, vy: 0, z: 1, vz: 0, originAngle: 0,
+      radius: 6, damage: 10, life: 30, pierce: 10, knockback: 0, tick: sim.tick,
+    });
+    sim.nextEntityId += 1;
+    sim.pipeline.refCount += 1;
+    step(sim, inputFrame(), SIM_DT);
+    expect(hpBefore - boss.hp).toBeCloseTo(15, 5);
+  });
+
 });

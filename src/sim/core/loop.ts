@@ -170,6 +170,7 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
   if (triggerId === 'hairball_sac' && mode !== 'expire') return;
   if (triggerId === 'soul_collar' && mode !== 'kill') return;
   if (triggerId === 'mirror_yarn' && mode !== 'hit' && mode !== 'kill') return;
+  if (triggerId === 'static_fur') return;
   if (triggerId === 'mimic_stitch' && mode !== 'expire') return;
 
   const next = pipeline.segments[parent.segment + 1];
@@ -424,7 +425,8 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
         }
       }
       b.lastHitId = enemy.id;
-      enemy.hp -= b.damage;
+      const damage = enemy.kind === 'grand_clipper' && enemy.aiState === 3 ? b.damage * 1.5 : b.damage;
+      enemy.hp -= damage;
       enemy.flashTicks = 6;
       applyBurn(segment, enemy);
       if (b.knockback !== 0) {
@@ -432,7 +434,7 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
         enemy.vx += (b.vx / speed) * (b.knockback / 60);
         enemy.vy += (b.vy / speed) * (b.knockback / 60);
       }
-      pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, b.damage);
+      pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
       applyStaticChain(sim, b, enemy);
       if (enemy.kind === 'grand_vacuum' || enemy.kind === 'grand_clipper') grantYarnLeech(sim, true);
       let killed = false;
@@ -1227,7 +1229,8 @@ function updateTurrets(sim: StepSimulationState): void {
       continue;
     }
     const params = charmParams('mimic_stitch');
-    if (turret.shots < Math.max(1, Math.round(numberParam(params, 'maxShots', 2))) && turret.fireTimer >= Math.max(1, Math.round(numberParam(params, 'fireIntervalSec', 0.7) * 60))) {
+    const maxShots = Math.max(1, Math.round(numberParam(params, 'maxShots', 2)));
+    if (turret.shots < maxShots && turret.fireTimer >= Math.max(1, Math.round(numberParam(params, 'fireIntervalSec', 0.7) * 60))) {
       turret.fireTimer = 0;
       const target = nearestEnemy(sim, turret.x, turret.y);
       if (target !== null) {
@@ -1236,7 +1239,7 @@ function updateTurrets(sim: StepSimulationState): void {
         const baseAngle = atan2Approx(target.y - turret.y, target.x - turret.x);
         const spread = draft.spreadDeg * Math.PI / 180;
         let volleyFired = false;
-        for (let shot = 0; shot < draft.count; shot += 1) {
+        for (let shot = 0; shot < draft.count && turret.shots < maxShots; shot += 1) {
           const angle = baseAngle + (shot - (draft.count - 1) / 2) * (draft.count > 1 ? spread / Math.max(1, draft.count - 1) : 0);
           fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
           const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
@@ -1244,9 +1247,10 @@ function updateTurrets(sim: StepSimulationState): void {
             pipeline.refCount += 1;
             configureTravelState(sim, child);
             volleyFired = true;
+            turret.shots += 1;
           }
         }
-        if (volleyFired) turret.shots += 1;
+        if (!volleyFired) turret.fireTimer = 0;
       }
     }
     if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
