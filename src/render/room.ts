@@ -2,9 +2,10 @@ import { PAL } from '../data/palette';
 import type { EnemyPool } from '../sim/enemies/types';
 import type { SigilState } from '../sim/sigils';
 import { ARENA_H, ARENA_W, TILE } from '../data/tuning';
+import type { Dir } from '../sim/dungeon/types';
 import { isSolidTileCode, type TileGrid } from '../sim/collision/tiles';
 
-export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true): void {
+export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true, timeMs = 0, doors?: Readonly<Record<Dir, number | null>>, roomType = 'combat'): void {
   ctx.fillStyle = PAL.DUSK;
   ctx.fillRect(0, 0, ARENA_W, ARENA_H);
 
@@ -69,6 +70,29 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpe
     }
   }
 
+  for (let ty = 0; ty < grid.height; ty += 1) {
+    for (let tx = 0; tx < grid.width; tx += 1) {
+      const code = grid.cells[ty * grid.width + tx];
+      const x = tx * TILE;
+      const y = ty * TILE;
+      if (code === 65) {
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(x - 4, y + 2, 24, 10);
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(x - 2, y, 20, 8);
+        ctx.fillStyle = PAL.GOLD;
+        ctx.fillRect(x + 5, y - 5, 6, 5);
+      } else if (code === 67) {
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(x - 3, y - 1, 22, 18);
+        ctx.fillStyle = PAL.GOLD;
+        ctx.fillRect(x - 1, y + 1, 18, 14);
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(x + 6, y + 1, 4, 14);
+      }
+    }
+  }
+
   for (const [x, y] of [[0, 0], [ARENA_W - TILE, 0], [0, ARENA_H - TILE], [ARENA_W - TILE, ARENA_H - TILE]] as const) {
     ctx.fillStyle = PAL.INK;
     ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2);
@@ -78,10 +102,21 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpe
     ctx.fillRect(x + 5, y + 5, TILE - 10, 2);
   }
 
-  const doors: [number, number, number, number][] = [[11 * TILE, 0, 32, 8], [11 * TILE, ARENA_H - 8, 32, 8], [0, 8 * TILE, 8, 32], [ARENA_W - 8, 8 * TILE, 8, 32]];
-  for (const [x, y, w, h] of doors) {
+  if (roomType === 'start') {
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('左侧移动 · 右侧射击', ARENA_W / 2, ARENA_H / 2 + 32);
+    ctx.fillText('Q罐头 Shift+Q投掷 · E猫草 F互动', ARENA_W / 2, ARENA_H / 2 + 45);
+    ctx.globalAlpha = 1;
+  }
+
+  const doorRects: [Dir, number, number, number, number][] = [['N', 11 * TILE, 0, 32, 8], ['S', 11 * TILE, ARENA_H - 8, 32, 8], ['W', 0, 8 * TILE, 8, 32], ['E', ARENA_W - 8, 8 * TILE, 8, 32]];
+  for (const [dir, x, y, w, h] of doorRects) {
+    if (doors !== undefined && doors[dir] === null) continue;
     if (doorsOpen) {
-      ctx.globalAlpha = 0.35 + Math.sin(performance.now() / 260) * 0.1;
+      ctx.globalAlpha = 0.35 + Math.sin(timeMs / 260) * 0.1;
       ctx.fillStyle = PAL.GOLD;
       ctx.fillRect(x, y, w, h);
       ctx.globalAlpha = 1;

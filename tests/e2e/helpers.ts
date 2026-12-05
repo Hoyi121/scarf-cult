@@ -7,6 +7,21 @@ export async function openTestGame(page: Page, autostart = true): Promise<void> 
   await page.waitForTimeout(80);
 }
 
+
+export async function framePoint(page: Page, x: number, y: number): Promise<{ x: number; y: number }> {
+  return page.evaluate(({ fx, fy }) => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid=world-canvas]');
+    if (!canvas) throw new Error('world canvas missing');
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + fx / 608 * rect.width, y: rect.top + fy / 288 * rect.height };
+  }, { fx: x, fy: y });
+}
+
+export async function clickFrame(page: Page, x: number, y: number): Promise<void> {
+  const point = await framePoint(page, x, y);
+  await page.mouse.click(point.x, point.y);
+}
+
 export async function inputState(page: Page): Promise<{
   moveX: number;
   moveY: number;

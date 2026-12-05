@@ -14,7 +14,7 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
   await expect(page.getByTestId('showcase-drawer')).toBeVisible();
   await page.keyboard.press('F9');
   await expect(page.getByTestId('showcase-drawer')).toBeHidden();
-  await page.getByTestId('showcase-toggle').click();
+  await page.keyboard.press('F9');
   await expect(page.getByTestId('showcase-drawer')).toBeVisible();
   const drawerBox = await page.getByTestId('showcase-drawer').boundingBox();
   expect(drawerBox).not.toBeNull();
@@ -24,17 +24,19 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
   await expect(page.getByTestId('showcase-stats')).toBeHidden();
   await page.getByTestId('showcase-stats-toggle').click();
   await expect(page.getByTestId('showcase-stats')).toBeVisible();
-  await page.getByRole('button', { name: '四联邪教祭坛' }).click();
+  await page.getByRole('button', { name: '四联秘社祭坛' }).click();
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.charms().slice(0, 3))).toEqual([
     'hairball_sac', 'pentagram_stamp', 'twin_button',
   ]);
   const enemiesBefore = await page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1);
-  await page.getByRole('button', { name: '靶子开关' }).click();
-  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore - 2);
+  await page.getByRole('button', { name: '重置靶子怪' }).click();
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore + 2);
   await page.getByRole('button', { name: '靶子开关' }).click();
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore);
   await page.getByRole('button', { name: '靶子开关' }).click();
-  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore - 2);
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore + 2);
+  await page.getByRole('button', { name: '靶子开关' }).click();
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore);
 
   await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['twin_button', 'twin_button', 'twin_button', 'orbit_whisker', 'pentagram_stamp', 'hairball_sac']));
   await page.keyboard.press('F9');

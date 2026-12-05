@@ -101,7 +101,7 @@ export function startApp(): void {
     return padded;
   }
 
-  let targetsEnabled = true;
+  let targetsEnabled = false;
   function removeTargetDummies(): void {
     const remove: number[] = [];
     let index = sim.enemies.liveHead;

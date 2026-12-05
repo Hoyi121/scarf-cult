@@ -19,6 +19,7 @@ describe('wechat minigame adapter', () => {
     harness?.stepLogic(600);
     expect(harness?.sim.tick).toBe(600);
     listeners.start?.({ touches: [{ clientX: 80, clientY: 230, identifier: 1 }] });
+    listeners.start?.({ touches: [{ clientX: 80, clientY: 230, identifier: 1 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
     expect(() => harness?.stepLogic(10)).not.toThrow();
   });

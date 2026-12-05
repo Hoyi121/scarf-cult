@@ -139,12 +139,12 @@ function portrait(ctx: CanvasRenderingContext2D, mood: FrameUiState['portraitMoo
 
 function minimap(ctx: CanvasRenderingContext2D, sim: SimulationState): void {
   ctx.fillStyle = PAL.INK;
-  ctx.fillRect(502, 24, 96, 56);
+  ctx.fillRect(502, 24, 96, 40);
   ctx.strokeStyle = PAL.GOLD;
-  ctx.strokeRect(502.5, 24.5, 95, 55);
-  const cell = 7;
-  const ox = 512;
-  const oy = 30;
+  ctx.strokeRect(502.5, 24.5, 95, 39);
+  const cell = 4;
+  const ox = 516;
+  const oy = 28;
   for (const room of sim.dungeon.rooms) {
     if (room.type === 'boss') ctx.fillStyle = PAL.CRIMSON;
     else if (room.type === 'altar') ctx.fillStyle = PAL.GOLD;
@@ -171,19 +171,19 @@ function slots(ctx: CanvasRenderingContext2D, sim: SimulationState, selected: nu
     const open = i < sim.player.openSlots;
     if (open) ctx.fillStyle = PAL.DUSK;
     else ctx.fillStyle = PAL.INK;
-    ctx.fillRect(x, y, 32, 28);
+    ctx.fillRect(x, y, 32, 26);
     if (i === selected) ctx.strokeStyle = PAL.CRIMSON;
     else if (open) ctx.strokeStyle = PAL.BONE;
     else ctx.strokeStyle = PAL.GOLD;
     ctx.lineWidth = i === selected ? 2 : 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, 31, 27);
+    ctx.strokeRect(x + 0.5, y + 0.5, 31, 25);
     const charm = sim.player.charms[i];
     if (open && charm !== null) {
       ctx.fillStyle = PAL.BONE;
-      ctx.fillText(iconForCharm(charm), x + 16, y + 14);
+      ctx.fillText(iconForCharm(charm), x + 16, y + 13);
     } else if (!open) {
       ctx.fillStyle = PAL.GOLD;
-      ctx.fillText('锁', x + 16, y + 14);
+      ctx.fillText('锁', x + 16, y + 13);
     }
   }
 }
@@ -217,9 +217,9 @@ function controls(ctx: CanvasRenderingContext2D, sim: SimulationState, view: Fra
     const active = view.fireDir === index;
     if (active) ctx.fillStyle = PAL.GOLD;
     else ctx.fillStyle = PAL.CRIMSON;
-    ctx.fillRect(ZONES.fireX + dx - 16, ZONES.fireY + dy - 16, 32, 32);
+    ctx.fillRect(ZONES.fireX + dx - 14, ZONES.fireY + dy - 14, 28, 28);
     ctx.strokeStyle = PAL.BONE;
-    ctx.strokeRect(ZONES.fireX + dx - 15.5, ZONES.fireY + dy - 15.5, 31, 31);
+    ctx.strokeRect(ZONES.fireX + dx - 13.5, ZONES.fireY + dy - 13.5, 27, 27);
     if (active) ctx.fillStyle = PAL.INK;
     else ctx.fillStyle = PAL.BONE;
     ctx.fillText(label, ZONES.fireX + dx, ZONES.fireY + dy + 1);
@@ -228,11 +228,11 @@ function controls(ctx: CanvasRenderingContext2D, sim: SimulationState, view: Fra
   ctx.font = '700 10px system-ui, sans-serif';
   for (const [x, label, count] of [[ZONES.canX, '罐头', sim.items.can], [ZONES.catnipX, '猫草', sim.items.catnip]] as const) {
     ctx.fillStyle = PAL.DUSK;
-    ctx.fillRect(x, ZONES.itemY, 34, 24);
+    ctx.fillRect(x, ZONES.itemY, 34, 22);
     ctx.strokeStyle = PAL.GOLD;
-    ctx.strokeRect(x + 0.5, ZONES.itemY + 0.5, 33, 23);
+    ctx.strokeRect(x + 0.5, ZONES.itemY + 0.5, 33, 21);
     ctx.fillStyle = PAL.BONE;
-    ctx.fillText(`${label}${count}`, x + 17, ZONES.itemY + 12);
+    ctx.fillText(`${label}${count}`, x + 17, ZONES.itemY + 11);
   }
 }
 
@@ -264,7 +264,7 @@ function sidebarBase(ctx: CanvasRenderingContext2D): void {
   ctx.fillRect(FRAME_W - SIDEBAR_W, 0, 2, FRAME_H);
 }
 
-function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number): void {
+function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number, sim: SimulationState): void {
   ctx.globalAlpha = 0.82;
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(0, 0, FRAME_W, FRAME_H);
@@ -278,9 +278,20 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
   ctx.fillText('咒巾猫秘社', FRAME_W / 2, 103);
   ctx.fillStyle = PAL.BONE;
   ctx.font = '600 12px system-ui, sans-serif';
-  ctx.fillText(view.mode === 'dead' ? '小猫倒下了，但围巾还记得路' : '开始解救铲屎官', FRAME_W / 2, 136);
-  const bob = Math.sin(timeMs / 300) * 2;
-  catPawStar(ctx, FRAME_W / 2, 154 + bob, 11);
+  if (view.mode === 'victory' || view.mode === 'dead') {
+    if (view.mode === 'victory') ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.CRIMSON;
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点', FRAME_W / 2, 126);
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 144);
+    ctx.fillText(`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 159);
+  } else {
+    ctx.fillText('开始解救铲屎官', FRAME_W / 2, 136);
+    const bob = Math.sin(timeMs / 300) * 2;
+    catPawStar(ctx, FRAME_W / 2, 154 + bob, 11);
+  }
   for (const [zone, label] of [[ZONES.daily, '挑战今日种子'], [ZONES.random, '再来一局']] as const) {
     ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
@@ -329,16 +340,7 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
     ctx.textAlign = 'center';
     ctx.fillText(`戴森之眼 ${sim.boss.phase === 1 ? '一阶段' : '二阶段'}`, 304, 11);
   }
-  if (view.mode !== 'game') title(ctx, view, timeMs);
-  if (view.mode === 'victory' || view.mode === 'dead') {
-    ctx.fillStyle = PAL.BONE;
-    ctx.font = '600 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    const result = view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点';
-    ctx.fillText(result, FRAME_W / 2, 145);
-    ctx.fillText(`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 159);
-    ctx.fillText(`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 171);
-  }
+  if (view.mode !== 'game') title(ctx, view, timeMs, sim);
 }
 
 export function drawArenaFrameDecor(ctx: CanvasRenderingContext2D): void {

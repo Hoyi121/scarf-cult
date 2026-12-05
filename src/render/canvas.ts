@@ -79,6 +79,7 @@ export function createRenderer(root: HTMLElement): Renderer {
   roomCtx.imageSmoothingEnabled = false;
   let baseDirty = true;
   let lastRoomId = -1;
+  let roomTransitionMs = 0;
   const vignetteCanvas = document.createElement('canvas');
   vignetteCanvas.width = ARENA_W;
   vignetteCanvas.height = ARENA_H;
@@ -152,10 +153,11 @@ export function createRenderer(root: HTMLElement): Renderer {
       const y = prevPlayer.y + (sim.player.y - prevPlayer.y) * alpha;
       if (sim.roomId !== lastRoomId) {
         baseDirty = true;
+        if (lastRoomId >= 0) roomTransitionMs = 180;
         lastRoomId = sim.roomId;
       }
       if (baseDirty) {
-        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen);
+        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen, performance.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type);
         roomCtx.drawImage(decalCanvas, 0, 0);
         baseDirty = false;
       }
@@ -169,8 +171,43 @@ export function createRenderer(root: HTMLElement): Renderer {
       drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
       drawCat(arenaCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, now);
+      if (sim.player.statuses.some((status) => status.id === 'nausea' && status.ticksLeft > 0)) {
+        arenaCtx.fillStyle = PAL.BONE;
+        arenaCtx.beginPath();
+        arenaCtx.arc(x + 12, y - 18, 7, 0, Math.PI * 2);
+        arenaCtx.fill();
+        arenaCtx.fillStyle = PAL.INK;
+        arenaCtx.font = '900 10px system-ui, sans-serif';
+        arenaCtx.textAlign = 'center';
+        arenaCtx.fillText('?', x + 12, y - 14);
+      }
+      if (sim.player.statuses.some((status) => status.id === 'frenzy' && status.ticksLeft > 0)) {
+        arenaCtx.globalAlpha = 0.18 + Math.sin(now / 90) * 0.06;
+        arenaCtx.strokeStyle = PAL.CRIMSON;
+        arenaCtx.lineWidth = 8;
+        arenaCtx.strokeRect(4, 4, ARENA_W - 8, ARENA_H - 8);
+        arenaCtx.globalAlpha = 1;
+      }
       arenaCtx.drawImage(vignetteCanvas, 0, 0);
       updateAndDrawFx(arenaCtx, fxState, dtMs);
+      const room = sim.dungeon.rooms[sim.roomId];
+      if ((room.type === 'altar' || room.type === 'treasure') && !room.rewardTaken) {
+        arenaCtx.fillStyle = PAL.INK;
+        arenaCtx.globalAlpha = 0.82;
+        arenaCtx.fillRect(58, 238, 268, 36);
+        arenaCtx.globalAlpha = 1;
+        arenaCtx.strokeStyle = PAL.GOLD;
+        arenaCtx.strokeRect(58.5, 238.5, 267, 35);
+        arenaCtx.fillStyle = PAL.BONE;
+        arenaCtx.font = '700 10px system-ui, sans-serif';
+        arenaCtx.textAlign = 'center';
+        if (room.type === 'altar') {
+          arenaCtx.fillText('毛线祭：站左侧得稀有饰物，站右侧解锁槽位', 192, 252);
+          arenaCtx.fillText('按 F 献祭 1 心（不会致死）', 192, 266);
+        } else {
+          arenaCtx.fillText('宝箱房：靠近宝箱按 F，免费领取随机饰物', 192, 258);
+        }
+      }
 
       frameCtx.fillStyle = PAL.INK;
       frameCtx.fillRect(0, 0, FRAME_W, FRAME_H);
@@ -182,7 +219,17 @@ export function createRenderer(root: HTMLElement): Renderer {
         shakeY = Math.round(Math.cos(now / 19) * amount);
         shakeTicks -= 1;
       }
-      frameCtx.drawImage(arenaCanvas, ARENA_X + shakeX, ARENA_Y + shakeY);
+      let transitionX = 0;
+      let transitionY = 0;
+      if (roomTransitionMs > 0) {
+        roomTransitionMs = Math.max(0, roomTransitionMs - dtMs);
+        const t = roomTransitionMs / 180;
+        if (sim.player.y > ARENA_H * 0.62) transitionY = ARENA_H * t;
+        else if (sim.player.y < ARENA_H * 0.38) transitionY = -ARENA_H * t;
+        else if (sim.player.x > ARENA_W * 0.62) transitionX = ARENA_W * t;
+        else transitionX = -ARENA_W * t;
+      }
+      frameCtx.drawImage(arenaCanvas, ARENA_X + shakeX + transitionX, ARENA_Y + shakeY + transitionY);
       drawFrameUi(frameCtx, sim, view, now);
     },
     reset(sim: SimulationState): void {
@@ -191,6 +238,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       decalCtx.clearRect(0, 0, ARENA_W, ARENA_H);
       baseDirty = true;
       lastRoomId = sim.roomId;
+      roomTransitionMs = 0;
     },
     setParticlesEnabled(enabled: boolean): void {
       fxState.enabled = enabled;

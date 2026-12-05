@@ -27,7 +27,9 @@ test.describe('startup and deterministic browser replay', () => {
       await page.waitForFunction(() => window.__SCARF_READY_MS__ !== undefined && window.__SCARF_TEST__ !== undefined);
       const readyMs = await page.evaluate(() => window.__SCARF_READY_MS__ ?? -1);
       const clickStart = Date.now();
-      await page.getByTestId('start-daily').click();
+      const rect = await page.locator('[data-testid=world-canvas]').boundingBox();
+      if (!rect) throw new Error('canvas missing');
+      await page.mouse.click(rect.x + 252 / 608 * rect.width, rect.y + 192 / 288 * rect.height);
       await page.waitForFunction(() => (window.__SCARF_TEST__?.tick() ?? 0) > 0, undefined, { timeout: 2000 });
       const firstInputMs = Date.now() - clickStart;
       samples.push({ run: run + 1, readyMs, firstInputMs });

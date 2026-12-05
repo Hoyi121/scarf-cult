@@ -47,3 +47,34 @@ export function createWxAdapter(wxApi: WxApi): PlatformAdapter {
     storageSet(key, value) { try { wxApi.setStorageSync?.(key, value); } catch { /* storage optional */ } },
   };
 }
+
+export function createWebAdapter(doc: Document, win: Window): PlatformAdapter {
+  function bind(type: string, cb: (x: number, y: number, id: number) => void): void {
+    const listener = (event: PointerEvent): void => cb(event.clientX, event.clientY, event.pointerId);
+    win.addEventListener(type, listener as EventListener);
+  }
+  return {
+    createCanvas: () => doc.createElement('canvas'),
+    onTouchStart(cb) { bind('pointerdown', cb); },
+    onTouchMove(cb) { bind('pointermove', cb); },
+    onTouchEnd(cb) { bind('pointerup', cb); },
+    requestFrame(cb) { win.requestAnimationFrame(cb); },
+    playTone(freq, durationMs) {
+      const audioWindow = win as Window & { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+      const Ctor = audioWindow.AudioContext ?? audioWindow.webkitAudioContext;
+      if (!Ctor) return;
+      const ctx = new Ctor();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.value = 0.03;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + durationMs / 1000);
+      osc.addEventListener('ended', () => void ctx.close());
+    },
+    storageGet(key) { try { return win.localStorage.getItem(key); } catch { return null; } },
+    storageSet(key, value) { try { win.localStorage.setItem(key, value); } catch { /* storage optional */ } },
+  };
+}

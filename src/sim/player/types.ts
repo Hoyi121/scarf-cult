@@ -1,6 +1,6 @@
 import type { CharmId } from '../pipeline/types';
 
-export type StatusId = 'frenzy' | 'hex';
+export type StatusId = 'frenzy' | 'hex' | 'nausea';
 export interface StatusInstance {
   id: StatusId;
   ticksLeft: number;

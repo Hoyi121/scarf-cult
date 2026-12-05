@@ -24,7 +24,7 @@ import { buildRoomGrid, entryPosition, setDoorsOpen, tileDoorDirection } from '.
 import { oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
 import { addSigil } from '../sigils';
-import { clearEvents, EV_DEATH, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -373,10 +373,8 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
       let killed = false;
       if (enemy.hp <= 0) {
         killed = true;
-        releaseEnemy(sim.enemies, enemy);
-        sim.counters.kills += 1;
         sim.hitstop = 2;
-        pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
+        killEnemy(sim, enemy);
       }
       spawnTriggerChildren(sim, b, killed ? 'kill' : 'hit');
       addHitId(b, enemy.id);
@@ -551,6 +549,15 @@ function spawnEnemyShot(sim: StepSimulationState, x: number, y: number, angle: n
   spawnBullet(sim.enemyBullets, spec);
 }
 
+function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
+  if (enemy.kind === 'yarn_bomber') {
+    for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 0.75, 5, 180);
+  }
+  releaseEnemy(sim.enemies, enemy);
+  sim.counters.kills += 1;
+  pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
+}
+
 function hostileCount(sim: StepSimulationState): number {
   let count = 0;
   let index = sim.enemies.liveHead;
@@ -649,6 +656,7 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
         sim.player.charms[b] = tmp;
       }
       applyPipelineToState(sim, sim.player.charms);
+      sim.player.statuses.push({ id: 'nausea', ticksLeft: 90 });
     }
   } else if (input.item === 2 && sim.items.catnip > 0) {
     sim.items.catnip -= 1;
@@ -685,7 +693,20 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
       }
     } else if (room.type === 'altar' && dx * dx + dy * dy < 42 * 42 && sim.player.hp > 2) {
       sim.player.hp -= 2;
-      if (sim.player.openSlots < 6) sim.player.openSlots += 1;
+      if (sim.player.x < 12 * 16) {
+        const rare = ['orbit_whisker', 'catnip_ember', 'pentagram_stamp'] as const;
+        const charm = rare[Math.floor(sim.rng.loot.next() * rare.length)];
+        for (let i = 0; i < sim.player.openSlots; i += 1) {
+          if (sim.player.charms[i] === null) {
+            const slots = Array.from(sim.player.charms);
+            slots[i] = charm;
+            applyPipelineToState(sim, slots);
+            break;
+          }
+        }
+      } else if (sim.player.openSlots < 6) {
+        sim.player.openSlots += 1;
+      }
       room.rewardTaken = true;
     }
   }
@@ -721,6 +742,7 @@ function updateRoomLogic(sim: StepSimulationState): void {
     room.cleared = true;
     sim.doorsOpen = true;
     setDoorsOpen(room, sim.roomGrid, true);
+    pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
     dropRoomReward(sim);
   }
   if (!sim.doorsOpen) return;
@@ -747,9 +769,7 @@ function updateEnemies(sim: StepSimulationState): void {
         enemy.burnTickTimer = 30;
         enemy.flashTicks = Math.max(enemy.flashTicks, 3);
         if (enemy.hp <= 0) {
-          releaseEnemy(sim.enemies, enemy);
-          sim.counters.kills += 1;
-          pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, 0);
+          killEnemy(sim, enemy);
           index = next;
           continue;
         }
@@ -833,11 +853,8 @@ function updateEnemies(sim: StepSimulationState): void {
         enemy.aiTicks = 0;
       }
       if (enemy.aiState === 1 && enemy.aiTicks >= 36) {
-        for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 0.75, 5, 180);
         enemy.hp = 0;
-        releaseEnemy(sim.enemies, enemy);
-        sim.counters.kills += 1;
-        pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, 0);
+        killEnemy(sim, enemy);
         index = next;
         continue;
       }
@@ -874,6 +891,7 @@ function updateEnemies(sim: StepSimulationState): void {
             }
           } else if (t === 260) {
             enemy.aiState = 2;
+            enemy.aiTicks = 0;
             enemy.vx = ux * 3.8;
             enemy.vy = uy * 3.8;
           } else if (t > 300) {
@@ -881,6 +899,10 @@ function updateEnemies(sim: StepSimulationState): void {
             enemy.vy = 0;
           }
         } else {
+          if (enemy.aiState === 3 && enemy.aiTicks >= 54) {
+            enemy.aiState = 0;
+            enemy.aiTicks = 0;
+          }
           if (sim.boss.attackTicks % 8 === 0) {
             const base = sim.boss.attackTicks * 0.055;
             spawnEnemyShot(sim, enemy.x, enemy.y, base, 0.92, 4, 330);
@@ -911,8 +933,21 @@ function updateEnemies(sim: StepSimulationState): void {
       }
     }
 
+    const beforeX = enemy.x;
+    const beforeY = enemy.y;
+    const chargeSpeed = enemy.kind === 'grand_vacuum' && enemy.aiState === 2 ? Math.sqrt(enemy.vx * enemy.vx + enemy.vy * enemy.vy) : 0;
     if (enemy.aiState !== 1 && enemy.aiState !== 2) moveCircleAxisSeparated(sim.roomGrid, enemy, mx, my, enemy.radius);
     else moveCircleAxisSeparated(sim.roomGrid, enemy, enemy.vx, enemy.vy, enemy.radius);
+    if (enemy.kind === 'grand_vacuum' && enemy.aiState === 2 && chargeSpeed > 0) {
+      const moved = Math.sqrt((enemy.x - beforeX) * (enemy.x - beforeX) + (enemy.y - beforeY) * (enemy.y - beforeY));
+      if (moved < chargeSpeed * 0.45) {
+        enemy.aiState = 3;
+        enemy.aiTicks = 0;
+        enemy.vx = 0;
+        enemy.vy = 0;
+        enemy.flashTicks = Math.max(enemy.flashTicks, 12);
+      }
+    }
     enemy.vx *= 0.82;
     enemy.vy *= 0.82;
     if (enemy.flashTicks > 0) enemy.flashTicks -= 1;
@@ -948,9 +983,7 @@ function updateSigils(sim: StepSimulationState): void {
           enemy.hp -= sigil.tickDamage;
           enemy.flashTicks = 4;
           if (enemy.hp <= 0) {
-            releaseEnemy(sim.enemies, enemy);
-            sim.counters.kills += 1;
-            pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, 0);
+            killEnemy(sim, enemy);
           }
         }
         enemyIndex = next;
