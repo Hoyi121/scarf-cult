@@ -382,9 +382,11 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     ctx.font = '700 13px system-ui, sans-serif';
     ctx.fillText(label, zone.x + zone.w / 2, zone.y + 17);
   }
-  ctx.fillStyle = PAL.GOLD;
-  ctx.font = '600 10px system-ui, sans-serif';
-  ctx.fillText('WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
+  if (!result) {
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText('WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
+  }
 }
 
 export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState, view: FrameUiState, timeMs: number): void {
