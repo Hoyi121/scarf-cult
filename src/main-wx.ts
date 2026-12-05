@@ -15,7 +15,7 @@ export interface WxHarness {
   sim: ReturnType<typeof createSim>;
   input: InputFrame;
   stepLogic(ticks: number): void;
-  touch(x: number, y: number): void;
+  touch(x: number, y: number, id?: number): void;
 }
 
 declare global {
@@ -32,6 +32,19 @@ export function bootWx(): WxHarness | null {
   const input = inputFrame() as { -readonly [K in keyof InputFrame]: InputFrame[K] };
   let started = false;
   let selectedSlot = -1;
+  let moveTouchId = -1;
+  let fireTouchId = -1;
+  function updateMove(x: number, y: number): void {
+    input.moveX = Math.max(-127, Math.min(127, Math.round((x - 56) / 34 * 127)));
+    input.moveY = Math.max(-127, Math.min(127, Math.round((y - 230) / 34 * 127)));
+  }
+  function updateFire(x: number, y: number): void {
+    input.fire = true;
+    input.autoAim = false;
+    const dx = x - 552;
+    const dy = y - 238;
+    input.aim = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 512) : (dy >= 0 ? 256 : 768);
+  }
   function resetRun(seed: number): void {
     sim = createSim({ mode: 'run', startCharms: [] }, seed);
     input.moveX = 0;
@@ -44,6 +57,8 @@ export function bootWx(): WxHarness | null {
     input.swapA = -1;
     input.swapB = -1;
     selectedSlot = -1;
+    moveTouchId = -1;
+    fireTouchId = -1;
     harness.sim = sim;
   }
   const px = new Float64Array(PLAYER_BULLET_CAP);
@@ -56,7 +71,7 @@ export function bootWx(): WxHarness | null {
     stepLogic(ticks: number): void {
       for (let i = 0; i < ticks; i += 1) { step(sim, input, SIM_DT); input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1; }
     },
-    touch(x: number, y: number): void {
+    touch(x: number, y: number, id = 1): void {
       if (!started) {
         if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
           resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
@@ -70,6 +85,14 @@ export function bootWx(): WxHarness | null {
       if ((sim.phase === 'victory' || sim.phase === 'dead') && y >= 178 && y <= 206) {
         if (x >= 204 && x <= 300) resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
         else if (x >= 308 && x <= 404) resetRun(dailySeed());
+        return;
+      }
+      if (id === moveTouchId) {
+        updateMove(x, y);
+        return;
+      }
+      if (id === fireTouchId) {
+        updateFire(x, y);
         return;
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
@@ -91,27 +114,35 @@ export function bootWx(): WxHarness | null {
         } else selectedSlot = slot;
         return;
       }
-      input.moveX = x < 112 ? Math.max(-127, Math.min(127, Math.round((x - 56) / 34 * 127))) : 0;
-      input.moveY = x < 112 ? Math.max(-127, Math.min(127, Math.round((y - 230) / 34 * 127))) : 0;
-      input.fire = x > 496 && y > 188;
-      if (input.fire) {
-        input.autoAim = false;
-        const dx = x - 552;
-        const dy = y - 238;
-        input.aim = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 0 : 512) : (dy >= 0 ? 256 : 768);
+      if (x < 112 && moveTouchId < 0) {
+        moveTouchId = id;
+        updateMove(x, y);
+      } else if (x > 496 && y > 188 && fireTouchId < 0) {
+        fireTouchId = id;
+        updateFire(x, y);
       }
     },
   };
   let pendingItem: { id: number; kind: 1 | 2; at: number } | null = null;
-  adapter.onTouchStart((x, y, id) => {
-    if (started && y >= 164 && y <= 186 && x >= 506 && x <= 580) {
-      pendingItem = { id, kind: x < 546 ? 1 : 2, at: Date.now() };
+  const systemInfo = globalThis.wx.getSystemInfoSync?.();
+  const touchScaleX = FRAME_W / Math.max(1, systemInfo?.windowWidth ?? FRAME_W);
+  const touchScaleY = FRAME_H / Math.max(1, systemInfo?.windowHeight ?? FRAME_H);
+  function framePoint(x: number, y: number): { x: number; y: number } {
+    return { x: x * touchScaleX, y: y * touchScaleY };
+  }
+  adapter.onTouchStart((rawX, rawY, id) => {
+    const p = framePoint(rawX, rawY);
+    if (started && p.y >= 164 && p.y <= 186 && p.x >= 506 && p.x <= 580) {
+      pendingItem = { id, kind: p.x < 546 ? 1 : 2, at: Date.now() };
       return;
     }
-    harness.touch(x, y);
+    harness.touch(p.x, p.y, id);
   });
-  adapter.onTouchMove((x, y) => {
-    if (pendingItem === null) harness.touch(x, y);
+  adapter.onTouchMove((rawX, rawY, id) => {
+    if (pendingItem === null) {
+      const p = framePoint(rawX, rawY);
+      harness.touch(p.x, p.y, id);
+    }
   });
   adapter.onTouchEnd((_x, _y, id) => {
     if (pendingItem !== null && pendingItem.id === id) {
@@ -119,9 +150,16 @@ export function bootWx(): WxHarness | null {
       pendingItem = null;
       return;
     }
-    input.moveX = 0;
-    input.moveY = 0;
-    input.fire = false;
+    if (id === moveTouchId) {
+      moveTouchId = -1;
+      input.moveX = 0;
+      input.moveY = 0;
+    }
+    if (id === fireTouchId) {
+      fireTouchId = -1;
+      input.fire = false;
+      input.autoAim = true;
+    }
   });
   globalThis.__SCARF_WX_TEST__ = harness;
   const ctx = canvas.getContext('2d');

@@ -16,6 +16,7 @@ export interface WxApi {
   onTouchEnd(cb: (e: { changedTouches: { clientX: number; clientY: number; identifier: number }[] }) => void): void;
   requestAnimationFrame?(cb: () => void): number;
   createInnerAudioContext?(): { src: string; play(): void; onError?(cb: () => void): void };
+  getSystemInfoSync?(): { windowWidth: number; windowHeight: number };
   getStorageSync?(key: string): string;
   setStorageSync?(key: string, value: string): void;
 }
