@@ -37,12 +37,14 @@ test('showcase drawer presets and heavy barrage keep interactive FPS without con
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore + 2);
   await page.getByRole('button', { name: '靶子开关' }).click();
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore);
+  await page.getByRole('button', { name: '靶子开关' }).click();
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.enemies() ?? -1)).toBe(enemiesBefore + 2);
 
-  await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['twin_button', 'twin_button', 'twin_button', 'orbit_whisker', 'pentagram_stamp', 'hairball_sac']));
+  await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['twin_button', 'twin_button', 'twin_button', 'orbit_whisker', 'pentagram_stamp', 'mirror_yarn']));
   await page.keyboard.press('F9');
   await expect(page.getByTestId('showcase-drawer')).toBeHidden();
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(1200);
   const fps = await page.evaluate(async () => new Promise<number>((resolve) => {
     let frames = 0;
     const started = performance.now();

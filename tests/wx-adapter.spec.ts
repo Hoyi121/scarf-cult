@@ -47,6 +47,8 @@ async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
   stepLogic(n: number): void;
   input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
   sim: { tick: number };
+  touch(x: number, y: number, id?: number): void;
+  debug(): { unlocked: boolean; open: boolean };
 } | undefined> {
   vi.resetModules();
   (globalThis as unknown as { wx: unknown }).wx = wxMock;
@@ -56,6 +58,8 @@ async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
       stepLogic(n: number): void;
       input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
       sim: { tick: number };
+      touch(x: number, y: number, id?: number): void;
+      debug(): { unlocked: boolean; open: boolean };
     };
   }).__SCARF_WX_TEST__;
 }
@@ -158,4 +162,31 @@ describe('wechat minigame adapter', () => {
     mock.listeners.start?.({ touches: [{ clientX: move.x, clientY: move.y, identifier: 2 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
   });
+
+  it('hides wx debug by default, unlocks it with five portrait taps, and persists through wx storage', async () => {
+    const writes = new Map<string, string>();
+    const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
+    mock.wxMock.setStorageSync = (key: string, value: string) => { writes.set(key, value); };
+    const harness = await bootWithWx(mock.wxMock);
+    expect(harness?.debug()).toEqual({ unlocked: false, open: false });
+
+    harness?.touch(252, 192);
+    harness?.touch(569, 12);
+    expect(harness?.debug()).toEqual({ unlocked: false, open: false });
+
+    vi.resetModules();
+    (globalThis as unknown as { wx: unknown }).wx = mock.wxMock;
+    await import('../src/main-wx');
+    const fresh = (globalThis as unknown as { __SCARF_WX_TEST__?: { touch(x: number, y: number): void; debug(): { unlocked: boolean; open: boolean } } }).__SCARF_WX_TEST__;
+    for (let i = 0; i < 5; i += 1) fresh?.touch(304, 105);
+    expect(fresh?.debug()).toEqual({ unlocked: true, open: true });
+    fresh?.touch(347, 102);
+    expect(fresh?.debug()?.open).toBe(false);
+    fresh?.touch(304, 149);
+    fresh?.touch(252, 192);
+    expect(writes.get('scarf-cult-meta-v1')).toContain('cracked_bell');
+    fresh?.touch(569, 12);
+    expect(fresh?.debug()?.open).toBe(true);
+  });
+
 });

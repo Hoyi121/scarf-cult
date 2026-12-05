@@ -19,6 +19,7 @@ export interface WxHarness {
   input: InputFrame;
   stepLogic(ticks: number): void;
   touch(x: number, y: number, id?: number): void;
+  debug(): { unlocked: boolean; open: boolean };
 }
 
 declare global {
@@ -45,6 +46,9 @@ export function bootWx(): WxHarness | null {
   let runCompleted = false;
   let achievementText = '';
   let achievementMs = 0;
+  let debugUnlocked = false;
+  let debugOpen = false;
+  const secretTapTimes: number[] = [];
   let sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[0].id }, 20261205);
   const input = inputFrame() as { -readonly [K in keyof InputFrame]: InputFrame[K] };
   let started = false;
@@ -81,6 +85,37 @@ export function bootWx(): WxHarness | null {
     moveTouchId = -1;
     fireTouchId = -1;
     harness.sim = sim;
+  }
+  function drawWxDebug(ctx: CanvasRenderingContext2D): void {
+    ctx.fillStyle = PAL.INK;
+    ctx.fillRect(136, 48, 336, 92);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.strokeRect(136.5, 48.5, 335, 91);
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('临时调试抽屉', 304, 66);
+    ctx.font = '700 10px system-ui, sans-serif';
+    for (const [x, label] of [[154, '满配'], [234, '治愈'], [314, '关闭']] as const) {
+      ctx.fillStyle = PAL.DUSK;
+      ctx.fillRect(x, 88, 66, 28);
+      ctx.strokeStyle = PAL.BONE;
+      ctx.strokeRect(x + 0.5, 88.5, 65, 27);
+      ctx.fillStyle = PAL.BONE;
+      ctx.fillText(label, x + 33, 106);
+    }
+  }
+  function handleWxDebugTouch(x: number, y: number): boolean {
+    if (!debugOpen) return false;
+    if (x >= 154 && x <= 220 && y >= 88 && y <= 116) {
+      applyPipeline(sim, ['mimic_stitch', 'gravity_knot', 'static_fur', 'bone_dice', 'mirror_yarn', 'heavy_yarn']);
+      sim.player.openSlots = 6;
+    } else if (x >= 234 && x <= 300 && y >= 88 && y <= 116) {
+      sim.player.hp = sim.player.maxHp;
+    } else if (x >= 314 && x <= 380 && y >= 88 && y <= 116) {
+      debugOpen = false;
+    }
+    return true;
   }
   function startLoopPlus(): void {
     if (sim.phase !== 'victory') return;
@@ -125,8 +160,24 @@ export function bootWx(): WxHarness | null {
         runCompleted = true;
       }
     },
+    debug(): { unlocked: boolean; open: boolean } {
+      return { unlocked: debugUnlocked, open: debugOpen };
+    },
     touch(x: number, y: number, id = 1): void {
       if (!started) {
+        const dx = x - 304;
+        const dy = y - 105;
+        if (dx * dx + dy * dy <= 55 * 55) {
+          const now = Date.now();
+          while (secretTapTimes.length > 0 && now - secretTapTimes[0] > 3000) secretTapTimes.shift();
+          secretTapTimes.push(now);
+          if (secretTapTimes.length >= 5) {
+            debugUnlocked = true;
+            debugOpen = true;
+            secretTapTimes.length = 0;
+          }
+        }
+        if (debugOpen && handleWxDebugTouch(x, y)) return;
         if (x >= 532 && x <= 596 && y >= 6 && y <= 26) codexOpen = !codexOpen;
         else if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
           resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
@@ -145,6 +196,11 @@ export function bootWx(): WxHarness | null {
         if (x >= 204 && x <= 300) resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
         else if (x >= 308 && x <= 404) resetRun(dailySeed());
         else if (sim.phase === 'victory' && x >= 412 && x <= 508) startLoopPlus();
+        return;
+      }
+      if (debugOpen && handleWxDebugTouch(x, y)) return;
+      if (debugUnlocked && x >= 548 && x <= 590 && y >= 4 && y <= 20) {
+        debugOpen = !debugOpen;
         return;
       }
       if (id === moveTouchId) {
@@ -276,7 +332,9 @@ export function bootWx(): WxHarness | null {
           codexOpen,
           codexIds: meta.codex,
           achievementText: achievementMs > 0 ? achievementText : '',
+          hideDebug: !debugUnlocked,
         }, Date.now());
+        if (debugOpen) drawWxDebug(ctx);
         ctx.restore();
       } catch {
         // 渲染降级不影响确定性逻辑。

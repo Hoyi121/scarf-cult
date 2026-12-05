@@ -26,6 +26,7 @@ export interface FrameUiState {
   codexOpen?: boolean;
   codexIds?: readonly string[];
   achievementText?: string;
+  hideDebug?: boolean;
 }
 
 function iconForCharm(id: CharmId): string {
@@ -264,7 +265,10 @@ function topBar(ctx: CanvasRenderingContext2D, view: FrameUiState): void {
   ctx.font = '700 10px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const [zone, label] of [[ZONES.mute, view.muted ? '开声' : '静音'], [ZONES.eye, '眼']] as const) {
+  const buttons: readonly [{ x: number; y: number; w: number; h: number }, string][] = view.hideDebug === true
+    ? [[ZONES.mute, view.muted ? '开声' : '静音']]
+    : [[ZONES.mute, view.muted ? '开声' : '静音'], [ZONES.eye, '眼']];
+  for (const [zone, label] of buttons) {
     ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
     ctx.strokeStyle = PAL.BONE;
@@ -433,6 +437,9 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.fillText(view.controlsHint ?? 'WASD 移动 · 方向键射击 · 触屏两侧祭坛操作', FRAME_W / 2, 228);
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '500 8px system-ui, sans-serif';
+    ctx.fillText('抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。', FRAME_W / 2, 278);
   }
   if (!result && view.codexOpen === true) {
     ctx.fillStyle = PAL.INK;

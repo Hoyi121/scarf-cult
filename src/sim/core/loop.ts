@@ -266,7 +266,7 @@ function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
       });
     }
   }
-  if (segment.triggerId !== 'mimic_stitch') spawnTriggerChildren(sim, b, 'expire');
+  spawnTriggerChildren(sim, b, 'expire');
   if (segmentHas(segment, 'pentagram_stamp')) {
     const params = charmParams('pentagram_stamp');
     addSigil(
