@@ -3,9 +3,18 @@ import { EV_DOOR, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, type SimEventBuffer } from
 import { BgmPlayer, type BgmMode } from './bgm';
 import { VoiceBank } from './voices';
 
+const MIN_REPLAY_MS: Readonly<Record<SfxId, number>> = {
+  fire: 80,
+  wall: 110,
+  graze: 100,
+  hit: 90,
+  door: 0,
+};
+
 export class SfxPlayer {
   readonly voices = new VoiceBank();
   private readonly bgm = new BgmPlayer(this.voices);
+  private readonly lastPlayedMs: Record<SfxId, number> = { fire: -1000, wall: -1000, graze: -1000, hit: -1000, door: -1000 };
 
   unlock(): void {
     this.voices.unlock();
@@ -25,6 +34,9 @@ export class SfxPlayer {
   }
 
   play(id: SfxId): void {
+    const now = performance.now();
+    if (now - this.lastPlayedMs[id] < MIN_REPLAY_MS[id]) return;
+    this.lastPlayedMs[id] = now;
     this.voices.play(SFX[id]);
   }
 

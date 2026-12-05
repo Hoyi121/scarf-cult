@@ -1,5 +1,6 @@
 import { PAL } from '../data/palette';
 import { EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { fillTextCached } from './text-cache';
 
 interface Particle {
   active: boolean;
@@ -136,7 +137,7 @@ export function updateAndDrawFx(ctx: CanvasRenderingContext2D, state: FxState, d
     ctx.globalAlpha = Math.min(1, t.life / 12);
     if (t.color === 1) ctx.fillStyle = PAL.GOLD;
     else ctx.fillStyle = PAL.BONE;
-    ctx.fillText(t.text, t.x, t.y - rise);
+    fillTextCached(ctx,t.text, t.x, t.y - rise);
   }
   ctx.globalAlpha = 1;
 }
