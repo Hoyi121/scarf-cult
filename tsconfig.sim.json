@@ -18,6 +18,6 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src/data/**/*.ts", "src/sim/**/*.ts", "src/data/rooms/*.json"],
+  "include": ["src/data/**/*.ts", "src/sim/**/*.ts", "src/data/**/*.json"],
   "exclude": ["node_modules", "dist"]
 }

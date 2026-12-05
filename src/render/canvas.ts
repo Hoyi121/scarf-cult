@@ -6,7 +6,7 @@ import { drawBullets } from './bullets';
 import { drawCat } from './cat';
 import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
-import { drawEnemies, drawRoom, drawSigils } from './room';
+import { drawEnemies, drawPickups, drawRoom, drawSigils } from './room';
 import { drawScarf } from './scarf';
 
 export interface Renderer {
@@ -155,7 +155,7 @@ export function createRenderer(root: HTMLElement): Renderer {
         lastRoomId = sim.roomId;
       }
       if (baseDirty) {
-        drawRoom(roomCtx, sim.roomGrid);
+        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen);
         roomCtx.drawImage(decalCanvas, 0, 0);
         baseDirty = false;
       }
@@ -163,6 +163,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       arenaCtx.drawImage(roomCanvas, 0, 0);
       drawSigils(arenaCtx, sim.sigils, now);
       drawEnemies(arenaCtx, sim.enemies, now);
+      drawPickups(arenaCtx, sim.pickups, sim.lures, now);
       drawScarf(arenaCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
       drawBullets(arenaCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
       drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);

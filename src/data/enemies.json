@@ -1,0 +1,7 @@
+{
+  "cult_rat": { "hp": 26, "radius": 7, "speed": 0.78, "lungeRange": 75, "windupTicks": 18 },
+  "eye_acolyte": { "hp": 38, "radius": 8, "speed": 0.42, "chargeTicks": 33, "bulletSpeed": 0.9, "bulletRadius": 8 },
+  "yarn_bomber": { "hp": 32, "radius": 8, "speed": 0.34, "blinkTicks": 36, "burstSpeed": 0.75 },
+  "cone_knight": { "hp": 55, "radius": 9, "speed": 0.32, "frontArcDeg": 110 },
+  "bell_preacher": { "hp": 44, "radius": 8, "teleportTicks": 192, "aimTicks": 45, "bulletSpeed": 1.35 }
+}

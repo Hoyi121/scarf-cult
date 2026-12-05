@@ -4,7 +4,7 @@ import type { SigilState } from '../sim/sigils';
 import { ARENA_H, ARENA_W, TILE } from '../data/tuning';
 import { isSolidTileCode, type TileGrid } from '../sim/collision/tiles';
 
-export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid): void {
+export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true): void {
   ctx.fillStyle = PAL.DUSK;
   ctx.fillRect(0, 0, ARENA_W, ARENA_H);
 
@@ -77,6 +77,22 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid): void {
     ctx.fillStyle = PAL.GOLD;
     ctx.fillRect(x + 5, y + 5, TILE - 10, 2);
   }
+
+  const doors: [number, number, number, number][] = [[11 * TILE, 0, 32, 8], [11 * TILE, ARENA_H - 8, 32, 8], [0, 8 * TILE, 8, 32], [ARENA_W - 8, 8 * TILE, 8, 32]];
+  for (const [x, y, w, h] of doors) {
+    if (doorsOpen) {
+      ctx.globalAlpha = 0.35 + Math.sin(performance.now() / 260) * 0.1;
+      ctx.fillStyle = PAL.GOLD;
+      ctx.fillRect(x, y, w, h);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = PAL.CRIMSON;
+      for (let i = 0; i < 4; i += 1) {
+        if (w > h) ctx.fillRect(x + i * 8 + 2, y, 3, h);
+        else ctx.fillRect(x, y + i * 8 + 2, w, 3);
+      }
+    }
+  }
 }
 
 export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, timeMs: number): void {
@@ -133,6 +149,62 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
       ctx.fill();
       ctx.fillStyle = PAL.BONE;
       ctx.fillRect(-1, -1, 2, 2);
+    } else if (e.kind === 'cult_rat' || e.kind === 'eye_acolyte' || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher') {
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.ellipse(0, 7, e.radius + 2, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (e.aiState === 1) {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = PAL.CRIMSON;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + 5 + Math.sin(timeMs / 55) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else if (e.kind === 'cult_rat') ctx.fillStyle = PAL.DUSK;
+      else if (e.kind === 'eye_acolyte') ctx.fillStyle = PAL.CRIMSON;
+      else if (e.kind === 'yarn_bomber') ctx.fillStyle = PAL.GOLD;
+      else if (e.kind === 'cone_knight') ctx.fillStyle = PAL.INK;
+      else ctx.fillStyle = PAL.DUSK;
+      ctx.fillRect(-e.radius, -e.radius, e.radius * 2, e.radius * 2);
+      ctx.strokeStyle = PAL.BONE;
+      ctx.strokeRect(-e.radius + 0.5, -e.radius + 0.5, e.radius * 2 - 1, e.radius * 2 - 1);
+      if (e.kind === 'cult_rat') {
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(-5, -10, 3, 5);
+        ctx.fillRect(2, -10, 3, 5);
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(2, -2, 2, 2);
+      } else if (e.kind === 'eye_acolyte') {
+        ctx.fillStyle = PAL.BONE;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(-1, -1, 2, 2);
+      } else if (e.kind === 'yarn_bomber') {
+        ctx.strokeStyle = PAL.INK;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (e.kind === 'cone_knight') {
+        ctx.fillStyle = PAL.GOLD;
+        ctx.beginPath();
+        ctx.moveTo(e.aimX * 12, e.aimY * 12);
+        ctx.lineTo(-e.aimY * 7, e.aimX * 7);
+        ctx.lineTo(e.aimY * 7, -e.aimX * 7);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillStyle = PAL.GOLD;
+        ctx.fillRect(-2, -10, 4, 5);
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(-1, -1, 2, 2);
+      }
     } else {
       ctx.fillStyle = PAL.INK;
       ctx.globalAlpha = 0.45;
@@ -198,5 +270,27 @@ export function drawSigils(ctx: CanvasRenderingContext2D, sigils: readonly Sigil
     ctx.arc(0, 0, sigil.radius, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
+  }
+}
+
+export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x: number; y: number; kind: string }[], lures: readonly { x: number; y: number; ticksLeft: number }[], timeMs: number): void {
+  for (const lure of lures) {
+    ctx.globalAlpha = 0.5 + Math.sin(timeMs / 100) * 0.2;
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.beginPath();
+    ctx.arc(lure.x, lure.y, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = PAL.BONE;
+    ctx.fillRect(lure.x - 3, lure.y - 2, 6, 4);
+  }
+  for (const pickup of pickups) {
+    const bob = Math.sin(timeMs / 180 + pickup.x) * 1.5;
+    if (pickup.kind === 'heart') ctx.fillStyle = PAL.CRIMSON;
+    else if (pickup.kind === 'can') ctx.fillStyle = PAL.BONE;
+    else ctx.fillStyle = PAL.GOLD;
+    ctx.fillRect(pickup.x - 4, pickup.y - 4 + bob, 8, 8);
+    ctx.strokeStyle = PAL.INK;
+    ctx.strokeRect(pickup.x - 4.5, pickup.y - 4.5 + bob, 9, 9);
   }
 }

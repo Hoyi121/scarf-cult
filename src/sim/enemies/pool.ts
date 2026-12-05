@@ -35,6 +35,10 @@ export function spawnEnemy(pool: EnemyPool, spec: EnemySpawnSpec): EnemyEntity |
   e.burnTickTimer = 0;
   e.burnStacks = 0;
   e.slowTicks = 0;
+  e.aiTicks = 0;
+  e.aiState = 0;
+  e.aimX = 0;
+  e.aimY = 0;
   e.prevLive = pool.liveTail;
   e.nextLive = -1;
   if (pool.liveTail >= 0) pool.items[pool.liveTail].nextLive = index;

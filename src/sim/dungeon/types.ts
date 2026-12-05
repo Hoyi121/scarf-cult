@@ -11,11 +11,11 @@ export interface RoomNode {
   readonly id: number;
   readonly gx: number;
   readonly gy: number;
-  readonly type: RoomType;
-  readonly doors: Readonly<Record<Dir, number | null>>;
-  readonly depth: number;
-  readonly isDeadEnd: boolean;
-  readonly templateId: string;
+  type: RoomType;
+  doors: Record<Dir, number | null>;
+  depth: number;
+  isDeadEnd: boolean;
+  templateId: string;
   readonly entrySpawn: Readonly<Record<Dir, SafeZone>>;
   readonly enemyMinDistFromEntry: number;
   cleared: boolean;
