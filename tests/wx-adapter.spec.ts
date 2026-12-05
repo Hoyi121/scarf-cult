@@ -14,13 +14,16 @@ describe('wechat minigame adapter', () => {
     };
     (globalThis as unknown as { wx: unknown }).wx = wxMock;
     await import('../src/main-wx');
-    const harness = (globalThis as unknown as { __SCARF_WX_TEST__?: { stepLogic(n: number): void; input: { moveX: number }; sim: { tick: number } } }).__SCARF_WX_TEST__;
+    const harness = (globalThis as unknown as { __SCARF_WX_TEST__?: { stepLogic(n: number): void; input: { moveX: number; interact: boolean }; sim: { tick: number } } }).__SCARF_WX_TEST__;
     expect(harness).toBeDefined();
     harness?.stepLogic(600);
     expect(harness?.sim.tick).toBe(600);
     listeners.start?.({ touches: [{ clientX: 80, clientY: 230, identifier: 1 }] });
     listeners.start?.({ touches: [{ clientX: 80, clientY: 230, identifier: 1 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
+    listeners.start?.({ touches: [{ clientX: 50, clientY: 120, identifier: 2 }] });
+    expect(harness?.input.interact).toBe(true);
     expect(() => harness?.stepLogic(10)).not.toThrow();
+    expect(harness?.input.interact).toBe(false);
   });
 });

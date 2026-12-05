@@ -118,13 +118,13 @@ export function createInputController(touch?: TouchControlState): InputControlle
       const swap = touch?.consumeSwap() ?? null;
       frame.swapA = swap?.a ?? -1;
       frame.swapB = swap?.b ?? -1;
-      const touchWithItems = touch as (TouchControlState & { consumeItem?: () => number }) | undefined;
+      const touchWithItems = touch as (TouchControlState & { consumeItem?: () => number; consumeInteract?: () => boolean }) | undefined;
       frame.item = (touchWithItems?.consumeItem?.() ?? 0) as 0 | 1 | 2 | 3;
       if (mouseThrow || (pressed.has('q') && keys.has('Shift'))) frame.item = 3;
       else if (pressed.has('q')) frame.item = 1;
       else if (pressed.has('e')) frame.item = 2;
       else if (pressed.has('g')) frame.item = 3;
-      frame.interact = pressed.has('f');
+      frame.interact = pressed.has('f') || (touchWithItems?.consumeInteract?.() ?? false);
       mouseThrow = false;
       return frame;
     },

@@ -38,11 +38,15 @@ export function bootWx(): WxHarness | null {
     sim,
     input,
     stepLogic(ticks: number): void {
-      for (let i = 0; i < ticks; i += 1) { step(sim, input, SIM_DT); input.item = 0; input.swapA = -1; input.swapB = -1; }
+      for (let i = 0; i < ticks; i += 1) { step(sim, input, SIM_DT); input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1; }
     },
     touch(x: number, y: number): void {
       if (!started) {
         started = true;
+        return;
+      }
+      if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
+        input.interact = true;
         return;
       }
       if (y >= 164 && y <= 186 && x >= 506 && x <= 580) {
@@ -50,7 +54,7 @@ export function bootWx(): WxHarness | null {
         return;
       }
       const col = x >= 508 && x <= 540 ? 0 : x >= 546 && x <= 578 ? 1 : -1;
-      const row = y >= 88 && y <= 116 ? 0 : y >= 120 && y <= 148 ? 1 : y >= 152 && y <= 180 ? 2 : -1;
+      const row = y >= 72 && y <= 98 ? 0 : y >= 102 && y <= 128 ? 1 : y >= 132 && y <= 158 ? 2 : -1;
       if (col >= 0 && row >= 0) {
         const slot = row * 2 + col;
         if (selectedSlot >= 0 && selectedSlot !== slot) {
@@ -61,7 +65,7 @@ export function bootWx(): WxHarness | null {
         return;
       }
       input.moveX = x < 112 ? Math.max(-127, Math.min(127, Math.round((x - 56) / 34 * 127))) : 0;
-      input.moveY = x < 112 ? Math.max(-127, Math.min(127, Math.round((y - 238) / 34 * 127))) : 0;
+      input.moveY = x < 112 ? Math.max(-127, Math.min(127, Math.round((y - 230) / 34 * 127))) : 0;
       input.fire = x > 496 && y > 188;
       if (input.fire) {
         input.autoAim = false;
@@ -71,9 +75,23 @@ export function bootWx(): WxHarness | null {
       }
     },
   };
-  adapter.onTouchStart((x, y) => harness.touch(x, y));
-  adapter.onTouchMove((x, y) => harness.touch(x, y));
-  adapter.onTouchEnd(() => {
+  let pendingItem: { id: number; kind: 1 | 2; at: number } | null = null;
+  adapter.onTouchStart((x, y, id) => {
+    if (started && y >= 164 && y <= 186 && x >= 506 && x <= 580) {
+      pendingItem = { id, kind: x < 546 ? 1 : 2, at: Date.now() };
+      return;
+    }
+    harness.touch(x, y);
+  });
+  adapter.onTouchMove((x, y) => {
+    if (pendingItem === null) harness.touch(x, y);
+  });
+  adapter.onTouchEnd((_x, _y, id) => {
+    if (pendingItem !== null && pendingItem.id === id) {
+      input.item = pendingItem.kind === 1 && Date.now() - pendingItem.at >= 350 ? 3 : pendingItem.kind;
+      pendingItem = null;
+      return;
+    }
     input.moveX = 0;
     input.moveY = 0;
     input.fire = false;

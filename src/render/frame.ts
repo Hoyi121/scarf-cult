@@ -30,6 +30,7 @@ function iconForCharm(id: CharmId): string {
 function heart(ctx: CanvasRenderingContext2D, x: number, y: number, fill: 'full' | 'half' | 'empty'): void {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.28, 1.28);
   ctx.strokeStyle = PAL.INK;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -142,9 +143,21 @@ function minimap(ctx: CanvasRenderingContext2D, sim: SimulationState): void {
   ctx.fillRect(502, 24, 96, 40);
   ctx.strokeStyle = PAL.GOLD;
   ctx.strokeRect(502.5, 24.5, 95, 39);
-  const cell = 4;
-  const ox = 516;
-  const oy = 28;
+  const cell = 5;
+  let minGx = 99;
+  let maxGx = -99;
+  let minGy = 99;
+  let maxGy = -99;
+  for (const room of sim.dungeon.rooms) {
+    minGx = Math.min(minGx, room.gx);
+    maxGx = Math.max(maxGx, room.gx);
+    minGy = Math.min(minGy, room.gy);
+    maxGy = Math.max(maxGy, room.gy);
+  }
+  const mapW = (maxGx - minGx + 1) * (cell + 1);
+  const mapH = (maxGy - minGy + 1) * (cell + 1);
+  const ox = 502 + Math.floor((96 - mapW) / 2) - minGx * (cell + 1);
+  const oy = 24 + Math.floor((40 - mapH) / 2) - minGy * (cell + 1);
   for (const room of sim.dungeon.rooms) {
     if (room.type === 'boss') ctx.fillStyle = PAL.CRIMSON;
     else if (room.type === 'altar') ctx.fillStyle = PAL.GOLD;
@@ -313,8 +326,17 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   const hearts = Math.ceil(sim.player.maxHp / HP_PER_HEART);
   for (let i = 0; i < hearts; i += 1) {
     const hpInHeart = sim.player.hp - i * HP_PER_HEART;
-    heart(ctx, 25 + i * 21, 86, hpInHeart >= 2 ? 'full' : hpInHeart === 1 ? 'half' : 'empty');
+    heart(ctx, 22 + i * 24, 88, hpInHeart >= 2 ? 'full' : hpInHeart === 1 ? 'half' : 'empty');
   }
+  ctx.fillStyle = PAL.DUSK;
+  ctx.fillRect(ZONES.interact.x, ZONES.interact.y, ZONES.interact.w, ZONES.interact.h);
+  ctx.strokeStyle = PAL.GOLD;
+  ctx.strokeRect(ZONES.interact.x + 0.5, ZONES.interact.y + 0.5, ZONES.interact.w - 1, ZONES.interact.h - 1);
+  ctx.fillStyle = PAL.BONE;
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('互动 F', ZONES.interact.x + ZONES.interact.w / 2, ZONES.interact.y + ZONES.interact.h / 2 + 1);
   topBar(ctx, view);
   minimap(ctx, sim);
   slots(ctx, sim, view.selectedSlot);
@@ -327,7 +349,7 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   ctx.fillStyle = PAL.GOLD;
   ctx.font = '600 8px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(view.statsText, FRAME_W - SIDEBAR_W / 2, 282);
+  ctx.fillText(view.statsText, SIDEBAR_W / 2, 282);
   if (sim.boss !== null) {
     ctx.fillStyle = PAL.INK;
     ctx.fillRect(176, 5, 256, 10);

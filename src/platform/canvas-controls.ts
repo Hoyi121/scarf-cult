@@ -15,6 +15,7 @@ export interface CanvasControls extends TouchControlState {
   readonly fireDir: number;
   readonly selectedSlot: number;
   consumeItem(): number;
+  consumeInteract(): boolean;
   framePoint(clientX: number, clientY: number): { x: number; y: number };
   destroy(): void;
 }
@@ -28,7 +29,8 @@ export const ZONES = {
   fireR: 48,
   slotX: [508, 546] as const,
   slotY: [72, 102, 132] as const,
-  slotSize: 32,
+  slotW: 32,
+  slotH: 26,
   canX: 506,
   catnipX: 546,
   itemY: 164,
@@ -36,6 +38,7 @@ export const ZONES = {
   itemH: 22,
   mute: { x: 500, y: 4, w: 42, h: 16 },
   eye: { x: 548, y: 4, w: 42, h: 16 },
+  interact: { x: 8, y: 110, w: 96, h: 32 },
   daily: { x: 204, y: 178, w: 96, h: 28 },
   random: { x: 308, y: 178, w: 96, h: 28 },
 };
@@ -51,6 +54,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   let itemKind = 0;
   let itemDownAt = 0;
   let queuedItem = 0;
+  let queuedInteract = false;
   let moveX = 0;
   let moveY = 0;
   let knobX = 0;
@@ -107,7 +111,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       for (let col = 0; col < 2; col += 1) {
         const rx = ZONES.slotX[col];
         const ry = ZONES.slotY[row];
-        if (x >= rx && x <= rx + ZONES.slotSize && y >= ry && y <= ry + ZONES.slotSize) return row * 2 + col;
+        if (x >= rx && x <= rx + ZONES.slotW && y >= ry && y <= ry + ZONES.slotH) return row * 2 + col;
       }
     }
     return -1;
@@ -143,6 +147,11 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     }
     if (inRect(p.x, p.y, ZONES.eye)) {
       hooks.toggleShowcase();
+      event.preventDefault();
+      return;
+    }
+    if (inRect(p.x, p.y, ZONES.interact)) {
+      queuedInteract = true;
       event.preventDefault();
       return;
     }
@@ -227,6 +236,11 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     consumeItem() {
       const result = queuedItem;
       queuedItem = 0;
+      return result;
+    },
+    consumeInteract() {
+      const result = queuedInteract;
+      queuedInteract = false;
       return result;
     },
     framePoint,

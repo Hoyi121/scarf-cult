@@ -203,9 +203,9 @@ export function createRenderer(root: HTMLElement): Renderer {
         arenaCtx.textAlign = 'center';
         if (room.type === 'altar') {
           arenaCtx.fillText('毛线祭：站左侧得稀有饰物，站右侧解锁槽位', 192, 252);
-          arenaCtx.fillText('按 F 献祭 1 心（不会致死）', 192, 266);
+          arenaCtx.fillText('按 F / 点击互动献祭 1 心（不会致死）', 192, 266);
         } else {
-          arenaCtx.fillText('宝箱房：靠近宝箱按 F，免费领取随机饰物', 192, 258);
+          arenaCtx.fillText('宝箱房：靠近宝箱按 F / 点击互动领取', 192, 258);
         }
       }
 
