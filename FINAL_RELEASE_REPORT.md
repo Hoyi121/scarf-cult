@@ -1,7 +1,7 @@
 # SCARF.CULT Release Candidate 最终交付报告
 
 交付分支：`feat/release-m3-m4-wx`
-最终代码验收 HEAD：`fa93c482aa8ff40b77d3e1b561000cf6d4b68767`
+最终代码验收 HEAD：`260968722fd8ea016e195bb7e4c0f225db36269c`
 验收日期：2026-12-05
 
 ## 1. Phase Commit Hash 与核心变更
@@ -56,10 +56,12 @@ Commits:
 
 - `95548acfaadfdbef18c0a10b4e28b55f4bab8035` `feat(release): add wx safe-area and share readiness`
 - `fa93c482aa8ff40b77d3e1b561000cf6d4b68767` `ci(release): deploy web build to github pages`
+- `32c447a9912352b1f72bdfaa56d8c1ee77943114` `fix(release): convert wx portrait safe areas`
+- `260968722fd8ea016e195bb7e4c0f225db36269c` `fix(release): ignore wx touches outside frame`
 
 核心变更：
 
-- wx 适配层读取 `wx.getWindowInfo?.().safeArea`，兼容 `getSystemInfoSync().safeArea`；横屏内容按安全区统一缩放/居中，触控坐标使用同一逆变换，左右黑色不安全区的移动/开火触摸会被忽略。Web 端行为不变。
+- wx 适配层读取 `wx.getWindowInfo?.().safeArea`，兼容 `getSystemInfoSync().safeArea`；横屏内容按安全区统一缩放/居中，触控坐标使用同一逆变换；微信文档中的竖屏正方向 safeArea 会在横屏下保守旋转为左右对称内边距，四侧黑色不安全区的移动/开火触摸会被忽略。Web 端行为不变。
 - wx 标题页副标切换为 `SCARF.CAT`，操作提示切换为纯触屏文案「左侧轮盘移动 · 右侧四向按键攻击」；Web 标题仍为 `SCARF.CULT` 与桌面/触屏混合提示。
 - wx 启动时注册 `showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })` 与 `onShareAppMessage`，分享标题为「快帮我的诅咒小猫救回蠢铲屎官！」。
 - `vite.config.ts` 使用相对路径 `base: './'`；新增 `deploy-pages.yml`，合入 `main` 后自动构建 `dist/` 并发布 GitHub Pages。
@@ -72,18 +74,18 @@ Commits:
 |---|---:|
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS；`src/sim/` 无 DOM/Canvas/Window/Audio/wx 依赖，调色板检查通过 |
-| `npm test` | PASS：17 个测试文件，60/60 tests |
+| `npm test` | PASS：17 个测试文件，61/61 tests |
 | 1,000 种子地牢 BFS 连通率 | 1000/1000 = 100% |
 | 9 房间坐标唯一 / 类型数量 / Boss 死角 | 1000/1000 PASS |
 | 战斗房障碍门口 48px 安全区 | 1000/1000 PASS |
-| 微信 Mock 适配测试 | PASS：入口加载、600 tick 逻辑推进、触控分发、音频降级、SafeArea 坐标/不安全区隔离、分享注册、零异常 |
+| 微信 Mock 适配测试 | PASS：入口加载、600 tick 逻辑推进、触控分发、音频降级、SafeArea 坐标/竖屏安全区旋转换算/四侧不安全区隔离、分享注册、零异常 |
 | `npm run build` | PASS |
 | Web gzip bundle | 31,713 / 153,600 bytes，PASS |
 | `npm run build:wx` | PASS |
 | `npm run test:e2e` | 19 passed / 3 skipped / 0 failed |
-| Chromium mobile 满载 FPS | 60.25 FPS，Console Error 0 |
-| WebKit mobile 满载 FPS | 62.38 FPS，Console Error 0 |
-| 4× CPU 冷启动最大样本 | 195.4ms，低于 2000ms 门槛 |
+| Chromium mobile 满载 FPS | 60.33 FPS，Console Error 0 |
+| WebKit mobile 满载 FPS | 62.56 FPS，Console Error 0 |
+| 4× CPU 冷启动最大样本 | 259.1ms，低于 2000ms 门槛 |
 | 最终 UI 证据断言 | 8/8 PASS，Console/PageError/Network failure 均为 0 |
 
 视觉/Boss 录像采集于 `f41bdda`；随后的键盘与 Launch Readiness 硬化不改变 Web 渲染/玩法语义。wx SafeArea/分享适配由 mock 与单元回归覆盖，尚未替代真实微信开发者工具验证。
@@ -95,12 +97,12 @@ Commits:
 产物：
 
 ```text
-dist-wx/game.js              65,225 bytes
+dist-wx/game.js              65,546 bytes
 dist-wx/game.json               111 bytes
 dist-wx/project.config.json     169 bytes
 ```
 
-`game.js` 为 65,225 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
+`game.js` 为 65,546 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
 
 三步导入：
 
