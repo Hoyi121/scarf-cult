@@ -142,13 +142,19 @@ describe('wechat minigame adapter', () => {
     harness?.stepLogic(1);
     expect(harness?.sim.tick).toBe(1);
 
+    const move = rawPointForFrame(90, 230, viewport, transform);
+    const fire = rawPointForFrame(552, 238, viewport, transform);
     mock.listeners.start?.({ touches: [{ clientX: 10, clientY: 330, identifier: 1 }] });
     expect(harness?.input.moveX).toBe(0);
     expect(harness?.input.moveY).toBe(0);
     mock.listeners.start?.({ touches: [{ clientX: 842, clientY: 330, identifier: 3 }] });
     expect(harness?.input.fire).toBe(false);
+    mock.listeners.start?.({ touches: [{ clientX: move.x, clientY: 4, identifier: 4 }] });
+    expect(harness?.input.moveX).toBe(0);
+    expect(harness?.input.moveY).toBe(0);
+    mock.listeners.start?.({ touches: [{ clientX: fire.x, clientY: 386, identifier: 5 }] });
+    expect(harness?.input.fire).toBe(false);
 
-    const move = rawPointForFrame(90, 230, viewport, transform);
     mock.listeners.start?.({ touches: [{ clientX: move.x, clientY: move.y, identifier: 2 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
   });

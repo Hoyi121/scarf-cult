@@ -121,10 +121,10 @@ export function bootWx(): WxHarness | null {
         } else selectedSlot = slot;
         return;
       }
-      if (x >= 0 && x < 112 && moveTouchId < 0) {
+      if (x >= 0 && x < 112 && y >= 0 && y <= FRAME_H && moveTouchId < 0) {
         moveTouchId = id;
         updateMove(x, y);
-      } else if (x <= FRAME_W && x > 496 && y > 188 && fireTouchId < 0) {
+      } else if (x <= FRAME_W && x > 496 && y > 188 && y <= FRAME_H && fireTouchId < 0) {
         fireTouchId = id;
         updateFire(x, y);
       }
