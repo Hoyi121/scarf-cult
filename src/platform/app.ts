@@ -171,6 +171,7 @@ export function startApp(): void {
     },
   });
   window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
     if (event.key === 'F9') {
       event.preventDefault();
       showcase.toggle();
