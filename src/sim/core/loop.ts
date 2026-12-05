@@ -261,11 +261,7 @@ function processTerminated(sim: StepSimulationState): void {
   while (index >= 0) {
     const b = sim.bullets.items[index];
     const next = b.nextLive;
-    if (b.ending !== null) {
-      const pipeline = sim.pipelines[b.pipelineId];
-      if (pipeline !== null && pipeline !== undefined) pipeline.refCount -= 1;
-      releaseBullet(sim.bullets, b);
-    }
+    if (b.ending !== null) releasePlayerBullet(sim, b);
     index = next;
   }
 }
@@ -319,6 +315,8 @@ function firePipeline(sim: StepSimulationState): boolean {
       sim.scarf.py[n] -= sinApprox(sim.player.aim) * (n - 2) * 0.55;
     }
     let cooldownSec = draft.cooldownSec;
+    const stats = deriveStats(sim.player.base, sim.player.statuses);
+    cooldownSec *= stats.fireInterval / sim.player.base.fireInterval;
     if (sim.player.grazeCooldownDiscount) cooldownSec *= 0.5;
     sim.player.fireCooldown = cooldownSec * 60;
     sim.player.grazeCooldownDiscount = false;
@@ -599,12 +597,18 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
   }
 }
 
+function releasePlayerBullet(sim: StepSimulationState, b: BulletEntity): void {
+  const pipeline = sim.pipelines[b.pipelineId];
+  if (pipeline !== null && pipeline !== undefined) pipeline.refCount -= 1;
+  releaseBullet(sim.bullets, b);
+}
+
 function clearRoomBullets(sim: StepSimulationState): void {
   let index = sim.bullets.liveHead;
   while (index >= 0) {
     const b = sim.bullets.items[index];
     const next = b.nextLive;
-    releaseBullet(sim.bullets, b);
+    releasePlayerBullet(sim, b);
     index = next;
   }
   index = sim.enemyBullets.liveHead;
@@ -616,8 +620,26 @@ function clearRoomBullets(sim: StepSimulationState): void {
   }
 }
 
+function clearRoomEntities(sim: StepSimulationState): void {
+  let index = sim.enemies.liveHead;
+  while (index >= 0) {
+    const enemy = sim.enemies.items[index];
+    const next = enemy.nextLive;
+    releaseEnemy(sim.enemies, enemy);
+    index = next;
+  }
+  sim.enemyBullets.liveHead = -1;
+  sim.enemyBullets.liveTail = -1;
+  sim.enemyBullets.liveCount = 0;
+  sim.pickups.length = 0;
+  sim.lures.length = 0;
+  sim.sigils.length = 0;
+  sim.boss = null;
+}
+
 function enterRoom(sim: StepSimulationState, roomId: number, enteredThrough: 'N' | 'E' | 'S' | 'W' | null): void {
   clearRoomBullets(sim);
+  clearRoomEntities(sim);
   sim.roomId = roomId;
   const room = sim.dungeon.rooms[roomId];
   buildRoomGrid(room, sim.roomGrid);
@@ -1011,11 +1033,13 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
 
   if (input.swapA >= 0 && input.swapB >= 0) {
     if (input.swapA > 5 || input.swapB > 5) throw new Error('swap slots must be 0..5 or -1');
-    const nextSlots = Array.from(sim.player.charms);
-    const tmp = nextSlots[input.swapA];
-    nextSlots[input.swapA] = nextSlots[input.swapB];
-    nextSlots[input.swapB] = tmp;
-    applyPipelineToState(sim, nextSlots);
+    if (input.swapA < sim.player.openSlots && input.swapB < sim.player.openSlots) {
+      const nextSlots = Array.from(sim.player.charms);
+      const tmp = nextSlots[input.swapA];
+      nextSlots[input.swapA] = nextSlots[input.swapB];
+      nextSlots[input.swapB] = tmp;
+      applyPipelineToState(sim, nextSlots);
+    }
   }
 
   processItemsAndInteract(sim, input);
