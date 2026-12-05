@@ -1,7 +1,7 @@
 # SCARF.CULT Release Candidate 最终交付报告
 
 交付分支：`feat/release-m3-m4-wx`
-最终代码验收 HEAD：`f41bdda9015a746eeb5601512fd0a61a6c71e44a`
+最终代码验收 HEAD：`736b2164742d87504468295f3d53eac7d823a0f4`
 验收日期：2026-12-05
 
 ## 1. Phase Commit Hash 与核心变更
@@ -38,7 +38,7 @@ Commit: `e04c3396001e1c090df33fe7b3ad8882c24a1d6a`
 
 Primary feature commit: `6b53a94421d74ea7adee41147b0eea4c02ccba7a`
 Final integrated release commit: `16f9b61e72f9253e7274fe17278a326afcdaf4b5`
-Final hardening HEAD: `f41bdda9015a746eeb5601512fd0a61a6c71e44a`
+Final hardening HEAD: `736b2164742d87504468295f3d53eac7d823a0f4`
 
 核心变更：
 
@@ -48,7 +48,7 @@ Final hardening HEAD: `f41bdda9015a746eeb5601512fd0a61a6c71e44a`
 - F9 展演抽屉加入「一键传送 Boss 房」与「满配神装预设」。
 - `src/platform/adapter.ts` 抽象 Web/wx canvas、触控、存储与音频降级；`src/main-wx.ts` 使用同一套 Canvas 游戏渲染和触控语义。
 - `npm run build:wx` 产出 `dist-wx/` 微信小游戏包。
-- 后续硬化提交修复了槽位触控边界、FPS 文本遮挡、标题透底、结算卡页脚重叠、wx 标题/重开种子流、微信长按投掷、微信多点触控/缩放坐标、键盘启动、Boss 退房重复、房间管线引用泄漏、锁定槽换序与猫草射速语义。
+- 后续硬化提交修复了槽位触控边界、FPS 文本遮挡、标题透底、结算卡页脚重叠、wx 标题/重开种子流、微信长按投掷、微信多点触控/缩放坐标、键盘启动/长按 repeat、Boss 退房重复、房间管线引用泄漏、锁定槽换序与猫草射速语义。
 
 ## 2. 自动化测试结果
 
@@ -66,11 +66,13 @@ Final hardening HEAD: `f41bdda9015a746eeb5601512fd0a61a6c71e44a`
 | `npm run build` | PASS |
 | Web gzip bundle | 31,537 / 153,600 bytes，PASS |
 | `npm run build:wx` | PASS |
-| `npm run test:e2e` | 17 passed / 3 skipped / 0 failed |
-| Chromium mobile 满载 FPS | 60.06 FPS，Console Error 0 |
-| WebKit mobile 满载 FPS | 62.59 FPS，Console Error 0 |
-| 4× CPU 冷启动最大样本 | 187.0ms，低于 2000ms 门槛 |
+| `npm run test:e2e` | 19 passed / 3 skipped / 0 failed |
+| Chromium mobile 满载 FPS | 60.44 FPS，Console Error 0 |
+| WebKit mobile 满载 FPS | 62.41 FPS，Console Error 0 |
+| 4× CPU 冷启动最大样本 | 409.0ms，低于 2000ms 门槛 |
 | 最终 UI 证据断言 | 8/8 PASS，Console/PageError/Network failure 均为 0 |
+
+视觉/Boss 录像采集于 `f41bdda`；随后的 `736b216` 仅修复键盘 key-repeat 启动边界，不改变渲染/玩法语义，并由新增 E2E 回归覆盖。
 
 说明：Playwright 的 3 个 skipped 是跨浏览器重复用例按项目显式跳过，不是失败或降标。最终 Boss/UI 证据验证记录了真实移动/射击、阶段转换与胜利；胜利由战斗达成，不是直接改写 victory 状态。
 
