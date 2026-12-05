@@ -258,4 +258,16 @@ describe('scarf trigger-partition pipeline', () => {
     expect(reverse).toBeCloseTo(29.4, 6);
   });
 
+  it('fires twin_button volleys from mimic_stitch turrets', () => {
+    const { sim, input } = makeSim(['mimic_stitch', 'twin_button'], 5151, true);
+    fireOnce(sim, input);
+    let maxVolley = 0;
+    for (let tick = 0; tick < 180; tick += 1) {
+      if (tick === 90 && sim.turrets.length > 0) spawnTarget(sim, 280, 144);
+      step(sim, input, SIM_DT);
+      maxVolley = Math.max(maxVolley, liveBullets(sim, 1).length);
+    }
+    expect(maxVolley).toBe(2);
+  });
+
 });

@@ -1233,14 +1233,20 @@ function updateTurrets(sim: StepSimulationState): void {
       if (target !== null) {
         const draft = draftForSegment(segment, 0.6 + sim.rng.combat.next() * 1.5);
         draft.damage *= turret.damageScale;
-        const angle = atan2Approx(target.y - turret.y, target.x - turret.x);
-        fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
-        const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
-        if (child !== null) {
-          pipeline.refCount += 1;
-          configureTravelState(sim, child);
-          turret.shots += 1;
+        const baseAngle = atan2Approx(target.y - turret.y, target.x - turret.x);
+        const spread = draft.spreadDeg * Math.PI / 180;
+        let volleyFired = false;
+        for (let shot = 0; shot < draft.count; shot += 1) {
+          const angle = baseAngle + (shot - (draft.count - 1) / 2) * (draft.count > 1 ? spread / Math.max(1, draft.count - 1) : 0);
+          fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
+          const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
+          if (child !== null) {
+            pipeline.refCount += 1;
+            configureTravelState(sim, child);
+            volleyFired = true;
+          }
         }
+        if (volleyFired) turret.shots += 1;
       }
     }
     if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
