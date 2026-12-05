@@ -3,6 +3,7 @@ import {
   DEMON_FACE_FIRE_TICKS,
   MAX_GENERATION,
   PIPELINE_TABLE_CAP,
+  FIRE_INTERVAL,
 } from '../../data/tuning';
 import { releaseBullet, spawnBullet, type SpawnSpec } from '../bullets/pool';
 import type { BulletEntity, BulletPool } from '../bullets/types';
@@ -266,7 +267,7 @@ function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
       });
     }
   }
-  spawnTriggerChildren(sim, b, 'expire');
+  if (segment.triggerId !== 'mimic_stitch') spawnTriggerChildren(sim, b, 'expire');
   if (segmentHas(segment, 'pentagram_stamp')) {
     const params = charmParams('pentagram_stamp');
     addSigil(
@@ -342,7 +343,7 @@ function firePipeline(sim: StepSimulationState): boolean {
     }
     let cooldownSec = draft.cooldownSec;
     const stats = deriveStats(sim.player.base, sim.player.statuses);
-    cooldownSec *= stats.fireInterval / sim.player.base.fireInterval;
+    cooldownSec *= stats.fireInterval / FIRE_INTERVAL;
     if (sim.player.grazeCooldownDiscount) cooldownSec *= 0.5;
     sim.player.fireCooldown = cooldownSec * 60;
     sim.player.grazeCooldownDiscount = false;
@@ -881,14 +882,12 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
       else if (pickup.kind === 'charm') {
         const all = Object.keys(CHARM_DEFS) as CharmId[];
         const charm = all[Math.abs(pickup.charmIndex) % all.length];
-        for (let slot = 0; slot < sim.player.openSlots; slot += 1) {
-          if (sim.player.charms[slot] === null) {
-            const slots = Array.from(sim.player.charms);
-            slots[slot] = charm;
-            applyPipelineToState(sim, slots);
-            break;
-          }
-        }
+        let slot = -1;
+        for (let i = 0; i < sim.player.openSlots; i += 1) if (sim.player.charms[i] === null) { slot = i; break; }
+        if (slot < 0) slot = Math.max(0, sim.player.openSlots - 1);
+        const slots = Array.from(sim.player.charms);
+        slots[slot] = charm;
+        applyPipelineToState(sim, slots);
       }
       sim.pickups.splice(i, 1);
     }
@@ -920,7 +919,7 @@ function updateRoomLogic(sim: StepSimulationState): void {
     pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
     dropRoomReward(sim);
   }
-  if (sim.trapdoorOpen && sim.floor === 1) {
+  if (sim.trapdoorOpen && sim.floor === 1 && sim.roomId === sim.dungeon.bossId) {
     const dx = sim.player.x - 12 * 16;
     const dy = sim.player.y - 9 * 16;
     const d2 = dx * dx + dy * dy;

@@ -45,6 +45,15 @@ export function loadMeta(storage: KeyValueStorage): MetaProgress {
 }
 
 export function saveMeta(storage: KeyValueStorage, meta: MetaProgress): void {
+  const existing = loadMeta(storage);
+  meta.codex = Array.from(new Set([...existing.codex, ...meta.codex]));
+  meta.achievements = Array.from(new Set([...existing.achievements, ...meta.achievements]));
+  meta.maxLoop = Math.max(existing.maxLoop, meta.maxLoop);
+  meta.totalGrazes = Math.max(existing.totalGrazes, meta.totalGrazes);
+  if (existing.bestClearTicks !== null && (meta.bestClearTicks === null || existing.bestClearTicks < meta.bestClearTicks)) meta.bestClearTicks = existing.bestClearTicks;
+  for (const [key, value] of Object.entries(existing.dailyBest)) {
+    if (meta.dailyBest[key] === undefined || value < meta.dailyBest[key]) meta.dailyBest[key] = value;
+  }
   writeJson(storage, META_KEY, meta);
 }
 

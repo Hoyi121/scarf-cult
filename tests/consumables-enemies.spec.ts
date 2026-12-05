@@ -96,4 +96,14 @@ describe('consumables and release enemies', () => {
     expect(barrage.pickups.length).toBeGreaterThan(0);
   });
 
+  it('replaces the rightmost scarf charm when a full scarf picks up a charm reward', () => {
+    const sim = createSim({ mode: 'run', startCharms: ['cracked_bell', 'orbit_whisker'] }, 42);
+    sim.player.openSlots = 2;
+    sim.pickups.push({ x: sim.player.x, y: sim.player.y, kind: 'charm', charmIndex: 2 });
+    step(sim, inputFrame(), SIM_DT);
+    expect(sim.player.charms[0]).toBe('cracked_bell');
+    expect(sim.player.charms[1]).not.toBe('orbit_whisker');
+    expect(sim.player.charms[1]).not.toBeNull();
+  });
+
 });

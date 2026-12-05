@@ -62,4 +62,19 @@ describe('floor-two grand clipper progression', () => {
     for (let i = 0; i < 50; i += 1) step(sim, inputFrame(), SIM_DT);
     expect(sim.phase).toBe('victory');
   });
+
+  it('does not activate the floor trapdoor after backtracking into another room', () => {
+    const sim = createSim({ mode: 'run', startCharms: [] }, 20261206);
+    enterBoss(sim, 1);
+    shootAtLiveBoss(sim);
+    for (let i = 0; i < 40; i += 1) step(sim, inputFrame(), SIM_DT);
+    expect(sim.trapdoorOpen).toBe(true);
+    sim.roomId = sim.dungeon.startId;
+    sim.player.x = 192;
+    sim.player.y = 144;
+    sim.trapdoorArmed = true;
+    step(sim, inputFrame(), SIM_DT);
+    expect(sim.floor).toBe(1);
+  });
+
 });

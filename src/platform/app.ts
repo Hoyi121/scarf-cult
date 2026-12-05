@@ -105,7 +105,7 @@ export function startApp(): void {
   let codexOpen = false;
   let sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id }, seed);
   let started = false;
-  let currentChoice: SeedChoice = 'random';
+  let runDailyKey: string | null = null;
   let runCompleted = false;
   let achievementText = '';
   let achievementMs = 0;
@@ -222,8 +222,8 @@ export function startApp(): void {
   });
 
   function startGame(choice: SeedChoice): void {
-    currentChoice = choice;
     seed = choice === 'daily' ? dailySeed() : randomSeed();
+    runDailyKey = choice === 'daily' ? String(seed) : null;
     sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id }, seed);
     targetsEnabled = true;
     runCompleted = false;
@@ -246,6 +246,7 @@ export function startApp(): void {
     next.items.catnip = previous.items.catnip;
     applyPipeline(next, Array.from(previous.player.charms));
     sim = next;
+    runDailyKey = null;
     targetsEnabled = false;
     runCompleted = false;
     codexOpen = false;
@@ -315,7 +316,7 @@ export function startApp(): void {
           ticks: sim.tick,
           grazes: sim.counters.grazes,
           loopCount: sim.loopCount,
-          dailyKey: currentChoice === 'daily' ? String(seed) : null,
+          dailyKey: runDailyKey,
         });
         saveMeta(storage, meta);
         runCompleted = true;

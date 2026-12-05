@@ -49,6 +49,7 @@ export function bootWx(): WxHarness | null {
   let debugUnlocked = false;
   let debugOpen = false;
   const secretTapTimes: number[] = [];
+  let currentDailyKey: string | null = null;
   let sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[0].id }, 20261205);
   const input = inputFrame() as { -readonly [K in keyof InputFrame]: InputFrame[K] };
   let started = false;
@@ -128,12 +129,13 @@ export function bootWx(): WxHarness | null {
     next.items.catnip = previous.items.catnip;
     applyPipeline(next, Array.from(previous.player.charms));
     sim = next;
+    currentDailyKey = null;
     runCompleted = false;
     harness.sim = sim;
   }
-  function updateProgress(): void {
+  function updateProgress(runAlreadyCompleted = false): void {
     let dirty = noteCharms(meta, sim.player.charms);
-    const unlocked = evaluateAchievements(meta, { grazes: meta.totalGrazes + sim.counters.grazes, floor: sim.floor, loopCount: sim.loopCount });
+    const unlocked = evaluateAchievements(meta, { grazes: meta.totalGrazes + (runAlreadyCompleted ? 0 : sim.counters.grazes), floor: sim.floor, loopCount: sim.loopCount });
     if (unlocked.length > 0) {
       achievementText = `成就解锁：${ACHIEVEMENTS.find((entry) => entry.id === unlocked[0])?.name ?? unlocked[0]}`;
       achievementMs = 2200;
@@ -153,9 +155,9 @@ export function bootWx(): WxHarness | null {
         step(sim, input, SIM_DT);
         input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1;
       }
-      updateProgress();
+      updateProgress(runCompleted);
       if (!runCompleted && sim.phase !== 'playing') {
-        completeRun(meta, { victory: sim.phase === 'victory', ticks: sim.tick, grazes: sim.counters.grazes, loopCount: sim.loopCount, dailyKey: null });
+        completeRun(meta, { victory: sim.phase === 'victory', ticks: sim.tick, grazes: sim.counters.grazes, loopCount: sim.loopCount, dailyKey: currentDailyKey });
         saveMeta(storage, meta);
         runCompleted = true;
       }
@@ -180,10 +182,13 @@ export function bootWx(): WxHarness | null {
         if (debugOpen && handleWxDebugTouch(x, y)) return;
         if (x >= 532 && x <= 596 && y >= 6 && y <= 26) codexOpen = !codexOpen;
         else if (x >= 204 && x <= 300 && y >= 178 && y <= 206) {
+          currentDailyKey = null;
           resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
           started = true;
         } else if (x >= 308 && x <= 404 && y >= 178 && y <= 206) {
-          resetRun(dailySeed());
+          const daily = dailySeed();
+          currentDailyKey = String(daily);
+          resetRun(daily);
           started = true;
         } else if (y >= 128 && y <= 170) {
           if (x >= 79 && x <= 219) selectedClassIndex = 0;
@@ -193,8 +198,8 @@ export function bootWx(): WxHarness | null {
         return;
       }
       if ((sim.phase === 'victory' || sim.phase === 'dead') && y >= 178 && y <= 206) {
-        if (x >= 204 && x <= 300) resetRun((Date.now() ^ 0x9e3779b9) >>> 0);
-        else if (x >= 308 && x <= 404) resetRun(dailySeed());
+        if (x >= 204 && x <= 300) { currentDailyKey = null; resetRun((Date.now() ^ 0x9e3779b9) >>> 0); }
+        else if (x >= 308 && x <= 404) { const daily = dailySeed(); currentDailyKey = String(daily); resetRun(daily); }
         else if (sim.phase === 'victory' && x >= 412 && x <= 508) startLoopPlus();
         return;
       }

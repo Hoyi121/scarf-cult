@@ -65,4 +65,20 @@ describe('v2 starter classes and persistent progression', () => {
     expect(loaded.achievements).toContain('loop_plus');
     expect(loaded.bestClearTicks).toBe(6000);
   });
+  it('merges instead of erasing progress written by another open tab', () => {
+    const storage = memoryStorage();
+    const first = emptyMeta();
+    first.codex.push('bone_dice');
+    first.bestClearTicks = 5000;
+    saveMeta(storage, first);
+    const second = emptyMeta();
+    second.codex.push('mirror_yarn');
+    second.maxLoop = 2;
+    saveMeta(storage, second);
+    const merged = loadMeta(storage);
+    expect(merged.codex).toEqual(expect.arrayContaining(['bone_dice', 'mirror_yarn']));
+    expect(merged.bestClearTicks).toBe(5000);
+    expect(merged.maxLoop).toBe(2);
+  });
+
 });

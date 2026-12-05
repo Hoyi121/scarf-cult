@@ -6609,27 +6609,27 @@
     "seed": 20261203,
     "ticks": 600,
     "bot": "replay",
-    "finalHash": 1921611607,
+    "finalHash": 2647164008,
     "checkpoints": [
-      3773586388,
-      1211633862,
-      675165513,
-      1622605731,
-      697906532,
-      1343749295,
-      472852822,
-      3847789471,
-      1161623780,
-      1921611607
+      144012972,
+      684314212,
+      2460892620,
+      411907990,
+      239137685,
+      544065792,
+      3362315293,
+      3641215872,
+      1355076331,
+      2647164008
     ],
     "counters": {
       "droppedSpawns": 0,
       "generationBlocked": 0,
-      "maxLiveBullets": 3,
+      "maxLiveBullets": 4,
       "kills": 0,
       "liveBullets": 1
     }
   },
-  "revision": "v2-p3-classes-loop-progression",
-  "provenance": "Regenerated for V2 Phase 3 because starter-class stats and loop count are deterministic simulation state; input tape and seed unchanged."
+  "revision": "v2-review-fire-rate-fix",
+  "provenance": "Regenerated after correcting Red Scarf fire-rate scaling; input tape and seed unchanged."
 }
