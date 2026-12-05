@@ -1,7 +1,7 @@
 # SCARF.CULT Release Candidate 最终交付报告
 
 交付分支：`feat/release-m3-m4-wx`
-最终代码验收 HEAD：`736b2164742d87504468295f3d53eac7d823a0f4`
+最终代码验收 HEAD：`fa93c482aa8ff40b77d3e1b561000cf6d4b68767`
 验收日期：2026-12-05
 
 ## 1. Phase Commit Hash 与核心变更
@@ -50,6 +50,20 @@ Final hardening HEAD: `736b2164742d87504468295f3d53eac7d823a0f4`
 - `npm run build:wx` 产出 `dist-wx/` 微信小游戏包。
 - 后续硬化提交修复了槽位触控边界、FPS 文本遮挡、标题透底、结算卡页脚重叠、wx 标题/重开种子流、微信长按投掷、微信多点触控/缩放坐标、键盘启动/长按 repeat、Boss 退房重复、房间管线引用泄漏、锁定槽换序与猫草射速语义。
 
+### Launch Readiness Pass — 微信安全区/分享与网页上线
+
+Commits:
+
+- `95548acfaadfdbef18c0a10b4e28b55f4bab8035` `feat(release): add wx safe-area and share readiness`
+- `fa93c482aa8ff40b77d3e1b561000cf6d4b68767` `ci(release): deploy web build to github pages`
+
+核心变更：
+
+- wx 适配层读取 `wx.getWindowInfo?.().safeArea`，兼容 `getSystemInfoSync().safeArea`；横屏内容按安全区统一缩放/居中，触控坐标使用同一逆变换，左右黑色不安全区的移动/开火触摸会被忽略。Web 端行为不变。
+- wx 标题页副标切换为 `SCARF.CAT`，操作提示切换为纯触屏文案「左侧轮盘移动 · 右侧四向按键攻击」；Web 标题仍为 `SCARF.CULT` 与桌面/触屏混合提示。
+- wx 启动时注册 `showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })` 与 `onShareAppMessage`，分享标题为「快帮我的诅咒小猫救回蠢铲屎官！」。
+- `vite.config.ts` 使用相对路径 `base: './'`；新增 `deploy-pages.yml`，合入 `main` 后自动构建 `dist/` 并发布 GitHub Pages。
+
 ## 2. 自动化测试结果
 
 最终本地门禁结果：
@@ -58,21 +72,21 @@ Final hardening HEAD: `736b2164742d87504468295f3d53eac7d823a0f4`
 |---|---:|
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS；`src/sim/` 无 DOM/Canvas/Window/Audio/wx 依赖，调色板检查通过 |
-| `npm test` | PASS：17 个测试文件，57/57 tests |
+| `npm test` | PASS：17 个测试文件，60/60 tests |
 | 1,000 种子地牢 BFS 连通率 | 1000/1000 = 100% |
 | 9 房间坐标唯一 / 类型数量 / Boss 死角 | 1000/1000 PASS |
 | 战斗房障碍门口 48px 安全区 | 1000/1000 PASS |
-| 微信 Mock 适配测试 | PASS：入口加载、600 tick 逻辑推进、触控分发、音频降级、零异常 |
+| 微信 Mock 适配测试 | PASS：入口加载、600 tick 逻辑推进、触控分发、音频降级、SafeArea 坐标/不安全区隔离、分享注册、零异常 |
 | `npm run build` | PASS |
-| Web gzip bundle | 31,537 / 153,600 bytes，PASS |
+| Web gzip bundle | 31,713 / 153,600 bytes，PASS |
 | `npm run build:wx` | PASS |
 | `npm run test:e2e` | 19 passed / 3 skipped / 0 failed |
-| Chromium mobile 满载 FPS | 60.44 FPS，Console Error 0 |
-| WebKit mobile 满载 FPS | 62.41 FPS，Console Error 0 |
-| 4× CPU 冷启动最大样本 | 409.0ms，低于 2000ms 门槛 |
+| Chromium mobile 满载 FPS | 60.25 FPS，Console Error 0 |
+| WebKit mobile 满载 FPS | 62.38 FPS，Console Error 0 |
+| 4× CPU 冷启动最大样本 | 195.4ms，低于 2000ms 门槛 |
 | 最终 UI 证据断言 | 8/8 PASS，Console/PageError/Network failure 均为 0 |
 
-视觉/Boss 录像采集于 `f41bdda`；随后的 `736b216` 仅修复键盘 key-repeat 启动边界，不改变渲染/玩法语义，并由新增 E2E 回归覆盖。
+视觉/Boss 录像采集于 `f41bdda`；随后的键盘与 Launch Readiness 硬化不改变 Web 渲染/玩法语义。wx SafeArea/分享适配由 mock 与单元回归覆盖，尚未替代真实微信开发者工具验证。
 
 说明：Playwright 的 3 个 skipped 是跨浏览器重复用例按项目显式跳过，不是失败或降标。最终 Boss/UI 证据验证记录了真实移动/射击、阶段转换与胜利；胜利由战斗达成，不是直接改写 victory 状态。
 
@@ -81,12 +95,12 @@ Final hardening HEAD: `736b2164742d87504468295f3d53eac7d823a0f4`
 产物：
 
 ```text
-dist-wx/game.js              64,011 bytes
+dist-wx/game.js              65,225 bytes
 dist-wx/game.json               111 bytes
 dist-wx/project.config.json     169 bytes
 ```
 
-`game.js` 为 64,011 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
+`game.js` 为 65,225 bytes，远低于 500 kB 限制；`game.json` 已设置 `deviceOrientation: "landscape"`；`project.config.json` 使用测试号占位 `touristappid`。
 
 三步导入：
 
@@ -94,7 +108,14 @@ dist-wx/project.config.json     169 bytes
 2. AppID 可先使用测试号/游客模式；如需正式 AppID，替换 `dist-wx/project.config.json` 中的 `appid`。
 3. 选择小游戏编译模式并点击「编译」；入口为 `game.js`，横屏运行。
 
-## 4. Boss 实机演示与证据路径
+## 4. GitHub Pages 网页版部署
+
+- Workflow：`.github/workflows/deploy-pages.yml`
+- 触发：`main` 分支 push 或手动 `workflow_dispatch`
+- 构建：`npm ci` 后执行 `npm run build`，上传 `dist/` 为 Pages artifact 并部署
+- 路径：Vite 已设置 `base: './'`，构建后的 `index.html` 使用 `./assets/...` 相对资源路径，适配项目页子路径
+
+## 5. Boss 实机演示与证据路径
 
 主录像：
 
@@ -116,9 +137,9 @@ dist-wx/project.config.json     169 bytes
 - `reports/evidence/release/release-victory-zoom.png` — 胜利卡局部放大
 - `reports/evidence/release/release-verification.json` — 最终机器可读验证明细
 
-## 5. 诚实验收边界 / NOT TESTED
+## 6. 诚实验收边界 / NOT TESTED
 
-- 微信小游戏目前通过 Node mock `wx` 测试与构建产物验证；尚未在真实微信开发者工具中导入运行。
+- 微信小游戏目前通过 Node mock `wx` 测试与构建产物验证；尚未在真实微信开发者工具中导入运行，SafeArea 视觉与分享弹窗也未在真机微信中验证。
 - 尚未在真实手机/微信真机上验证触控手感、音频可听性、实体设备 FPS 或后台生命周期。
 - Boss 录像为了可重复验收使用 F9「一键传送 Boss 房」和「满配神装预设」快速进入战斗；传送之后的移动、射击、弹幕、阶段转换与胜利均为真实模拟，没有直接改写 victory。
 - 宝箱互动证据为缩短路径使用了展演预设清怪，领取动作本身通过正式 Canvas「互动 F」完成。
