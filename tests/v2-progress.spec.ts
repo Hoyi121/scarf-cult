@@ -81,4 +81,20 @@ describe('v2 starter classes and persistent progression', () => {
     expect(merged.maxLoop).toBe(2);
   });
 
+  it('makes Red Scarf actually fire faster than the baseline cadence', () => {
+    function secondShotTick(cls: 'red_scarf' | 'bell_priest'): number {
+      const sim = createSim({ mode: 'run', startCharms: [], starterClass: cls }, 7);
+      const input = inputFrame() as { -readonly [K in keyof ReturnType<typeof inputFrame>]: ReturnType<typeof inputFrame>[K] };
+      input.fire = true;
+      input.autoAim = false;
+      input.aim = 0;
+      for (let tick = 1; tick <= 30; tick += 1) {
+        step(sim, input, SIM_DT);
+        if (sim.bullets.liveCount >= 2) return tick;
+      }
+      return -1;
+    }
+    expect(secondShotTick('red_scarf')).toBeLessThan(secondShotTick('bell_priest'));
+  });
+
 });
