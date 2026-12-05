@@ -1,13 +1,11 @@
 import { PAL } from '../data/palette';
-import { ARENA_H, ARENA_W, PLAYER_BULLET_CAP, ENEMY_BULLET_CAP } from '../data/tuning';
+import { ARENA_H, ARENA_W, ARENA_X, ARENA_Y, ENEMY_BULLET_CAP, FRAME_H, FRAME_W, PLAYER_BULLET_CAP } from '../data/tuning';
 import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT } from '../sim/core/events';
 import type { SimulationState } from '../sim/index';
-import type { StickVisualState } from '../ui/sticks';
-import { drawSticks } from '../ui/sticks';
 import { drawBullets } from './bullets';
 import { drawCat } from './cat';
+import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
-import { drawHud } from './hud';
 import { drawEnemies, drawRoom, drawSigils } from './room';
 import { drawScarf } from './scarf';
 
@@ -18,7 +16,7 @@ export interface Renderer {
   resize(): void;
   capturePrevious(sim: SimulationState): void;
   consumeEvents(sim: SimulationState): void;
-  render(sim: SimulationState, alpha: number, dtMs: number, sticks: StickVisualState): void;
+  render(sim: SimulationState, alpha: number, dtMs: number, view: FrameUiState): void;
   reset(sim: SimulationState): void;
   setParticlesEnabled(enabled: boolean): void;
   readonly fxState: FxState;
@@ -28,9 +26,6 @@ function makeCanvas(width: number, height: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  canvas.style.position = 'absolute';
-  canvas.style.left = '0';
-  canvas.style.top = '0';
   canvas.style.imageRendering = 'pixelated';
   return canvas;
 }
@@ -45,20 +40,22 @@ export function createRenderer(root: HTMLElement): Renderer {
   container.style.userSelect = 'none';
   container.style.webkitUserSelect = 'none';
 
-  const stage = document.createElement('div');
-  stage.style.position = 'absolute';
-  stage.style.width = `${ARENA_W}px`;
-  stage.style.height = `${ARENA_H}px`;
-
-  const worldCanvas = makeCanvas(ARENA_W, ARENA_H);
+  const worldCanvas = makeCanvas(FRAME_W, FRAME_H);
   worldCanvas.dataset.testid = 'world-canvas';
-  stage.append(worldCanvas);
-  container.append(stage);
+  worldCanvas.style.position = 'absolute';
+  container.append(worldCanvas);
   root.append(container);
 
-  const worldCtx = worldCanvas.getContext('2d');
-  if (!worldCtx) throw new Error('Canvas 2D unavailable');
-  worldCtx.imageSmoothingEnabled = false;
+  const frameCtx = worldCanvas.getContext('2d');
+  if (!frameCtx) throw new Error('Canvas 2D unavailable');
+  frameCtx.imageSmoothingEnabled = false;
+
+  const arenaCanvas = document.createElement('canvas');
+  arenaCanvas.width = ARENA_W;
+  arenaCanvas.height = ARENA_H;
+  const arenaCtx = arenaCanvas.getContext('2d');
+  if (!arenaCtx) throw new Error('Canvas 2D unavailable');
+  arenaCtx.imageSmoothingEnabled = false;
 
   let scale = 1;
   const prevPlayer = { x: 0, y: 0 };
@@ -81,6 +78,7 @@ export function createRenderer(root: HTMLElement): Renderer {
   if (!roomCtx) throw new Error('Canvas 2D unavailable');
   roomCtx.imageSmoothingEnabled = false;
   let baseDirty = true;
+  let lastRoomId = -1;
   const vignetteCanvas = document.createElement('canvas');
   vignetteCanvas.width = ARENA_W;
   vignetteCanvas.height = ARENA_H;
@@ -93,17 +91,28 @@ export function createRenderer(root: HTMLElement): Renderer {
   vignetteCtx.fillRect(0, 0, ARENA_W, ARENA_H);
 
   function resize(): void {
-    const sx = window.innerWidth / ARENA_W;
-    const sy = window.innerHeight / ARENA_H;
+    const sx = window.innerWidth / FRAME_W;
+    const sy = window.innerHeight / FRAME_H;
     scale = Math.min(sx, sy);
-    const cssW = ARENA_W * scale;
-    const cssH = ARENA_H * scale;
-    stage.style.width = `${cssW}px`;
-    stage.style.height = `${cssH}px`;
-    stage.style.left = `${Math.floor((window.innerWidth - cssW) / 2)}px`;
-    stage.style.top = `${Math.floor((window.innerHeight - cssH) / 2)}px`;
+    const cssW = FRAME_W * scale;
+    const cssH = FRAME_H * scale;
     worldCanvas.style.width = `${cssW}px`;
     worldCanvas.style.height = `${cssH}px`;
+    worldCanvas.style.left = `${Math.floor((window.innerWidth - cssW) / 2)}px`;
+    worldCanvas.style.top = `${Math.floor((window.innerHeight - cssH) / 2)}px`;
+  }
+
+  function capturePrevious(sim: SimulationState): void {
+    prevPlayer.x = sim.player.x;
+    prevPlayer.y = sim.player.y;
+    for (let i = 0; i < sim.bullets.items.length; i += 1) {
+      prevBulletX[i] = sim.bullets.items[i].x;
+      prevBulletY[i] = sim.bullets.items[i].y;
+    }
+    for (let i = 0; i < sim.enemyBullets.items.length; i += 1) {
+      prevEnemyBulletX[i] = sim.enemyBullets.items[i].x;
+      prevEnemyBulletY[i] = sim.enemyBullets.items[i].y;
+    }
   }
 
   const renderer: Renderer = {
@@ -113,18 +122,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       return scale;
     },
     resize,
-    capturePrevious(sim: SimulationState): void {
-      prevPlayer.x = sim.player.x;
-      prevPlayer.y = sim.player.y;
-      for (let i = 0; i < sim.bullets.items.length; i += 1) {
-        prevBulletX[i] = sim.bullets.items[i].x;
-        prevBulletY[i] = sim.bullets.items[i].y;
-      }
-      for (let i = 0; i < sim.enemyBullets.items.length; i += 1) {
-        prevEnemyBulletX[i] = sim.enemyBullets.items[i].x;
-        prevEnemyBulletY[i] = sim.enemyBullets.items[i].y;
-      }
-    },
+    capturePrevious,
     consumeEvents(sim: SimulationState): void {
       for (let i = 0; i < sim.events.count; i += 1) {
         const ev = sim.events.items[i];
@@ -148,52 +146,50 @@ export function createRenderer(root: HTMLElement): Renderer {
       }
       consumeSimEvents(fxState, sim.events);
     },
-    render(sim: SimulationState, alpha: number, dtMs: number, sticks: StickVisualState): void {
+    render(sim: SimulationState, alpha: number, dtMs: number, view: FrameUiState): void {
+      const now = performance.now();
       const x = prevPlayer.x + (sim.player.x - prevPlayer.x) * alpha;
       const y = prevPlayer.y + (sim.player.y - prevPlayer.y) * alpha;
+      if (sim.roomId !== lastRoomId) {
+        baseDirty = true;
+        lastRoomId = sim.roomId;
+      }
       if (baseDirty) {
         drawRoom(roomCtx, sim.roomGrid);
         roomCtx.drawImage(decalCanvas, 0, 0);
         baseDirty = false;
       }
-      worldCtx.drawImage(roomCanvas, 0, 0);
-      drawSigils(worldCtx, sim.sigils, performance.now());
-      drawEnemies(worldCtx, sim.enemies, performance.now());
-      drawScarf(worldCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
-      drawBullets(worldCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
-      drawBullets(worldCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
+      arenaCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+      arenaCtx.drawImage(roomCanvas, 0, 0);
+      drawSigils(arenaCtx, sim.sigils, now);
+      drawEnemies(arenaCtx, sim.enemies, now);
+      drawScarf(arenaCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
+      drawBullets(arenaCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
+      drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
-      drawCat(worldCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, performance.now());
+      drawCat(arenaCtx, x, y, sim.player.aim, speed, sim.player.demonFaceTicks, now);
+      arenaCtx.drawImage(vignetteCanvas, 0, 0);
+      updateAndDrawFx(arenaCtx, fxState, dtMs);
+
+      frameCtx.fillStyle = PAL.INK;
+      frameCtx.fillRect(0, 0, FRAME_W, FRAME_H);
+      let shakeX = 0;
+      let shakeY = 0;
       if (shakeTicks > 0) {
         const amount = shakeTicks >= 4 ? 1.4 : 0.7;
-        stage.style.transform = `translate(${Math.round(Math.sin(performance.now() / 17) * amount)}px, ${Math.round(Math.cos(performance.now() / 19) * amount)}px)`;
+        shakeX = Math.round(Math.sin(now / 17) * amount);
+        shakeY = Math.round(Math.cos(now / 19) * amount);
         shakeTicks -= 1;
-      } else {
-        stage.style.transform = '';
       }
-      worldCtx.drawImage(vignetteCanvas, 0, 0);
-      updateAndDrawFx(worldCtx, fxState, dtMs);
-      drawHud(worldCtx, sim.player);
-      const rect = stage.getBoundingClientRect();
-      drawSticks(
-        worldCtx,
-        sticks,
-        (clientX) => (clientX - rect.left) / scale,
-        (clientY) => (clientY - rect.top) / scale,
-      );
+      frameCtx.drawImage(arenaCanvas, ARENA_X + shakeX, ARENA_Y + shakeY);
+      drawFrameUi(frameCtx, sim, view, now);
     },
     reset(sim: SimulationState): void {
-      prevPlayer.x = sim.player.x;
-      prevPlayer.y = sim.player.y;
-      for (let i = 0; i < sim.bullets.items.length; i += 1) {
-        prevBulletX[i] = sim.bullets.items[i].x;
-        prevBulletY[i] = sim.bullets.items[i].y;
-      }
-      for (let i = 0; i < sim.enemyBullets.items.length; i += 1) {
-        prevEnemyBulletX[i] = sim.enemyBullets.items[i].x;
-        prevEnemyBulletY[i] = sim.enemyBullets.items[i].y;
-      }
+      capturePrevious(sim);
       clearFx(fxState);
+      decalCtx.clearRect(0, 0, ARENA_W, ARENA_H);
+      baseDirty = true;
+      lastRoomId = sim.roomId;
     },
     setParticlesEnabled(enabled: boolean): void {
       fxState.enabled = enabled;

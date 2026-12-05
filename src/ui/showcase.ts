@@ -19,7 +19,7 @@ export interface ShowcaseBar {
 
 const PRESETS: readonly { readonly name: string; readonly slots: readonly CharmId[] }[] = [
   { name: '卫星绞肉', slots: ['cracked_bell', 'orbit_whisker', 'catnip_ember'] },
-  { name: '四联邪教祭坛', slots: ['hairball_sac', 'pentagram_stamp', 'twin_button'] },
+  { name: '四联秘社祭坛', slots: ['hairball_sac', 'pentagram_stamp', 'twin_button'] },
   { name: '极速裂变巨炮', slots: ['cracked_bell', 'heavy_yarn', 'return_spool'] },
   { name: '隔墙弹球爆破', slots: ['ricochet_claw', 'hairball_sac', 'blood_fang'] },
 ];
@@ -72,7 +72,7 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   element.style.touchAction = 'manipulation';
 
   const title = document.createElement('div');
-  title.textContent = '邪教展演抽屉 F9';
+  title.textContent = '秘社展演抽屉 F9';
   title.style.color = PAL.GOLD;
   title.style.marginBottom = '2px';
   element.append(title);
@@ -128,7 +128,7 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
     statsToggle.textContent = statsVisible ? '隐藏FPS/弹幕' : '显示FPS/弹幕';
   });
 
-  root.append(toggleButton, element);
+  root.append(element);
 
   let open = false;
   function toggle(): void {

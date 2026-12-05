@@ -1,16 +1,18 @@
 import { PAL } from '../data/palette';
 import { PLAYER_MAX_SPEED } from '../data/tuning';
 
-function drawPentagram(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+function drawCatPawMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
   ctx.beginPath();
-  for (let i = 0; i <= 5; i += 1) {
-    const point = (i * 2) % 5;
-    const angle = Math.PI / 2 + (point / 5) * Math.PI * 2;
-    const x = cx + Math.cos(angle) * r;
-    const y = cy + Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy + r * 0.2, r * 0.3, 0, Math.PI * 2);
+  ctx.moveTo(cx - r * 0.3, cy - r * 0.15);
+  ctx.arc(cx - r * 0.3, cy - r * 0.15, r * 0.12, 0, Math.PI * 2);
+  ctx.moveTo(cx, cy - r * 0.25);
+  ctx.arc(cx, cy - r * 0.25, r * 0.12, 0, Math.PI * 2);
+  ctx.moveTo(cx + r * 0.3, cy - r * 0.15);
+  ctx.arc(cx + r * 0.3, cy - r * 0.15, r * 0.12, 0, Math.PI * 2);
   ctx.stroke();
 }
 
@@ -28,6 +30,7 @@ export function drawCat(
 
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
+  ctx.scale(1.35, 1.35);
   ctx.fillStyle = PAL.INK;
   ctx.globalAlpha = 0.5;
   ctx.beginPath();
@@ -48,10 +51,10 @@ export function drawCat(
 
   ctx.beginPath();
   ctx.moveTo(-8, -4);
-  ctx.lineTo(-6, -14);
-  ctx.lineTo(-2, -7);
-  ctx.lineTo(2, -7);
-  ctx.lineTo(6, -14);
+  ctx.lineTo(-12, -15);
+  ctx.lineTo(-3, -8);
+  ctx.lineTo(3, -8);
+  ctx.lineTo(12, -15);
   ctx.lineTo(8, -4);
   ctx.closePath();
   ctx.fill();
@@ -85,7 +88,7 @@ export function drawCat(
     ctx.restore();
     ctx.strokeStyle = PAL.CRIMSON;
     ctx.lineWidth = 1;
-    drawPentagram(ctx, faceX, -8 + faceY, 2.5);
+    drawCatPawMark(ctx, faceX, -8 + faceY, 2.5);
   } else if (blink) {
     ctx.strokeStyle = PAL.INK;
     ctx.lineWidth = 1;
@@ -106,6 +109,17 @@ export function drawCat(
   ctx.beginPath();
   ctx.moveTo(-2 + faceX, 2 + faceY);
   ctx.quadraticCurveTo(faceX, 3.5 + faceY, 2 + faceX, 2 + faceY);
+  for (const side of [-1, 1]) {
+    ctx.moveTo(side * 5 + faceX, 0 + faceY);
+    ctx.lineTo(side * 12 + faceX, -2 + faceY);
+    ctx.moveTo(side * 5 + faceX, 2 + faceY);
+    ctx.lineTo(side * 12 + faceX, 3 + faceY);
+  }
   ctx.stroke();
+  if (demonFaceTicks <= 0 && !blink) {
+    ctx.fillStyle = PAL.BONE;
+    ctx.fillRect(-4 + faceX, -4 + faceY, 1, 1);
+    ctx.fillRect(4 + faceX, -4 + faceY, 1, 1);
+  }
   ctx.restore();
 }
