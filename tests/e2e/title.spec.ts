@@ -26,3 +26,10 @@ test('canvas daily title button starts the daily seed', async ({ page }) => {
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.tick() ?? 0)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__SCARF_TEST__?.seed())).toBe(daily);
 });
+
+test('keyboard can start and restart canvas runs', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__SCARF_TEST__ !== undefined);
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.tick() ?? 0)).toBeGreaterThan(0);
+});

@@ -174,6 +174,16 @@ export function startApp(): void {
     if (event.key === 'F9') {
       event.preventDefault();
       showcase.toggle();
+      return;
+    }
+    if (!started || sim.phase !== 'playing') {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        startGame('random');
+      } else if (event.key.toLowerCase() === 'd') {
+        event.preventDefault();
+        startGame('daily');
+      }
     }
   });
 
