@@ -15,8 +15,9 @@ function validateSlots(slots: readonly (CharmId | null)[]): void {
   }
 }
 
-export function compilePipeline(id: number, slots: readonly (CharmId | null)[]): ScarfPipeline {
+export function compilePipeline(id: number, slots: readonly (CharmId | null)[], tiers?: readonly (1 | 2 | 3)[]): ScarfPipeline {
   validateSlots(slots);
+  const tierOf = (slot: number): 1 | 2 | 3 => tiers?.[slot] ?? 1;
   const segments: CompiledSegment[] = [];
   let start = 0;
   let segmentIndex = 0;
@@ -25,28 +26,46 @@ export function compilePipeline(id: number, slots: readonly (CharmId | null)[]):
     if (charm === null || CHARM_DEFS[charm].role !== 'trigger') continue;
     const modifierSlots: number[] = [];
     const modifierIds: CharmId[] = [];
+    const modifierTiers: (1 | 2 | 3)[] = [];
     for (let j = start; j < i; j += 1) {
       const mod = slots[j];
       if (mod !== null) {
         modifierSlots.push(j);
         modifierIds.push(mod);
+        modifierTiers.push(tierOf(j));
       }
     }
-    segments.push({ index: segmentIndex, startSlot: start, triggerSlot: i, triggerId: charm, modifierSlots, modifierIds });
+    segments.push({ index: segmentIndex, startSlot: start, triggerSlot: i, triggerId: charm, triggerTier: tierOf(i), modifierSlots, modifierIds, modifierTiers });
     segmentIndex += 1;
     start = i + 1;
   }
   const modifierSlots: number[] = [];
   const modifierIds: CharmId[] = [];
+  const modifierTiers: (1 | 2 | 3)[] = [];
   for (let j = start; j < slots.length; j += 1) {
     const mod = slots[j];
     if (mod !== null) {
       modifierSlots.push(j);
       modifierIds.push(mod);
+      modifierTiers.push(tierOf(j));
     }
   }
-  segments.push({ index: segmentIndex, startSlot: start, triggerSlot: -1, triggerId: null, modifierSlots, modifierIds });
+  segments.push({ index: segmentIndex, startSlot: start, triggerSlot: -1, triggerId: null, triggerTier: 1, modifierSlots, modifierIds, modifierTiers });
   return { id, slots: Array.from(slots), segments, refCount: 0 };
+}
+
+type Params = Readonly<Record<string, number | string | boolean>>;
+const tierParamsCache = new Map<CharmId, readonly [Params, Params, Params]>();
+export function tieredParams(id: CharmId, tier: 1 | 2 | 3): Params {
+  let cached = tierParamsCache.get(id);
+  if (cached === undefined) {
+    const def = CHARM_DEFS[id];
+    const t2: Params = Object.freeze({ ...def.params, ...(def.star2 ?? {}) });
+    const t3: Params = Object.freeze({ ...def.params, ...(def.star2 ?? {}), ...(def.star3 ?? {}) });
+    cached = [def.params, t2, t3] as const;
+    tierParamsCache.set(id, cached);
+  }
+  return cached[tier - 1];
 }
 
 export function compileEmptyPipeline(id: number, slots: readonly (CharmId | null)[]): ScarfPipeline {

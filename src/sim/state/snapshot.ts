@@ -86,8 +86,10 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
           startSlot: segment.startSlot,
           triggerSlot: segment.triggerSlot,
           triggerId: segment.triggerId,
+          triggerTier: segment.triggerTier,
           modifierIds: Array.from(segment.modifierIds),
           modifierSlots: Array.from(segment.modifierSlots),
+          modifierTiers: Array.from(segment.modifierTiers),
         });
       }
       pipelines.push({
@@ -230,7 +232,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     pickups: sim.pickups.map((p) => ({ x: p.x, y: p.y, kind: p.kind, charmIndex: p.charmIndex, magnetized: p.magnetized ?? false })),
     items: { can: sim.items.can, catnip: sim.items.catnip },
     turrets: sim.turrets.map((t) => ({ ...t })),
-    sigils: sim.sigils.map((s) => ({ x: s.x, y: s.y, radius: s.radius, ticksLeft: s.ticksLeft, tickTimer: s.tickTimer, tickDamage: s.tickDamage })),
+    sigils: sim.sigils.map((s) => ({ x: s.x, y: s.y, radius: s.radius, ticksLeft: s.ticksLeft, tickTimer: s.tickTimer, tickDamage: s.tickDamage, tier: s.tier, zapTimer: s.zapTimer, zapDamage: s.zapDamage, zapInterval: s.zapInterval, slowInside: s.slowInside })),
     boss: sim.boss,
     events: { count: sim.events.count, dropped: sim.events.dropped, items: eventItems },
     scarf: {

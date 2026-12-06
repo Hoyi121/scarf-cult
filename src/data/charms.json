@@ -19,6 +19,15 @@
       "primaryColor": "#D9A74A",
       "accentColor": "#F2E8D5",
       "vfxOnTrigger": "bone_cross_burst_6px"
+    },
+    "star2": {
+      "spawnCount": 4,
+      "damageScale": 0.75
+    },
+    "star3": {
+      "spawnCount": 5,
+      "damageScale": 0.85,
+      "childHoming": 2.5
     }
   },
   {
@@ -41,6 +50,16 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#D92B3A",
       "vfxOnTrigger": "red_slash_spark"
+    },
+    "star2": {
+      "spawnCount": 2,
+      "damageScale": 1.5
+    },
+    "star3": {
+      "spawnCount": 2,
+      "damageScale": 1.9,
+      "speedScale": 1.25,
+      "childHoming": 3
     }
   },
   {
@@ -63,6 +82,17 @@
       "primaryColor": "#D92B3A",
       "accentColor": "#141013",
       "vfxOnTrigger": "crimson_splat_pulse_8hz"
+    },
+    "star2": {
+      "spawnCount": 5,
+      "damageScale": 0.8
+    },
+    "star3": {
+      "spawnCount": 5,
+      "damageScale": 0.9,
+      "tarRadius": 30,
+      "tarDurationSec": 1.6,
+      "tarTickDamage": 3
     }
   },
   {
@@ -86,6 +116,16 @@
       "primaryColor": "#141013",
       "accentColor": "#D9A74A",
       "vfxOnTrigger": "cat_ghost_wisp"
+    },
+    "star2": {
+      "spawnCount": 3,
+      "damageScale": 1.25
+    },
+    "star3": {
+      "spawnCount": 3,
+      "damageScale": 1.45,
+      "homingStrength": 7,
+      "speedScale": 1.15
     }
   },
   {
@@ -106,6 +146,16 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#D92B3A",
       "bulletOverlay": "dual_red_pupil"
+    },
+    "star2": {
+      "countMult": 2,
+      "spreadDeg": 8,
+      "damageMult": 0.83
+    },
+    "star3": {
+      "countMult": 3,
+      "spreadDeg": 22,
+      "damageMult": 1.0
     }
   },
   {
@@ -126,6 +176,18 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#D92B3A",
       "bulletOverlay": "crimson_jagged_outline"
+    },
+    "star2": {
+      "flatDamageAdd": 16,
+      "pierceAdd": 1,
+      "lifetimeMult": 0.8
+    },
+    "star3": {
+      "flatDamageAdd": 20,
+      "pierceAdd": 2,
+      "knockbackAdd": 120,
+      "bleedDurationSec": 2,
+      "orbDamageScale": 0.4
     }
   },
   {
@@ -147,6 +209,20 @@
       "primaryColor": "#D92B3A",
       "accentColor": "#141013",
       "bulletOverlay": "rotating_yarn_lines"
+    },
+    "star2": {
+      "radiusMult": 2.3,
+      "damageMult": 2.2,
+      "pierceAdd": 1,
+      "knockbackAdd": 60
+    },
+    "star3": {
+      "radiusMult": 2.5,
+      "damageMult": 2.6,
+      "pierceAdd": 4,
+      "speedMult": 0.5,
+      "shockRadius": 64,
+      "shockDamageScale": 0.5
     }
   },
   {
@@ -168,6 +244,17 @@
       "primaryColor": "#D9A74A",
       "accentColor": "#F2E8D5",
       "bulletOverlay": "elongated_streak_trail"
+    },
+    "star2": {
+      "speedMult": 2.4,
+      "pierceAdd": 3,
+      "damageMult": 0.95
+    },
+    "star3": {
+      "speedMult": 2.7,
+      "pierceAdd": 4,
+      "damageMult": 1.1,
+      "radiusMult": 0.55
     }
   },
   {
@@ -189,6 +276,17 @@
       "primaryColor": "#D9A74A",
       "accentColor": "#D92B3A",
       "bulletOverlay": "tether_dashed_purple_1px"
+    },
+    "star2": {
+      "returnAccel": 1260,
+      "returnDamageMult": 1.4,
+      "lifetimeAddSec": 0.8
+    },
+    "star3": {
+      "returnAccel": 1400,
+      "returnDamageMult": 1.6,
+      "lifetimeAddSec": 1.0,
+      "grazeOnPass": 1
     }
   },
   {
@@ -209,6 +307,17 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#3B3142",
       "bulletOverlay": "crimson_orbit_afterimage"
+    },
+    "star2": {
+      "orbitRadiusPx": 76,
+      "angularVelRad": 7.2,
+      "lifetimeAddSec": 1.2
+    },
+    "star3": {
+      "orbitRadiusPx": 76,
+      "angularVelRad": 8.5,
+      "lifetimeAddSec": 1.4,
+      "twinOrbit": 1
     }
   },
   {
@@ -231,6 +340,16 @@
       "primaryColor": "#3B3142",
       "accentColor": "#D92B3A",
       "vfxOnHit": "3px_red_gold_flame"
+    },
+    "star2": {
+      "burnTickDamage": 6,
+      "burnDurationSec": 3.6
+    },
+    "star3": {
+      "burnTickDamage": 8,
+      "maxStacks": 5,
+      "slowRatio": 0.35,
+      "burnDurationSec": 4.0
     }
   },
   {
@@ -253,6 +372,17 @@
       "primaryColor": "#D92B3A",
       "accentColor": "#141013",
       "vfxOnExpire": "pixel_catpaw_star_ring_1px"
+    },
+    "star2": {
+      "sigilRadiusPx": 55,
+      "durationSec": 2.9
+    },
+    "star3": {
+      "sigilRadiusPx": 60,
+      "durationSec": 3.2,
+      "zapDamage": 9,
+      "zapIntervalSec": 1.0,
+      "slowInside": 1
     }
   },
   {
@@ -274,6 +404,14 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#D9A74A",
       "vfxOnTrigger": "mirror_flash_4px"
+    },
+    "star2": {
+      "damageScale": 1.0
+    },
+    "star3": {
+      "damageScale": 1.0,
+      "spawnCount": 4,
+      "crossFire": 1
     }
   },
   {
@@ -294,6 +432,16 @@
       "primaryColor": "#3B3142",
       "accentColor": "#D9A74A",
       "vfxOnTravel": "tiny_dark_orbit"
+    },
+    "star2": {
+      "pullRadiusPx": 92
+    },
+    "star3": {
+      "pullRadiusPx": 92,
+      "pullForce": 170,
+      "crushRadius": 26,
+      "crushDamage": 2,
+      "crushIntervalTicks": 18
     }
   },
   {
@@ -315,6 +463,15 @@
       "primaryColor": "#D9A74A",
       "accentColor": "#F2E8D5",
       "vfxOnTrigger": "gold_zigzag_3px"
+    },
+    "star2": {
+      "chainCount": 3,
+      "chainDamageRatio": 0.65
+    },
+    "star3": {
+      "chainCount": 5,
+      "chainDamageRatio": 0.7,
+      "paralyzeTicks": 15
     }
   },
   {
@@ -338,6 +495,15 @@
       "primaryColor": "#D92B3A",
       "accentColor": "#D9A74A",
       "vfxOnExpire": "tiny_cat_scarecrow"
+    },
+    "star2": {
+      "turretDurationSec": 2.4,
+      "maxShots": 3
+    },
+    "star3": {
+      "turretDurationSec": 2.8,
+      "maxShots": 4,
+      "volleyCount": 2
     }
   },
   {
@@ -361,6 +527,17 @@
       "primaryColor": "#F2E8D5",
       "accentColor": "#141013",
       "vfxOnFire": "rolling_bone_pips"
+    },
+    "star2": {
+      "damageMin": 0.9,
+      "damageMax": 2.5
+    },
+    "star3": {
+      "damageMin": 1.2,
+      "damageMax": 3.2,
+      "critThreshold": 2.2,
+      "critExplosionRadius": 52,
+      "critExplosionScale": 0.6
     }
   },
   {
@@ -381,6 +558,15 @@
       "primaryColor": "#D92B3A",
       "accentColor": "#3B3142",
       "vfxOnHeal": "red_thread_absorb"
+    },
+    "star2": {
+      "killsPerHeal": 6,
+      "bossHitsPerHeal": 18
+    },
+    "star3": {
+      "killsPerHeal": 6,
+      "bossHitsPerHeal": 18,
+      "overhealToShield": 1
     }
   }
 ]

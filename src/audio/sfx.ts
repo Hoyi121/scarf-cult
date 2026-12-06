@@ -1,5 +1,5 @@
 import { SFX, type SfxId } from '../data/sfx.data';
-import { EV_DOOR, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { EV_AWAKEN, EV_DOOR, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
 import { BgmPlayer, type BgmMode } from './bgm';
 import { VoiceBank } from './voices';
 
@@ -10,12 +10,13 @@ const MIN_REPLAY_MS: Readonly<Record<SfxId, number>> = {
   hit: 90,
   player_hit: 0,
   door: 0,
+  awaken: 0,
 };
 
 export class SfxPlayer {
   readonly voices = new VoiceBank();
   private readonly bgm = new BgmPlayer(this.voices);
-  private readonly lastPlayedMs: Record<SfxId, number> = { fire: -1000, wall: -1000, graze: -1000, hit: -1000, player_hit: -1000, door: -1000 };
+  private readonly lastPlayedMs: Record<SfxId, number> = { fire: -1000, wall: -1000, graze: -1000, hit: -1000, player_hit: -1000, door: -1000, awaken: -1000 };
 
   unlock(): void {
     this.voices.unlock();
@@ -51,6 +52,7 @@ export class SfxPlayer {
       else if (type === EV_HIT) this.play('hit');
       else if (type === EV_PLAYER_HIT) this.play('player_hit');
       else if (type === EV_DOOR) this.play('door');
+      else if (type === EV_AWAKEN) this.play('awaken');
     }
   }
 }

@@ -62,6 +62,7 @@ export interface TurretState {
   ticksLeft: number;
   fireTimer: number;
   shots: number;
+  tier: 1 | 2 | 3;
   damageScale: number;
   pipelineId: number;
   segment: number;

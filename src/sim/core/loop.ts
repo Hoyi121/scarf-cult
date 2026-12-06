@@ -14,7 +14,7 @@ import type { BulletEntity, BulletPool } from '../bullets/types';
 import { moveBulletWithWalls } from '../bullets/motion';
 import { circleHitsSolid, type TileGrid } from '../collision/tiles';
 import { angleFromQuantum, cosApprox, normalizeAngle, sinApprox, HALF_PI, atan2Approx } from '../math/trig';
-import { CHARM_DEFS, compilePipeline } from '../pipeline/compile';
+import { CHARM_DEFS, compilePipeline, tieredParams } from '../pipeline/compile';
 import { draftForSegment, segmentHas, type BulletDraft } from '../pipeline/draft';
 import type { ScarfPipeline, CharmId, CompiledSegment } from '../pipeline/types';
 import { moveCircleAxisSeparated, movePlayer } from '../player/move';
@@ -30,7 +30,7 @@ import { generateDungeon, oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
 import { cardFromId, cardId, rollDraftIds, type DraftState } from '../pipeline/gacha';
 import { addSigil } from '../sigils';
-import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import { clearEvents, EV_AWAKEN, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -185,7 +185,8 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
   const next = pipeline.segments[parent.segment + 1];
   if (next === undefined) return;
   const draft = draftForSegment(next, 0.6 + sim.rng.combat.next() * 1.5);
-  const params = charmParams(triggerId);
+  const triggerTier = segment.triggerTier;
+  const params = charmParams(triggerId, triggerTier);
   const count = Math.max(1, Math.round(numberParam(params, 'spawnCount', 1)));
   const copies = Math.max(1, Math.round(draft.count));
   const damageScale = numberParam(params, 'damageScale', 1);
@@ -211,7 +212,8 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
         baseAngle = atan2Approx(-parent.vy, -parent.vx);
       }
     } else if (triggerId === 'mirror_yarn') {
-      baseAngle = atan2Approx(-parent.vy, -parent.vx);
+      const reflected = atan2Approx(-parent.vy, -parent.vx);
+      baseAngle = triggerTier >= 3 && numberParam(params, 'crossFire', 0) === 1 ? reflected + i * HALF_PI : reflected;
     } else if (triggerId === 'soul_collar') {
       const target = nearestEnemy(sim, parent.x, parent.y);
       const base = target === null ? parent.originAngle : atan2Approx(target.y - parent.y, target.x - parent.x);
@@ -237,12 +239,49 @@ function spawnTriggerChildren(sim: StepSimulationState, parent: BulletEntity, mo
         child.ignoreUntil = (sim.tick + 8) as typeof sim.tick;
       }
       if (triggerId === 'soul_collar') child.charmState[5] = numberParam(params, 'homingStrength', 4.5);
+      if (triggerId === 'cracked_bell' && triggerTier >= 3) child.charmState[5] = numberParam(params, 'childHoming', 2.5);
+      if (triggerId === 'ricochet_claw' && triggerTier >= 3 && mode === 'wall') child.charmState[5] = numberParam(params, 'childHoming', 3);
+      child.charmState[6] = draft.crit;
+      if (segmentHas(next, 'orbit_whisker') && modifierTier(next, 'orbit_whisker') >= 3 && numberParam(charmParams('orbit_whisker', 3), 'twinOrbit', 0) === 1) {
+        sim.scratchFireSpec.id = sim.nextEntityId;
+        sim.nextEntityId += 1;
+        const twin = spawnBullet(sim.bullets, sim.scratchFireSpec);
+        if (twin !== null) {
+          pipeline.refCount += 1;
+          configureTravelState(sim, twin);
+          twin.charmState[0] = 2;
+          twin.charmState[6] = draft.crit;
+        }
+      }
     }
   }
 }
 
-function charmParams(id: CharmId): Readonly<Record<string, number | string | boolean>> {
-  return CHARM_DEFS[id].params;
+function charmParams(id: CharmId, tier: 1 | 2 | 3 = 1): Readonly<Record<string, number | string | boolean>> {
+  return tieredParams(id, tier);
+}
+
+function modifierTier(segment: CompiledSegment, id: CharmId): 1 | 2 | 3 {
+  const idx = segment.modifierIds.indexOf(id);
+  if (idx < 0) return 1;
+  return segment.modifierTiers[idx] ?? 1;
+}
+
+function aoeDamage(sim: StepSimulationState, x: number, y: number, radius: number, damage: number, excludeId: number): void {
+  let enemyIndex = sim.enemies.liveHead;
+  while (enemyIndex >= 0) {
+    const enemy = sim.enemies.items[enemyIndex];
+    const next = enemy.nextLive;
+    const dx = enemy.x - x;
+    const dy = enemy.y - y;
+    if (enemy.id !== excludeId && enemy.alive && dx * dx + dy * dy <= radius * radius) {
+      enemy.hp -= damage;
+      enemy.flashTicks = Math.max(enemy.flashTicks, 4);
+      pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
+      if (enemy.hp <= 0) killEnemy(sim, enemy);
+    }
+    enemyIndex = next;
+  }
 }
 function numberParam(params: Readonly<Record<string, number | string | boolean>>, key: string, fallback: number): number {
   const value = params[key];
@@ -263,7 +302,7 @@ function hasHitId(b: BulletEntity, id: number): boolean {
 function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
   const segment = segmentFor(sim, b);
   if (segment.triggerId === 'mimic_stitch') {
-    const params = charmParams('mimic_stitch');
+    const params = charmParams('mimic_stitch', segment.triggerTier);
     if (sim.turrets.length < Math.round(numberParam(params, 'maxActiveTurrets', 6)) && pipelineFor(sim, b).segments[b.segment + 1] !== undefined) {
       sim.turrets.push({
         x: b.x,
@@ -271,6 +310,7 @@ function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
         ticksLeft: Math.round(numberParam(params, 'turretDurationSec', 1.8) * 60),
         fireTimer: 0,
         shots: 0,
+        tier: segment.triggerTier,
         damageScale: numberParam(params, 'damageScale', 0.75),
         pipelineId: b.pipelineId,
         segment: b.segment + 1,
@@ -278,8 +318,23 @@ function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
     }
   }
   if (segment.triggerId !== 'mimic_stitch') spawnTriggerChildren(sim, b, 'expire');
+  if (segment.triggerId === 'hairball_sac' && segment.triggerTier >= 3) {
+    const params = charmParams('hairball_sac', 3);
+    addSigil(
+      sim.sigils,
+      b.x,
+      b.y,
+      numberParam(params, 'tarRadius', 30),
+      Math.round(numberParam(params, 'tarDurationSec', 1.6) * 60),
+      30,
+      numberParam(params, 'tarTickDamage', 3),
+      12,
+      1,
+    );
+  }
   if (segmentHas(segment, 'pentagram_stamp')) {
-    const params = charmParams('pentagram_stamp');
+    const stampTier = modifierTier(segment, 'pentagram_stamp');
+    const params = charmParams('pentagram_stamp', stampTier);
     addSigil(
       sim.sigils,
       b.x,
@@ -289,6 +344,10 @@ function processExpiredBullet(sim: StepSimulationState, b: BulletEntity): void {
       Math.round(numberParam(params, 'tickIntervalSec', 0.4) * 60),
       numberParam(params, 'tickDamage', 6),
       Math.round(numberParam(params, 'maxActiveSigils', 12)),
+      stampTier,
+      numberParam(params, 'zapDamage', 0),
+      Math.max(1, Math.round(numberParam(params, 'zapIntervalSec', 1) * 60)),
+      Math.round(numberParam(params, 'slowInside', 0)),
     );
   }
 }
@@ -314,7 +373,7 @@ function swapOrCompile(sim: StepSimulationState, slots: readonly (CharmId | null
     }
   }
   if (selected < 0) return false;
-  const compiled = compilePipeline(selected, slots);
+  const compiled = compilePipeline(selected, slots, sim.player.slotTiers);
   sim.pipelines[selected] = compiled;
   sim.pipeline = compiled;
   return true;
@@ -343,6 +402,18 @@ function firePipeline(sim: StepSimulationState): boolean {
     }
     sim.pipeline.refCount += 1;
     configureTravelState(sim, spawned);
+    spawned.charmState[6] = draft.crit;
+    if (segmentHas(segment, 'orbit_whisker') && modifierTier(segment, 'orbit_whisker') >= 3 && numberParam(charmParams('orbit_whisker', 3), 'twinOrbit', 0) === 1) {
+      sim.scratchFireSpec.id = sim.nextEntityId;
+      sim.nextEntityId += 1;
+      const twin = spawnBullet(sim.bullets, sim.scratchFireSpec);
+      if (twin !== null) {
+        sim.pipeline.refCount += 1;
+        configureTravelState(sim, twin);
+        twin.charmState[0] = 2;
+        twin.charmState[6] = draft.crit;
+      }
+    }
     fired = true;
     pushEvent(sim.events, EV_FIRE, spawned.x, spawned.y, angle, Math.floor(sim.rng.fx.next() * 4294967295));
   }
@@ -364,7 +435,7 @@ function firePipeline(sim: StepSimulationState): boolean {
 
 function applyBurn(segment: CompiledSegment, enemy: EnemyEntity): void {
   if (!segmentHas(segment, 'catnip_ember')) return;
-  const params = charmParams('catnip_ember');
+  const params = charmParams('catnip_ember', modifierTier(segment, 'catnip_ember'));
   const wasBurning = enemy.burnTicks > 0;
   enemy.burnTicks = Math.max(enemy.burnTicks, Math.round(numberParam(params, 'burnDurationSec', 3) * 60));
   if (!wasBurning) enemy.burnTickTimer = Math.max(1, Math.round(numberParam(params, 'burnTickIntervalSec', 0.5) * 60));
@@ -375,7 +446,7 @@ function applyBurn(segment: CompiledSegment, enemy: EnemyEntity): void {
 function applyStaticChain(sim: StepSimulationState, b: BulletEntity, source: EnemyEntity): void {
   const segment = segmentFor(sim, b);
   if (segment.triggerId !== 'static_fur') return;
-  const params = charmParams('static_fur');
+  const params = charmParams('static_fur', segment.triggerTier);
   const radius = numberParam(params, 'chainRadiusPx', 76);
   const maxTargets = Math.max(1, Math.round(numberParam(params, 'chainCount', 2)));
   const damage = b.damage * numberParam(params, 'chainDamageRatio', 0.5);
@@ -388,17 +459,25 @@ function applyStaticChain(sim: StepSimulationState, b: BulletEntity, source: Ene
     if (enemy !== source && enemy.alive && dx * dx + dy * dy <= radius * radius) targets.push(enemy);
     index = enemy.nextLive;
   }
+  const paralyze = Math.round(numberParam(params, 'paralyzeTicks', 0));
   for (const enemy of targets) {
     enemy.hp -= damage;
     enemy.flashTicks = 5;
+    if (paralyze > 0) {
+      enemy.slowTicks = Math.max(enemy.slowTicks, paralyze);
+      enemy.vx = 0;
+      enemy.vy = 0;
+    }
     pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
     if (enemy.hp <= 0) killEnemy(sim, enemy);
   }
 }
 
 function grantYarnLeech(sim: StepSimulationState, bossHit: boolean): void {
-  if (!sim.player.charms.includes('yarn_leech')) return;
-  const params = charmParams('yarn_leech');
+  const slot = sim.player.charms.indexOf('yarn_leech');
+  if (slot < 0) return;
+  const tier = sim.player.slotTiers[slot];
+  const params = charmParams('yarn_leech', tier);
   if (bossHit) sim.counters.leechBossHits += 1;
   else sim.counters.leechKills += 1;
   const bossNeed = Math.max(1, Math.round(numberParam(params, 'bossHitsPerHeal', 24)));
@@ -406,7 +485,12 @@ function grantYarnLeech(sim: StepSimulationState, bossHit: boolean): void {
   if (sim.counters.leechBossHits >= bossNeed || sim.counters.leechKills >= killNeed) {
     sim.counters.leechBossHits = 0;
     sim.counters.leechKills = 0;
-    sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + numberParam(params, 'healAmount', 1));
+    const heal = numberParam(params, 'healAmount', 1);
+    if (tier >= 3 && numberParam(params, 'overhealToShield', 0) === 1 && sim.player.hp >= sim.player.maxHp) {
+      gainShield(sim, heal * 2);
+    } else {
+      sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + heal);
+    }
   }
 }
 
@@ -448,12 +532,54 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
       }
       pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
       applyStaticChain(sim, b, enemy);
+      const fangTier = modifierTier(segment, 'blood_fang');
+      if (fangTier >= 3 && segmentHas(segment, 'blood_fang')) {
+        enemy.burnTicks = Math.max(enemy.burnTicks, Math.round(numberParam(charmParams('blood_fang', 3), 'bleedDurationSec', 2) * 60));
+        enemy.burnStacks = Math.max(1, enemy.burnStacks);
+        if (enemy.burnTickTimer <= 0) enemy.burnTickTimer = 30;
+      }
+      if (b.charmState[6] === 1 && segmentHas(segment, 'bone_dice') && modifierTier(segment, 'bone_dice') >= 3) {
+        const diceParams = charmParams('bone_dice', 3);
+        aoeDamage(sim, b.x, b.y, numberParam(diceParams, 'critExplosionRadius', 52), damage * numberParam(diceParams, 'critExplosionScale', 0.6), enemy.id);
+      }
       if (enemy.kind === 'grand_vacuum' || enemy.kind === 'grand_clipper') grantYarnLeech(sim, true);
       let killed = false;
       if (enemy.hp <= 0) {
         killed = true;
         sim.hitstop = 2;
         killEnemy(sim, enemy);
+        if (fangTier >= 3 && segmentHas(segment, 'blood_fang') && b.generation < MAX_GENERATION) {
+          const orbDamage = damage * numberParam(charmParams('blood_fang', 3), 'orbDamageScale', 0.4);
+          for (let orb = 0; orb < 2; orb += 1) {
+            const spec = sim.scratchFireSpec;
+            spec.id = sim.nextEntityId;
+            sim.nextEntityId += 1;
+            spec.owner = 'player';
+            spec.generation = MAX_GENERATION;
+            spec.pipelineId = b.pipelineId;
+            spec.segment = b.segment;
+            spec.x = enemy.x;
+            spec.y = enemy.y;
+            const orbAngle = orb === 0 ? 0 : Math.PI;
+            spec.vx = cosApprox(orbAngle) * 2.2;
+            spec.vy = sinApprox(orbAngle) * 2.2;
+            spec.z = 0;
+            spec.vz = 0;
+            spec.originAngle = orbAngle;
+            spec.radius = 3;
+            spec.damage = orbDamage;
+            spec.life = 90;
+            spec.pierce = 0;
+            spec.knockback = 0;
+            spec.tick = sim.tick;
+            const orbBullet = spawnBullet(sim.bullets, spec);
+            if (orbBullet !== null) {
+              const pipeline = pipelineFor(sim, b);
+              pipeline.refCount += 1;
+              orbBullet.charmState[5] = 5;
+            }
+          }
+        }
       }
       spawnTriggerChildren(sim, b, killed ? 'kill' : 'hit');
       addHitId(b, enemy.id);
@@ -471,12 +597,16 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
 function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
   const segment = segmentFor(sim, b);
   if (segmentHas(segment, 'gravity_knot')) {
-    const params = charmParams('gravity_knot');
+    const gravTier = modifierTier(segment, 'gravity_knot');
+    const params = charmParams('gravity_knot', gravTier);
     const radius = numberParam(params, 'pullRadiusPx', 68);
     const pull = numberParam(params, 'pullForce', 140) / 60;
+    const crushRadius = numberParam(params, 'crushRadius', 0);
+    const crushInterval = Math.max(1, Math.round(numberParam(params, 'crushIntervalTicks', 18)));
     let enemyIndex = sim.enemies.liveHead;
     while (enemyIndex >= 0) {
       const enemy = sim.enemies.items[enemyIndex];
+      const nextEnemy = enemy.nextLive;
       const dx = b.x - enemy.x;
       const dy = b.y - enemy.y;
       const d2 = dx * dx + dy * dy;
@@ -485,11 +615,17 @@ function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
         enemy.vx += (dx / dist) * pull;
         enemy.vy += (dy / dist) * pull;
       }
-      enemyIndex = enemy.nextLive;
+      if (gravTier >= 3 && crushRadius > 0 && enemy.alive && d2 <= crushRadius * crushRadius && sim.tick % crushInterval === 0) {
+        enemy.hp -= numberParam(params, 'crushDamage', 2);
+        enemy.flashTicks = Math.max(enemy.flashTicks, 3);
+        if (enemy.hp <= 0) killEnemy(sim, enemy);
+      }
+      enemyIndex = nextEnemy;
     }
   }
   if (segmentHas(segment, 'return_spool')) {
-    const params = charmParams('return_spool');
+    const spoolTier = modifierTier(segment, 'return_spool');
+    const params = charmParams('return_spool', spoolTier);
     const turnTick = Math.round(numberParam(params, 'turnTimeSec', 0.35) * 60);
     if (b.elapsed >= turnTick && b.charmState[1] === 1) {
       b.charmState[1] = 2;
@@ -497,8 +633,10 @@ function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
       b.vy = -b.vy;
       b.hitIds.fill(0);
       b.hitCursor = 0;
+      const returnMult = numberParam(params, 'returnDamageMult', 1);
+      if (returnMult !== 1) b.damage *= returnMult;
     }
-    if (b.charmState[1] === 2) {
+    if (b.charmState[1] === 2 || b.charmState[1] === 3) {
       const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
       const dx = sim.player.x - b.x;
       const dy = sim.player.y - b.y;
@@ -506,6 +644,17 @@ function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
       const steer = Math.min(1, numberParam(params, 'returnAccel', 900) / 60 / speed);
       b.vx += ((dx / dist) * speed - b.vx) * steer;
       b.vy += ((dy / dist) * speed - b.vy) * steer;
+      if (spoolTier >= 3 && b.charmState[1] === 2 && numberParam(params, 'grazeOnPass', 0) === 1) {
+        for (let i = 0; i < sim.scarf.x.length - 1; i += 1) {
+          const d2 = distancePointToSegmentSq(b.x, b.y, sim.scarf.x[i], sim.scarf.y[i], sim.scarf.x[i + 1], sim.scarf.y[i + 1]);
+          if (d2 <= 20 * 20) {
+            b.charmState[1] = 3;
+            sim.player.grazeChargeTicks = Math.max(sim.player.grazeChargeTicks, 45);
+            sim.player.grazeCooldownDiscount = true;
+            break;
+          }
+        }
+      }
     }
   }
   if (b.charmState[5] > 0) {
@@ -525,10 +674,11 @@ function applyTravel(sim: StepSimulationState, b: BulletEntity): void {
 function moveBullet(sim: StepSimulationState, b: BulletEntity): void {
   const segment = segmentFor(sim, b);
   if (segmentHas(segment, 'orbit_whisker')) {
-    const params = charmParams('orbit_whisker');
+    const orbitTier = modifierTier(segment, 'orbit_whisker');
+    const params = charmParams('orbit_whisker', orbitTier);
     const radius = numberParam(params, 'orbitRadiusPx', 56);
     const angular = numberParam(params, 'angularVelRad', 6.5) / 60;
-    b.charmState[4] = normalizeAngle(b.charmState[4] + angular);
+    b.charmState[4] = normalizeAngle(b.charmState[4] + (b.charmState[0] === 2 ? -angular : angular));
     const centerX = b.generation === 0 ? sim.player.x : b.charmState[2];
     const centerY = b.generation === 0 ? sim.player.y : b.charmState[3];
     const nx = centerX + cosApprox(b.charmState[4]) * radius;
@@ -695,6 +845,7 @@ export function grantCharm(sim: StepSimulationState, charm: CharmId): boolean {
           sim.awakenTicks = 27;
           sim.awakenCharm = charm;
           sim.hitstop = Math.max(sim.hitstop, 2);
+          pushEvent(sim.events, EV_AWAKEN, sim.player.x, sim.player.y, i, 3);
         }
       } else {
         sim.player.coins += 5;
@@ -1430,7 +1581,7 @@ function updateTurrets(sim: StepSimulationState): void {
       if (turret.ticksLeft <= 0) sim.turrets.splice(i, 1);
       continue;
     }
-    const params = charmParams('mimic_stitch');
+    const params = charmParams('mimic_stitch', turret.tier);
     const maxShots = Math.max(1, Math.round(numberParam(params, 'maxShots', 2)));
     if (turret.shots < maxShots && turret.fireTimer >= Math.max(1, Math.round(numberParam(params, 'fireIntervalSec', 0.7) * 60))) {
       turret.fireTimer = 0;
@@ -1442,15 +1593,20 @@ function updateTurrets(sim: StepSimulationState): void {
         const spread = draft.spreadDeg * Math.PI / 180;
         const shotsThisVolley = Math.min(draft.count, maxShots - turret.shots);
         const angleStep = draft.count > 1 ? spread / Math.max(1, draft.count - 1) : 0;
+        const volleyCount = Math.max(1, Math.round(numberParam(params, 'volleyCount', 1)));
         for (let shot = 0; shot < shotsThisVolley; shot += 1) {
           const angle = baseAngle + (shot - (shotsThisVolley - 1) / 2) * angleStep;
-          fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, angle, 0, 0);
-          const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
-          if (child !== null) {
-            pipeline.refCount += 1;
-            configureTravelState(sim, child);
-            turret.shots += 1;
+          for (let volley = 0; volley < volleyCount; volley += 1) {
+            const volleyAngle = angle + (volleyCount > 1 ? (volley - (volleyCount - 1) / 2) * 0.09 : 0);
+            fillSpawnSpec(sim, sim.scratchFireSpec, draft, 1, turret.pipelineId, turret.segment, turret.x, turret.y, volleyAngle, 0, 0);
+            const child = spawnBullet(sim.bullets, sim.scratchFireSpec);
+            if (child !== null) {
+              pipeline.refCount += 1;
+              configureTravelState(sim, child);
+              child.charmState[6] = draft.crit;
+            }
           }
+          turret.shots += 1;
         }
       }
     }
@@ -1474,11 +1630,32 @@ function updateSigils(sim: StepSimulationState): void {
         if (dx * dx + dy * dy <= sigil.radius * sigil.radius) {
           enemy.hp -= sigil.tickDamage;
           enemy.flashTicks = 4;
+          if (sigil.slowInside > 0) enemy.slowTicks = Math.max(enemy.slowTicks, 21);
           if (enemy.hp <= 0) {
             killEnemy(sim, enemy);
           }
         }
         enemyIndex = next;
+      }
+    }
+    if (sigil.zapDamage > 0) {
+      sigil.zapTimer -= 1;
+      if (sigil.zapTimer <= 0) {
+        sigil.zapTimer = sigil.zapInterval;
+        let enemyIndex = sim.enemies.liveHead;
+        while (enemyIndex >= 0) {
+          const enemy = sim.enemies.items[enemyIndex];
+          const next = enemy.nextLive;
+          const dx = enemy.x - sigil.x;
+          const dy = enemy.y - sigil.y;
+          if (enemy.alive && dx * dx + dy * dy <= sigil.radius * sigil.radius) {
+            enemy.hp -= sigil.zapDamage;
+            enemy.flashTicks = 6;
+            pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, sigil.zapDamage);
+            if (enemy.hp <= 0) killEnemy(sim, enemy);
+          }
+          enemyIndex = next;
+        }
       }
     }
     if (sigil.ticksLeft <= 0) sim.sigils.splice(i, 1);
@@ -1566,6 +1743,10 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     if (b.ending === 'wall') {
       const segment = segmentFor(sim, b);
       if (segment.triggerId === 'ricochet_claw') spawnTriggerChildren(sim, b, 'wall');
+      if (segmentHas(segment, 'heavy_yarn') && modifierTier(segment, 'heavy_yarn') >= 3) {
+        const heavyParams = charmParams('heavy_yarn', 3);
+        aoeDamage(sim, b.x, b.y, numberParam(heavyParams, 'shockRadius', 64), b.damage * numberParam(heavyParams, 'shockDamageScale', 0.5), -1);
+      }
       pushEvent(sim.events, EV_WALL, b.x, b.y, b.id, 0);
     }
 

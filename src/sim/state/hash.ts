@@ -75,7 +75,12 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashInt32(h, b.ignoreUntil);
     for (let j = 0; j < b.hitIds.length; j += 1) h = hashInt32(h, b.hitIds[j]);
     h = hashInt32(h, b.hitCursor);
-    for (let j = 0; j < b.charmState.length; j += 1) h = hashFloat64(h, b.charmState[j]);
+    for (let j = 0; j < 6; j += 1) h = hashFloat64(h, b.charmState[j]);
+    if (b.charmState.length > 6 && (b.charmState[6] !== 0 || b.charmState[7] !== 0)) {
+      h = hashString(h, 'charm-ext');
+      h = hashFloat64(h, b.charmState[6]);
+      h = hashFloat64(h, b.charmState[7]);
+    }
     h = hashInt32(h, b.spawnedAt);
     h = hashInt32(h, b.prevLive);
     h = hashInt32(h, b.nextLive);
