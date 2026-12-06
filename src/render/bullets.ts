@@ -132,6 +132,22 @@ export function drawBullets(
   currentTick: number,
 ): void {
   const spriteSet = sprites();
+  ctx.globalAlpha = 0.38;
+  ctx.fillStyle = PAL.INK;
+  for (let i = 0; i < pool.items.length; i += 1) {
+    const b = pool.items[i];
+    if (!b.alive) continue;
+    const justSpawned = b.spawnedAt >= currentTick - 1;
+    const x = justSpawned ? b.x : prevX[i] + (b.x - prevX[i]) * alpha;
+    const y = justSpawned ? b.y : prevY[i] + (b.y - prevY[i]) * alpha;
+    const size = Math.max(7, Math.round(b.radius * 2 + 1));
+    ctx.beginPath();
+    ctx.ellipse(Math.round(x), Math.round(y) + 1, size * 0.42, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < pool.items.length; i += 1) {
     const b = pool.items[i];
     if (!b.alive) continue;
@@ -140,16 +156,8 @@ export function drawBullets(
     const y = justSpawned ? b.y : prevY[i] + (b.y - prevY[i]) * alpha;
     const sprite = spriteSet === null ? null : b.owner === 'enemy' ? spriteSet[3] : spriteSet[Math.min(2, b.generation)];
     const size = Math.max(7, Math.round(b.radius * 2 + 1));
-    ctx.globalAlpha = 0.38;
-    ctx.fillStyle = PAL.INK;
-    ctx.beginPath();
-    ctx.ellipse(Math.round(x), Math.round(y) + 1, size * 0.42, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
     if (sprite === null) drawProceduralBullet(ctx, Math.round(x), Math.round(y - b.z), size, b.owner, b.generation);
     else ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - b.z - size / 2), size, size);
-    ctx.restore();
   }
+  ctx.restore();
 }
