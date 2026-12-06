@@ -75,7 +75,12 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashInt32(h, b.ignoreUntil);
     for (let j = 0; j < b.hitIds.length; j += 1) h = hashInt32(h, b.hitIds[j]);
     h = hashInt32(h, b.hitCursor);
-    for (let j = 0; j < b.charmState.length; j += 1) h = hashFloat64(h, b.charmState[j]);
+    for (let j = 0; j < 6; j += 1) h = hashFloat64(h, b.charmState[j]);
+    if (b.charmState.length > 6 && (b.charmState[6] !== 0 || b.charmState[7] !== 0)) {
+      h = hashString(h, 'charm-ext');
+      h = hashFloat64(h, b.charmState[6]);
+      h = hashFloat64(h, b.charmState[7]);
+    }
     h = hashInt32(h, b.spawnedAt);
     h = hashInt32(h, b.prevLive);
     h = hashInt32(h, b.nextLive);
@@ -109,6 +114,13 @@ export function hashSim(sim: SimulationState): number {
   h = hashFloat64(h, p.fireCooldown);
   h = hashInt32(h, p.openSlots);
   for (let i = 0; i < p.charms.length; i += 1) h = hashNullableString(h, p.charms[i]);
+  for (let i = 0; i < p.slotTiers.length; i += 1) {
+    if (p.slotTiers[i] !== 1) {
+      h = hashString(h, 'slot-tier');
+      h = hashInt32(h, i);
+      h = hashInt32(h, p.slotTiers[i]);
+    }
+  }
   h = hashFloat64(h, p.base.maxSpeed);
   h = hashFloat64(h, p.base.accel);
   h = hashFloat64(h, p.base.decel);
@@ -266,5 +278,53 @@ export function hashSim(sim: SimulationState): number {
     h = hashFloat64(h, sim.scarf.py[i]);
   }
   h = hashInt32(h, sim.nextEntityId);
+  if (p.shield !== 0 || p.coins !== 0 || p.fireBufferTicks !== 0 || p.fireBufferAim !== 0) {
+    h = hashString(h, 'v3-player-state');
+    h = hashInt32(h, p.shield);
+    h = hashInt32(h, p.coins);
+    h = hashInt32(h, p.fireBufferTicks);
+    h = hashFloat64(h, p.fireBufferAim);
+  }
+  for (let i = 0; i < sim.pickups.length; i += 1) {
+    if (sim.pickups[i].magnetized) {
+      h = hashString(h, 'magnetized-pickup');
+      h = hashInt32(h, i);
+    }
+  }
+  if (sim.casino.spinsUsed > 0 || sim.casino.open || sim.casino.rollTicks > 0 || sim.casino.ratTimer > 0 || sim.casino.bountyId >= 0) {
+    h = hashString(h, 'casino-state');
+    h = hashInt32(h, sim.casino.spinsUsed);
+    h = hashInt32(h, sim.casino.cost);
+    h = hashBoolean(h, sim.casino.open);
+    h = hashInt32(h, sim.casino.rollTicks);
+    h = hashInt32(h, sim.casino.outcome);
+    h = hashInt32(h, sim.casino.outcomeTicks);
+    h = hashInt32(h, sim.casino.ratTimer);
+    h = hashInt32(h, sim.casino.ratKills);
+    h = hashInt32(h, sim.casino.bountyId);
+    h = hashUint32(h, sim.casino.ratIds.length);
+    for (let i = 0; i < sim.casino.ratIds.length; i += 1) h = hashInt32(h, sim.casino.ratIds[i]);
+    h = hashInt32(h, sim.rng.casino.state);
+  }
+  if (sim.draft.open || sim.draft.pendingTicks > 0 || sim.draft.lockedId !== null) {
+    h = hashString(h, 'draft-state');
+    h = hashInt32(h, sim.draft.pendingTicks);
+    h = hashBoolean(h, sim.draft.open);
+    h = hashBoolean(h, sim.draft.elite);
+    h = hashInt32(h, sim.draft.openTick);
+    for (let i = 0; i < 3; i += 1) {
+      const card = sim.draft.cards[i];
+      h = hashNullableString(h, card === null || card === undefined ? null : card.kind === 'charm' ? String(card.charm) : card.kind);
+    }
+    h = hashInt32(h, sim.draft.rerollCost);
+    h = hashBoolean(h, sim.draft.freePickUsed);
+    h = hashNullableString(h, sim.draft.lockedId);
+    h = hashInt32(h, sim.draft.lockedIndex);
+  }
+  if (sim.awakenTicks > 0) {
+    h = hashString(h, 'awaken');
+    h = hashInt32(h, sim.awakenTicks);
+    h = hashNullableString(h, sim.awakenCharm);
+  }
   return h >>> 0;
 }

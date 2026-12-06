@@ -6,6 +6,7 @@ export function playTone(
   spec: SfxSpec,
   noiseBuffer: AudioBuffer,
   onEnded: () => void,
+  pitch = 1,
 ): { stop(): void; endsAt: number } {
   const duration = spec.durationMs / 1000;
   const gain = ctx.createGain();
@@ -17,12 +18,13 @@ export function playTone(
   if (spec.wave === 'noise') {
     const noise = ctx.createBufferSource();
     noise.buffer = noiseBuffer;
+    noise.playbackRate.setValueAtTime(pitch, ctx.currentTime);
     source = noise;
   } else {
     const osc = ctx.createOscillator();
     osc.type = spec.wave;
-    osc.frequency.setValueAtTime(spec.frequency, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(40, spec.frequency * 0.45), ctx.currentTime + duration);
+    osc.frequency.setValueAtTime(spec.frequency * pitch, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, spec.frequency * 0.45 * pitch), ctx.currentTime + duration);
     source = osc;
   }
 

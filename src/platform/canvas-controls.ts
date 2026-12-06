@@ -3,6 +3,9 @@ import type { TouchControlState } from '../ui/sidebars';
 
 export interface CanvasControlHooks {
   titleVisible(): boolean;
+  draftVisible(): boolean;
+  casinoVisible(): boolean;
+  casinoRolling(): boolean;
   start(choice: 'daily' | 'random'): void;
   selectClass(index: number): void;
   toggleCodex(): void;
@@ -20,6 +23,7 @@ export interface CanvasControls extends TouchControlState {
   readonly selectedSlot: number;
   consumeItem(): number;
   consumeInteract(): boolean;
+  consumeDraft(): number;
   framePoint(clientX: number, clientY: number): { x: number; y: number };
   destroy(): void;
 }
@@ -52,6 +56,21 @@ export const ZONES = {
     { x: 234, y: 128, w: 140, h: 42 },
     { x: 389, y: 128, w: 140, h: 42 },
   ] as const,
+  draftCards: [
+    { x: 153, y: 58, w: 90, h: 110 },
+    { x: 259, y: 58, w: 90, h: 110 },
+    { x: 365, y: 58, w: 90, h: 110 },
+  ] as const,
+  draftLockSize: 16,
+  draftReroll: { x: 164, y: 184, w: 84, h: 22 },
+  draftBuy: { x: 264, y: 184, w: 84, h: 22 },
+  draftSkip: { x: 364, y: 184, w: 84, h: 22 },
+  casinoButtons: [
+    { x: 168, y: 158, w: 84, h: 18, cmd: 1 },
+    { x: 262, y: 158, w: 84, h: 18, cmd: 2 },
+    { x: 356, y: 158, w: 84, h: 18, cmd: 5 },
+  ] as const,
+  casinoModal: { x: 154, y: 66, w: 300, h: 150 },
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
@@ -75,6 +94,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   let fireActive = false;
   let selectedSlot = -1;
   let pendingSwap: { a: number; b: number } | null = null;
+  let queuedDraft = 0;
 
   function framePoint(clientX: number, clientY: number): { x: number; y: number } {
     const rect = canvas.getBoundingClientRect();
@@ -95,8 +115,22 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     }
     knobX = dx;
     knobY = dy;
-    moveX = Math.round(dx / maxDist * 127);
-    moveY = Math.round(dy / maxDist * 127);
+    const magnitude = Math.sqrt(dx * dx + dy * dy);
+    const deadzone = maxDist * 0.1;
+    if (magnitude <= deadzone) {
+      dx = 0;
+      dy = 0;
+    } else {
+      const strength = Math.min(1, (magnitude - deadzone) / (maxDist - deadzone));
+      moveX = Math.round(dx / magnitude * strength * 127);
+      moveY = Math.round(dy / magnitude * strength * 127);
+    }
+    if (magnitude <= deadzone) {
+      moveX = 0;
+      moveY = 0;
+    }
+    knobX = dx;
+    knobY = dy;
     controls.moveX = moveX;
     controls.moveY = moveY;
   }
@@ -118,14 +152,24 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   }
 
   function slotAt(x: number, y: number): number {
+    let best = -1;
+    let bestDist = Infinity;
     for (let row = 0; row < 3; row += 1) {
       for (let col = 0; col < 2; col += 1) {
         const rx = ZONES.slotX[col];
         const ry = ZONES.slotY[row];
-        if (x >= rx && x <= rx + ZONES.slotW && y >= ry && y <= ry + ZONES.slotH) return row * 2 + col;
+        if (x >= rx - 8 && x <= rx + ZONES.slotW + 8 && y >= ry - 8 && y <= ry + ZONES.slotH + 8) {
+          const cx = rx + ZONES.slotW / 2;
+          const cy = ry + ZONES.slotH / 2;
+          const dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = row * 2 + col;
+          }
+        }
       }
     }
-    return -1;
+    return best;
   }
 
   function clearMove(): void {
@@ -160,6 +204,51 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       }
       event.preventDefault();
       return;
+    }
+    if (hooks.casinoVisible() && !hooks.draftVisible()) {
+      for (const btn of ZONES.casinoButtons) {
+        if (inRect(p.x, p.y, btn)) {
+          queuedDraft = btn.cmd;
+          event.preventDefault();
+          return;
+        }
+      }
+      if (hooks.casinoRolling() && inRect(p.x, p.y, ZONES.casinoModal)) {
+        queuedDraft = 1;
+        event.preventDefault();
+        return;
+      }
+    }
+    if (hooks.draftVisible()) {
+      for (let i = 0; i < ZONES.draftCards.length; i += 1) {
+        const zone = ZONES.draftCards[i];
+        const lockX = zone.x + zone.w - ZONES.draftLockSize - 2;
+        const lockY = zone.y + 2;
+        if (p.x >= lockX - 4 && p.x <= lockX + ZONES.draftLockSize + 4 && p.y >= lockY - 4 && p.y <= lockY + ZONES.draftLockSize + 4) {
+          queuedDraft = 6 + i;
+          event.preventDefault();
+          return;
+        }
+        if (inRect(p.x, p.y, zone)) {
+          queuedDraft = 1 + i;
+          event.preventDefault();
+          return;
+        }
+      }
+      if (inRect(p.x, p.y, ZONES.draftReroll)) {
+        queuedDraft = 4;
+        event.preventDefault();
+        return;
+      }
+      if (inRect(p.x, p.y, ZONES.draftBuy)) {
+        event.preventDefault();
+        return;
+      }
+      if (inRect(p.x, p.y, ZONES.draftSkip)) {
+        queuedDraft = 5;
+        event.preventDefault();
+        return;
+      }
     }
     if (inRect(p.x, p.y, ZONES.mute)) {
       hooks.toggleMute();
@@ -204,7 +293,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     }
     const fdx = p.x - ZONES.fireX;
     const fdy = p.y - ZONES.fireY;
-    if (p.x > 496 && fdx * fdx + fdy * fdy <= ZONES.fireR * ZONES.fireR) {
+    if (p.x > 488 && fdx * fdx + fdy * fdy <= (ZONES.fireR + 8) * (ZONES.fireR + 8)) {
       firePointer = event.pointerId;
       updateFire(p.x, p.y);
       event.preventDefault();
@@ -262,6 +351,11 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     consumeInteract() {
       const result = queuedInteract;
       queuedInteract = false;
+      return result;
+    },
+    consumeDraft() {
+      const result = queuedDraft;
+      queuedDraft = 0;
       return result;
     },
     framePoint,

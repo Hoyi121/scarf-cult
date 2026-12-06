@@ -27,6 +27,8 @@ export function createInputController(touch?: TouchControlState): InputControlle
   let mouseY = 0;
   let mouseSeen = false;
   let mouseFire = false;
+  let previousMouseFire = false;
+  let previousTouchFire = false;
   let mouseThrow = false;
   let playerScreenX = 0;
   let playerScreenY = 0;
@@ -54,7 +56,7 @@ export function createInputController(touch?: TouchControlState): InputControlle
     const key = keyName(event);
     if (!event.repeat) pressed.add(key);
     keys.add(key);
-    if (['w', 'a', 's', 'd', 'q', 'g', 'f', 'e', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) event.preventDefault();
+    if (['w', 'a', 's', 'd', 'q', 'g', 'f', 'e', 'r', '1', '2', '3', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) event.preventDefault();
   }
   function onKeyUp(event: KeyboardEvent): void {
     keys.delete(keyName(event));
@@ -114,6 +116,11 @@ export function createInputController(touch?: TouchControlState): InputControlle
         frame.fire = false;
         frame.autoAim = true;
       }
+      frame.firePressed = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].some((key) => pressed.has(key))
+        || (touch !== undefined && touch.fireActive && !previousTouchFire)
+        || (mouseFire && !previousMouseFire);
+      previousTouchFire = touch?.fireActive ?? false;
+      previousMouseFire = mouseFire;
 
       const swap = touch?.consumeSwap() ?? null;
       frame.swapA = swap?.a ?? -1;
@@ -125,6 +132,13 @@ export function createInputController(touch?: TouchControlState): InputControlle
       else if (pressed.has('e')) frame.item = 2;
       else if (pressed.has('g')) frame.item = 3;
       frame.interact = pressed.has('f') || (touchWithItems?.consumeInteract?.() ?? false);
+      const touchDraft = (touchWithItems as { consumeDraft?: () => number } | undefined)?.consumeDraft?.() ?? 0;
+      if (touchDraft > 0) frame.draft = touchDraft;
+      else if (pressed.has('1') || pressed.has('!')) frame.draft = pressed.has('!') || keys.has('Shift') ? 6 : 1;
+      else if (pressed.has('2') || pressed.has('@')) frame.draft = pressed.has('@') || keys.has('Shift') ? 7 : 2;
+      else if (pressed.has('3') || pressed.has('#')) frame.draft = pressed.has('#') || keys.has('Shift') ? 8 : 3;
+      else if (pressed.has('r')) frame.draft = 4;
+      else if (pressed.has(' ') || pressed.has('Escape')) frame.draft = 5;
       mouseThrow = false;
       return frame;
     },
@@ -133,6 +147,7 @@ export function createInputController(touch?: TouchControlState): InputControlle
       frame.interact = false;
       frame.swapA = -1;
       frame.swapB = -1;
+      frame.draft = 0;
       pressed.clear();
     },
     snapshot(): InputFrame {

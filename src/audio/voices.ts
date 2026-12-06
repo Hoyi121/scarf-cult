@@ -57,7 +57,7 @@ export class VoiceBank {
     return this.voices.length;
   }
 
-  play(spec: SfxSpec): void {
+  play(spec: SfxSpec, pitch = 1): void {
     if (this.muted) return;
     this.unlock();
     if (!this.ctx || !this.master || !this.noiseBuffer) return;
@@ -70,7 +70,7 @@ export class VoiceBank {
     const voice = playTone(this.ctx, this.master, spec, this.noiseBuffer, () => {
       const index = this.voices.indexOf(voice);
       if (index >= 0) this.voices.splice(index, 1);
-    });
+    }, pitch);
     this.voices.push(voice);
   }
 

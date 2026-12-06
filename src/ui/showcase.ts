@@ -10,6 +10,11 @@ export interface ShowcaseActions {
   teleportBoss(): void;
   teleportBoss2(): void;
   fullPreset(): void;
+  addCoins(): void;
+  openDraftNow(): void;
+  awakenFirst(): void;
+  teleportCasino(): void;
+  fullAwakenedPreset(): void;
 }
 
 export interface ShowcaseBar {
@@ -122,7 +127,32 @@ export function createShowcaseBar(root: HTMLElement, actions: ShowcaseActions): 
   styleButton(full);
   full.textContent = '满配神装预设';
   full.addEventListener('click', actions.fullPreset);
-  row.append(reset, toggleTargets, clear, random, boss, boss2, full);
+  const coins = document.createElement('button');
+  styleButton(coins);
+  coins.textContent = '+50猫币';
+  coins.dataset.testid = 'showcase-add-coins';
+  coins.addEventListener('click', actions.addCoins);
+  const draftNow = document.createElement('button');
+  styleButton(draftNow);
+  draftNow.textContent = '弹出三选一';
+  draftNow.dataset.testid = 'showcase-open-draft';
+  draftNow.addEventListener('click', actions.openDraftNow);
+  const awaken = document.createElement('button');
+  styleButton(awaken);
+  awaken.textContent = '首位直升★★★';
+  awaken.dataset.testid = 'showcase-awaken-first';
+  awaken.addEventListener('click', actions.awakenFirst);
+  const casinoTp = document.createElement('button');
+  styleButton(casinoTp);
+  casinoTp.textContent = '传送秘社赌坊';
+  casinoTp.dataset.testid = 'showcase-teleport-casino';
+  casinoTp.addEventListener('click', actions.teleportCasino);
+  const fullStar = document.createElement('button');
+  styleButton(fullStar);
+  fullStar.textContent = '全★★★神装';
+  fullStar.dataset.testid = 'showcase-full-awakened';
+  fullStar.addEventListener('click', actions.fullAwakenedPreset);
+  row.append(reset, toggleTargets, clear, random, boss, boss2, full, coins, draftNow, awaken, casinoTp, fullStar);
   element.append(row);
 
   const statsToggle = document.createElement('button');

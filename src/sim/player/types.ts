@@ -1,6 +1,6 @@
 import type { CharmId } from '../pipeline/types';
 
-export type StatusId = 'frenzy' | 'hex' | 'nausea';
+export type StatusId = 'frenzy' | 'hex' | 'nausea' | 'slip';
 export interface StatusInstance {
   id: StatusId;
   ticksLeft: number;
@@ -23,8 +23,15 @@ export interface PlayerState {
   iframes: number;
   aim: number;
   fireCooldown: number;
+  fireBufferTicks: number;
+  fireBufferAim: number;
+  firePressTicks: number;
+  firePressAim: number;
+  shield: number;
+  coins: number;
   openSlots: number;
   charms: (CharmId | null)[];
+  slotTiers: (1 | 2 | 3)[];
   base: Readonly<BaseStats>;
   statuses: StatusInstance[];
   demonFaceTicks: number;

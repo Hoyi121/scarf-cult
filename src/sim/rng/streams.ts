@@ -10,5 +10,7 @@ export function createRngStreams(seed: number): RngStreams {
     ai: mulberry32(sm.next()),
     combat: mulberry32(sm.next()),
     fx: mulberry32(sm.next()),
+    draft: mulberry32(sm.next()),
+    casino: mulberry32(sm.next()),
   };
 }

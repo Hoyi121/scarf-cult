@@ -29,6 +29,8 @@ export interface CharmDefinition {
   readonly rarity: string;
   readonly description: string;
   readonly params: Readonly<Record<string, number | string | boolean>>;
+  readonly star2?: Readonly<Record<string, number | string | boolean>>;
+  readonly star3?: Readonly<Record<string, number | string | boolean>>;
 }
 
 export interface CompiledSegment {
@@ -36,8 +38,10 @@ export interface CompiledSegment {
   readonly startSlot: number;
   readonly triggerSlot: number;
   readonly triggerId: CharmId | null;
+  readonly triggerTier: 1 | 2 | 3;
   readonly modifierSlots: readonly number[];
   readonly modifierIds: readonly CharmId[];
+  readonly modifierTiers: readonly (1 | 2 | 3)[];
 }
 
 export interface ScarfPipeline {

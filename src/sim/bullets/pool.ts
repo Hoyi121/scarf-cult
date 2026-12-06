@@ -38,7 +38,7 @@ function createBullet(poolIndex: number): BulletEntity {
     ignoreUntil: 0 as Tick,
     hitIds: new Int32Array(MAX_SLOTS),
     hitCursor: 0,
-    charmState: new Float64Array(MAX_SLOTS),
+    charmState: new Float64Array(8),
     spawnedAt: 0 as Tick,
     prevLive: -1,
     nextLive: -1,

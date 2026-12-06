@@ -1,5 +1,5 @@
 import { BASE_SHOT } from '../../data/tuning';
-import { CHARM_DEFS } from './compile';
+import { tieredParams } from './compile';
 import type { CharmId, CompiledSegment } from './types';
 
 export interface BulletDraft {
@@ -13,6 +13,7 @@ export interface BulletDraft {
   knockback: number;
   spreadDeg: number;
   forceLifetimeSec: number;
+  crit: number;
 }
 
 function num(value: number | string | boolean | undefined, fallback: number): number {
@@ -31,11 +32,12 @@ export function baseDraft(): BulletDraft {
     knockback: 0,
     spreadDeg: 0,
     forceLifetimeSec: 0,
+    crit: 0,
   };
 }
 
-export function applyOrderedModifier(draft: BulletDraft, id: CharmId, diceRoll = 1.2): void {
-  const params = CHARM_DEFS[id].params;
+export function applyOrderedModifier(draft: BulletDraft, id: CharmId, diceRoll = 1.2, tier: 1 | 2 | 3 = 1): void {
+  const params = tieredParams(id, tier);
   switch (id) {
     case 'twin_button':
       draft.count *= Math.max(1, Math.round(num(params.countMult, 1)));
@@ -71,7 +73,10 @@ export function applyOrderedModifier(draft: BulletDraft, id: CharmId, diceRoll =
     case 'bone_dice': {
       const roll = Math.max(num(params.damageMin, 0.6), Math.min(num(params.damageMax, 2.1), diceRoll));
       draft.damage *= roll;
-      if (roll >= num(params.critThreshold, 1.65)) draft.damage += num(params.critFlatBonus, 3);
+      if (roll >= num(params.critThreshold, 1.65)) {
+        draft.damage += num(params.critFlatBonus, 3);
+        draft.crit = 1;
+      }
       const radiusT = (roll - num(params.damageMin, 0.6)) / Math.max(0.001, num(params.damageMax, 2.1) - num(params.damageMin, 0.6));
       draft.radius *= num(params.radiusMin, 0.85) + radiusT * (num(params.radiusMax, 1.45) - num(params.radiusMin, 0.85));
       break;
@@ -84,12 +89,12 @@ export function applyOrderedModifier(draft: BulletDraft, id: CharmId, diceRoll =
 
 export function draftForSegment(segment: CompiledSegment, diceRoll = 1.2): BulletDraft {
   const draft = baseDraft();
-  for (let i = 0; i < segment.modifierIds.length; i += 1) applyOrderedModifier(draft, segment.modifierIds[i], diceRoll);
+  for (let i = 0; i < segment.modifierIds.length; i += 1) applyOrderedModifier(draft, segment.modifierIds[i], diceRoll, segment.modifierTiers[i] ?? 1);
   if (segment.triggerId === 'hairball_sac') {
-    draft.forceLifetimeSec = num(CHARM_DEFS.hairball_sac.params.overrideLifetimeSec, draft.lifetimeSec);
+    draft.forceLifetimeSec = num(tieredParams('hairball_sac', segment.triggerTier).overrideLifetimeSec, draft.lifetimeSec);
     draft.lifetimeSec = draft.forceLifetimeSec;
   }
-  if (segment.triggerId !== null) draft.cooldownSec *= num(CHARM_DEFS[segment.triggerId].params.cooldownMult, 1);
+  if (segment.triggerId !== null) draft.cooldownSec *= num(tieredParams(segment.triggerId, segment.triggerTier).cooldownMult, 1);
   return draft;
 }
 

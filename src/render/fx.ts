@@ -1,5 +1,5 @@
 import { PAL } from '../data/palette';
-import { EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
+import { EV_CASINO, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, type SimEventBuffer } from '../sim/core/events';
 import { fillTextCached } from './text-cache';
 
 interface Particle {
@@ -81,6 +81,10 @@ export function consumeSimEvents(state: FxState, events: SimEventBuffer): void {
     if (ev.type === EV_HIT || ev.type === EV_PLAYER_HIT) spawnText(state, ev.a, ev.b, `${Math.max(1, Math.round(ev.d))}`, ev.d >= 10 ? 1 : 0);
     else if (ev.type === EV_GRAZE) spawnText(state, ev.a, ev.b, '擦弹!', 1);
     else if (ev.type === EV_WALL && ev.d === 2) spawnText(state, ev.a, ev.b, '弹反!', 1);
+    else if (ev.type === EV_CASINO) {
+      const label = ev.c === 1 ? '大吉 JACKPOT!' : ev.c === 2 ? '发财金鼠潮!' : ev.c === 3 ? '赏金贪婪精英!' : '秘社恶作剧!';
+      spawnText(state, ev.a, ev.b, label, 1);
+    }
     if (ev.type !== EV_FIRE && ev.type !== EV_WALL && ev.type !== EV_EXPIRE) continue;
     let seed = (ev.d >>> 0) || 1;
     const count = ev.type === EV_FIRE ? 5 : 3;
