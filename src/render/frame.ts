@@ -40,7 +40,7 @@ function iconForCharm(id: CharmId): string {
   return icons[id] ?? '?';
 }
 
-function heart(ctx: CanvasRenderingContext2D, x: number, y: number, fill: 'full' | 'half' | 'empty'): void {
+function heart(ctx: CanvasRenderingContext2D, x: number, y: number, fill: 'full' | 'half' | 'empty' | 'gold' | 'goldHalf'): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1.28, 1.28);
@@ -52,10 +52,11 @@ function heart(ctx: CanvasRenderingContext2D, x: number, y: number, fill: 'full'
   ctx.bezierCurveTo(7, -8, 10, 0, 0, 7);
   ctx.closePath();
   if (fill === 'empty') ctx.fillStyle = PAL.DUSK;
+  else if (fill === 'gold' || fill === 'goldHalf') ctx.fillStyle = PAL.GOLD;
   else ctx.fillStyle = PAL.CRIMSON;
   ctx.fill();
   ctx.stroke();
-  if (fill === 'half') {
+  if (fill === 'half' || fill === 'goldHalf') {
     ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(0, -8, 10, 15);
   }
@@ -198,7 +199,10 @@ function slots(ctx: CanvasRenderingContext2D, sim: SimulationState, selected: nu
     if (open) ctx.fillStyle = PAL.DUSK;
     else ctx.fillStyle = PAL.INK;
     ctx.fillRect(x, y, 32, 26);
+    const tier = sim.player.slotTiers[i];
     if (i === selected) ctx.strokeStyle = PAL.CRIMSON;
+    else if (tier === 3) ctx.strokeStyle = PAL.CRIMSON;
+    else if (tier === 2) ctx.strokeStyle = PAL.GOLD;
     else if (open) ctx.strokeStyle = PAL.BONE;
     else ctx.strokeStyle = PAL.GOLD;
     ctx.lineWidth = i === selected ? 2 : 1;
@@ -210,6 +214,14 @@ function slots(ctx: CanvasRenderingContext2D, sim: SimulationState, selected: nu
     } else if (!open) {
       ctx.fillStyle = PAL.GOLD;
       fillTextCached(ctx,'锁', x + 16, y + 13);
+    }
+    if (tier === 3) ctx.fillStyle = PAL.CRIMSON;
+    else if (tier === 2) ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.BONE;
+    for (let dot = 0; dot < tier; dot += 1) {
+      ctx.beginPath();
+      ctx.arc(x + 9 + dot * 7, y + 23, 1.3, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -491,6 +503,20 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
     const hpInHeart = sim.player.hp - i * HP_PER_HEART;
     heart(ctx, 22 + i * 24, 88, hpInHeart >= 2 ? 'full' : hpInHeart === 1 ? 'half' : 'empty');
   }
+  for (let i = 0; i < Math.ceil(sim.player.shield / HP_PER_HEART); i += 1) {
+    const value = sim.player.shield - i * HP_PER_HEART;
+    heart(ctx, 22 + (hearts + i) * 24, 88, value >= HP_PER_HEART ? 'gold' : 'goldHalf');
+  }
+  ctx.fillStyle = PAL.GOLD;
+  ctx.beginPath();
+  ctx.arc(43, 160, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PAL.INK;
+  ctx.stroke();
+  ctx.fillStyle = PAL.BONE;
+  ctx.font = '800 10px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(String(sim.player.coins), 51, 163);
   ctx.fillStyle = PAL.DUSK;
   ctx.fillRect(ZONES.interact.x, ZONES.interact.y, ZONES.interact.w, ZONES.interact.h);
   ctx.strokeStyle = PAL.GOLD;
