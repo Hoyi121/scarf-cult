@@ -1136,6 +1136,13 @@ function clearRoomEntities(sim: StepSimulationState): void {
 }
 
 
+
+function casinoMachineNear(sim: StepSimulationState): boolean {
+  const mdx = sim.player.x - 12 * 16;
+  const mdy = sim.player.y - 56;
+  return mdx * mdx + mdy * mdy < 52 * 52;
+}
+
 const CASINO_REEL_TICKS = 51;
 const CASINO_MAX_SPINS = 4;
 
@@ -1237,7 +1244,16 @@ function updateCasino(sim: StepSimulationState, draftCmd: number): number {
   }
   if (room.type !== 'altar') {
     c.open = false;
-    if (c.rollTicks > 0) c.rollTicks = 0;
+    if (c.rollTicks > 0) {
+      if (c.allIn) sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
+      else {
+        sim.player.coins += c.cost - 3;
+        c.cost -= 3;
+      }
+      c.spinsUsed = Math.max(0, c.spinsUsed - 1);
+      c.allIn = false;
+      c.rollTicks = 0;
+    }
     return draftCmd;
   }
   if (c.rollTicks > 0) {
@@ -1246,9 +1262,9 @@ function updateCasino(sim: StepSimulationState, draftCmd: number): number {
     if (c.rollTicks === 0) resolveCasinoOutcome(sim);
     return 0;
   }
-  const dx = sim.player.x - 12 * 16;
-  const dy = sim.player.y - 56;
-  const near = dx * dx + dy * dy < 60 * 60;
+  const mdx2 = sim.player.x - 12 * 16;
+  const mdy2 = sim.player.y - 56;
+  const near = mdx2 * mdx2 + mdy2 * mdy2 < 60 * 60;
   if (!c.open) return draftCmd;
   if (!near) {
     c.open = false;
@@ -1283,7 +1299,6 @@ function enterRoom(sim: StepSimulationState, roomId: number, enteredThrough: 'N'
   clearRoomBullets(sim);
   clearRoomEntities(sim);
   if (sim.draft.open) closeDraft(sim);
-  sim.draft.pendingTicks = 0;
   sim.currentRoomElite = false;
   sim.roomId = roomId;
   const room = sim.dungeon.rooms[roomId];
@@ -1321,6 +1336,9 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
         const tmp = sim.player.charms[a];
         sim.player.charms[a] = sim.player.charms[b];
         sim.player.charms[b] = tmp;
+        const tmpTier = sim.player.slotTiers[a];
+        sim.player.slotTiers[a] = sim.player.slotTiers[b];
+        sim.player.slotTiers[b] = tmpTier;
       }
       applyPipelineToState(sim, sim.player.charms);
       sim.player.statuses.push({ id: 'nausea', ticksLeft: 90 });
@@ -1352,7 +1370,7 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
       const charm = all[Math.floor(sim.rng.loot.next() * all.length)];
       grantCharm(sim, charm);
       room.rewardTaken = true;
-    } else if (room.type === 'altar' && dx * dx + dy * dy < 42 * 42 && sim.player.hp > 2) {
+    } else if (room.type === 'altar' && dx * dx + dy * dy < 42 * 42 && sim.player.hp > 2 && !casinoMachineNear(sim)) {
       sim.player.hp -= 2;
       if (sim.player.x < 12 * 16) {
         const rare = ['orbit_whisker', 'catnip_ember', 'pentagram_stamp', 'mirror_yarn', 'mimic_stitch', 'bone_dice', 'yarn_leech'] as const;
