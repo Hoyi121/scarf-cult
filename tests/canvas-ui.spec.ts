@@ -51,6 +51,7 @@ describe('canvas ui hit zones', () => {
     drawFrameUi(web.ctx, sim, titleView(), 0);
     expect(web.texts).toContain('SCARF.CULT');
     expect(web.texts).toContain('WASD 移动 · 方向键射击 · 触屏两侧祭坛操作');
+    expect(web.texts).toContain('抵制不良游戏，拒绝盗版游戏。注意自我保护，谨防受骗上当。适度游戏益脑，沉迷游戏伤身。合理安排时间，享受健康生活。');
 
     const wx = captureTextContext();
     drawFrameUi(wx.ctx, sim, titleView({
@@ -60,5 +61,13 @@ describe('canvas ui hit zones', () => {
     expect(wx.texts).toContain('SCARF.CAT');
     expect(wx.texts).toContain('左侧轮盘移动 · 右侧四向按键攻击');
     expect(wx.texts).not.toContain('WASD 移动 · 方向键射击 · 触屏两侧祭坛操作');
+  });
+
+  it('can hide the wx debug eye while keeping mute visible', () => {
+    const sim = createSim({ mode: 'run', startCharms: [] }, 1234);
+    const hidden = captureTextContext();
+    drawFrameUi(hidden.ctx, sim, titleView({ mode: 'game', hideDebug: true }), 0);
+    expect(hidden.texts).toContain('静音');
+    expect(hidden.texts).not.toContain('眼');
   });
 });

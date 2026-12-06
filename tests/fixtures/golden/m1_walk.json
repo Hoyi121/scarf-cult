@@ -6606,20 +6606,30 @@
     }
   ],
   "expected": {
-    "finalHash": 2813560191,
+    "seed": 20261203,
+    "ticks": 600,
+    "bot": "replay",
+    "finalHash": 2647164008,
     "checkpoints": [
-      3097623367,
-      2032258329,
-      1455867774,
-      129997859,
-      784089294,
-      2908083479,
-      2292514202,
-      4218522812,
-      2950204192,
-      2813560191
-    ]
+      144012972,
+      684314212,
+      2460892620,
+      411907990,
+      239137685,
+      544065792,
+      3362315293,
+      3641215872,
+      1355076331,
+      2647164008
+    ],
+    "counters": {
+      "droppedSpawns": 0,
+      "generationBlocked": 0,
+      "maxLiveBullets": 4,
+      "kills": 0,
+      "liveBullets": 1
+    }
   },
-  "revision": 3,
-  "provenance": "Regenerated for feat/overnight-m15-m25 review fixes after explicit combat correctness changes; fixed input replay remains the acceptance oracle."
+  "revision": "v2-review-fire-rate-fix",
+  "provenance": "Regenerated after correcting Red Scarf fire-rate scaling; input tape and seed unchanged."
 }

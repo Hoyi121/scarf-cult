@@ -12,15 +12,16 @@ function key(x: number, y: number): number {
   return x + y * 9;
 }
 
-export function generateDungeon(seed: number): DungeonGraph {
+export function generateDungeon(seed: number, floor = 1): DungeonGraph {
+  const roomCount = floor === 1 ? 9 : 10;
   for (let attempt = 1; attempt <= 100; attempt += 1) {
-    const rng = mulberry32((seed + attempt * 0x9e3779) | 0);
+    const rng = mulberry32((seed + (floor === 1 ? 0 : floor * 0x51f15e) + attempt * 0x9e3779) | 0);
     const cell = new Int16Array(9 * 8);
     cell.fill(-1);
     const positions: { x: number; y: number }[] = [{ x: 4, y: 4 }];
     cell[key(4, 4)] = 0;
     let guard = 0;
-    while (positions.length < 9 && guard < 800) {
+    while (positions.length < roomCount && guard < 900) {
       guard += 1;
       const from = positions[rng.int(0, positions.length - 1)];
       const dir = DIRS[rng.int(0, 3)];
@@ -33,12 +34,13 @@ export function generateDungeon(seed: number): DungeonGraph {
       cell[key(nx, ny)] = positions.length;
       positions.push({ x: nx, y: ny });
     }
-    if (positions.length !== 9) continue;
+    if (positions.length !== roomCount) continue;
 
     const rooms: RoomNode[] = [];
     for (let i = 0; i < positions.length; i += 1) {
       rooms.push({
         id: i,
+        floor,
         gx: positions[i].x,
         gy: positions[i].y,
         type: 'combat',
@@ -83,7 +85,7 @@ export function generateDungeon(seed: number): DungeonGraph {
         }
       }
     }
-    if (seen.size !== 9) continue;
+    if (seen.size !== roomCount) continue;
     const deadEnds = rooms.filter((room) => room.isDeadEnd && room.id !== 0);
     if (deadEnds.length < 3) continue;
     deadEnds.sort((a, b) => b.depth - a.depth || a.id - b.id);
@@ -99,6 +101,7 @@ export function generateDungeon(seed: number): DungeonGraph {
     }
     return {
       seed,
+      floor,
       gridW: 9,
       gridH: 8,
       rooms,

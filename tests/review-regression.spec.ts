@@ -34,7 +34,7 @@ describe('release review regressions', () => {
     sim.pickups.push({ x: 100, y: 100, kind: 'heart', charmIndex: -1 });
     sim.lures.push({ x: 100, y: 100, ticksLeft: 100 });
     sim.sigils.push({ x: 100, y: 100, radius: 30, ticksLeft: 100, tickTimer: 1, tickDamage: 1 });
-    sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 10, transformed: false };
+    sim.boss = { kind: 'grand_vacuum', hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 10, transformed: false };
     const before = sim.enemies.liveCount;
     expect(before).toBeGreaterThan(0);
     crossFirstDoor(sim);

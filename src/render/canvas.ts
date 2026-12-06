@@ -1,13 +1,13 @@
 import { PAL } from '../data/palette';
 import { ARENA_H, ARENA_W, ARENA_X, ARENA_Y, ENEMY_BULLET_CAP, FRAME_H, FRAME_W, PLAYER_BULLET_CAP } from '../data/tuning';
-import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT } from '../sim/core/events';
+import { EV_DEATH, EV_EXPIRE, EV_FIRE, EV_HIT, EV_PLAYER_HIT } from '../sim/core/events';
 import type { SimulationState } from '../sim/index';
 import { angleFromQuantum } from '../sim/math/trig';
 import { drawBullets } from './bullets';
 import { drawCat } from './cat';
 import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
-import { drawEnemies, drawPickups, drawRoom, drawSigils } from './room';
+import { drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './room';
 import { drawScarf } from './scarf';
 
 export interface Renderer {
@@ -81,6 +81,8 @@ export function createRenderer(root: HTMLElement): Renderer {
   let baseDirty = true;
   let lastRoomId = -1;
   let roomTransitionMs = 0;
+  let bossIntroMs = 0;
+  let introRoomKey = -1;
   const vignetteCanvas = document.createElement('canvas');
   vignetteCanvas.width = ARENA_W;
   vignetteCanvas.height = ARENA_H;
@@ -129,15 +131,15 @@ export function createRenderer(root: HTMLElement): Renderer {
       for (let i = 0; i < sim.events.count; i += 1) {
         const ev = sim.events.items[i];
         if (ev.type === EV_FIRE) shakeTicks = Math.max(shakeTicks, 2);
-        if (ev.type === EV_HIT || ev.type === EV_DEATH) {
+        if (ev.type === EV_HIT || ev.type === EV_PLAYER_HIT || ev.type === EV_DEATH) {
           decalCtx.globalAlpha = 0.55;
-          if (ev.type === EV_DEATH) decalCtx.fillStyle = PAL.CRIMSON;
+          if (ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT) decalCtx.fillStyle = PAL.CRIMSON;
           else decalCtx.fillStyle = PAL.GOLD;
           decalCtx.fillRect(Math.round(ev.a) - 2, Math.round(ev.b) - 1, 5, 3);
           decalCtx.fillRect(Math.round(ev.a) + 3, Math.round(ev.b) + 2, 2, 2);
           decalCtx.globalAlpha = 1;
           baseDirty = true;
-          shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH ? 4 : 2);
+          shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT ? 4 : 2);
         } else if (ev.type === EV_EXPIRE && ev.d === 1) {
           decalCtx.globalAlpha = 0.35;
           decalCtx.fillStyle = PAL.CRIMSON;
@@ -157,14 +159,35 @@ export function createRenderer(root: HTMLElement): Renderer {
         if (lastRoomId >= 0) roomTransitionMs = 180;
         lastRoomId = sim.roomId;
       }
+      const renderRoom = sim.dungeon.rooms[sim.roomId];
+      if (renderRoom.type === 'boss' && !renderRoom.cleared && introRoomKey !== sim.roomId) {
+        introRoomKey = sim.roomId;
+        bossIntroMs = 1100;
+      }
+      if (view.skipIntro) bossIntroMs = 0;
       if (baseDirty) {
-        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen, performance.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type);
+        drawRoom(roomCtx, sim.roomGrid, sim.doorsOpen, performance.now(), sim.dungeon.rooms[sim.roomId].doors, sim.dungeon.rooms[sim.roomId].type, sim.floor);
         roomCtx.drawImage(decalCanvas, 0, 0);
         baseDirty = false;
       }
       arenaCtx.clearRect(0, 0, ARENA_W, ARENA_H);
       arenaCtx.drawImage(roomCanvas, 0, 0);
+      if (sim.trapdoorOpen && sim.roomId === sim.dungeon.bossId) {
+        const pulse = 1 + Math.sin(now / 150) * 0.15;
+        arenaCtx.fillStyle = PAL.INK;
+        arenaCtx.fillRect(166, 120, 52, 42);
+        arenaCtx.strokeStyle = PAL.GOLD;
+        arenaCtx.lineWidth = 3;
+        arenaCtx.strokeRect(168.5, 122.5, 47, 37);
+        arenaCtx.globalAlpha = 0.45;
+        arenaCtx.fillStyle = PAL.GOLD;
+        arenaCtx.beginPath();
+        arenaCtx.ellipse(192, 141, 19 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
+        arenaCtx.fill();
+        arenaCtx.globalAlpha = 1;
+      }
       drawSigils(arenaCtx, sim.sigils, now);
+      drawTurrets(arenaCtx, sim.turrets, now);
       drawEnemies(arenaCtx, sim.enemies, now);
       drawPickups(arenaCtx, sim.pickups, sim.lures, now);
       drawScarf(arenaCtx, sim.scarf, x, y, sim.player.charms, sim.player.grazeFlashTicks);
@@ -189,7 +212,37 @@ export function createRenderer(root: HTMLElement): Renderer {
         arenaCtx.strokeRect(4, 4, ARENA_W - 8, ARENA_H - 8);
         arenaCtx.globalAlpha = 1;
       }
+      for (let i = 0; i < 13; i += 1) {
+        const drift = now / (2600 + i * 137);
+        const px = (i * 47 + Math.sin(drift + i) * 18 + ARENA_W) % ARENA_W;
+        const py = (i * 31 + Math.cos(drift * 0.7 + i) * 12 + ARENA_H) % ARENA_H;
+        arenaCtx.globalAlpha = 0.11 + (i % 3) * 0.025;
+        if (i % 2 === 0) arenaCtx.fillStyle = PAL.GOLD;
+        else arenaCtx.fillStyle = PAL.DUSK;
+        arenaCtx.fillRect(px, py, 1.5, 1.5);
+      }
+      arenaCtx.globalAlpha = 1;
       arenaCtx.drawImage(vignetteCanvas, 0, 0);
+      if (sim.player.hp <= 2 && sim.phase === 'playing') {
+        arenaCtx.globalAlpha = 0.16 + Math.sin(now / 170) * 0.07;
+        arenaCtx.strokeStyle = PAL.CRIMSON;
+        arenaCtx.lineWidth = 18;
+        arenaCtx.strokeRect(6, 6, ARENA_W - 12, ARENA_H - 12);
+        arenaCtx.globalAlpha = 1;
+      }
+      if (renderRoom.type === 'altar') {
+        const ex = 192;
+        const ey = 74;
+        const dx = x - ex;
+        const dy = y - ey;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        arenaCtx.fillStyle = PAL.DUSK;
+        arenaCtx.fillRect(ex - 16, ey - 10, 32, 20);
+        arenaCtx.fillStyle = PAL.BONE;
+        arenaCtx.fillRect(ex - 10, ey - 5, 20, 10);
+        arenaCtx.fillStyle = PAL.CRIMSON;
+        arenaCtx.fillRect(ex - 2 + (dx / dist) * 4, ey - 2 + (dy / dist) * 3, 4, 4);
+      }
       updateAndDrawFx(arenaCtx, fxState, dtMs);
       const room = sim.dungeon.rooms[sim.roomId];
       if ((room.type === 'altar' || room.type === 'treasure') && !room.rewardTaken) {
@@ -231,6 +284,44 @@ export function createRenderer(root: HTMLElement): Renderer {
         else transitionX = -ARENA_W * t;
       }
       frameCtx.drawImage(arenaCanvas, ARENA_X + shakeX + transitionX, ARENA_Y + shakeY + transitionY);
+      if (sim.fallTransitionTicks > 0) {
+        frameCtx.globalAlpha = Math.min(1, sim.fallTransitionTicks / 8);
+        frameCtx.fillStyle = PAL.INK;
+        frameCtx.fillRect(ARENA_X, 0, 384, FRAME_H);
+        frameCtx.fillStyle = PAL.GOLD;
+        frameCtx.font = '900 13px system-ui, sans-serif';
+        frameCtx.textAlign = 'center';
+        frameCtx.fillText('坠入圣洁洗护圣殿', ARENA_X + 192, 144);
+        frameCtx.globalAlpha = 1;
+      }
+      if (bossIntroMs > 0) {
+        bossIntroMs = Math.max(0, bossIntroMs - dtMs);
+        const t = 1 - bossIntroMs / 1100;
+        const bar = Math.min(34, t * 90);
+        frameCtx.fillStyle = PAL.INK;
+        frameCtx.fillRect(0, 0, FRAME_W, bar);
+        frameCtx.fillRect(0, FRAME_H - bar, FRAME_W, bar);
+        if (bossIntroMs < 900) {
+          frameCtx.globalAlpha = Math.min(1, (900 - bossIntroMs) / 140);
+          frameCtx.fillStyle = PAL.CRIMSON;
+          frameCtx.fillRect(176, 96, 256, 78);
+          frameCtx.strokeStyle = PAL.GOLD;
+          frameCtx.lineWidth = 3;
+          frameCtx.strokeRect(180.5, 100.5, 247, 69);
+          frameCtx.fillStyle = PAL.GOLD;
+          frameCtx.font = '900 12px system-ui, sans-serif';
+          frameCtx.textAlign = 'center';
+          frameCtx.fillText(sim.floor === 2 ? '圣洁洗护圣殿终裁者' : '秘社禁忌造物', 304, 121);
+          frameCtx.fillStyle = PAL.BONE;
+          frameCtx.font = '900 18px system-ui, sans-serif';
+          frameCtx.fillText(sim.floor === 2 ? '咔嚓圣手' : '暴食吸尘兽', 304, 146);
+          frameCtx.fillStyle = PAL.DUSK;
+          frameCtx.fillRect(214, 112, 32, 32);
+          frameCtx.fillStyle = PAL.CRIMSON;
+          frameCtx.fillRect(226, 122, 8, 8);
+          frameCtx.globalAlpha = 1;
+        }
+      }
       drawFrameUi(frameCtx, sim, view, now);
     },
     reset(sim: SimulationState): void {
@@ -240,6 +331,8 @@ export function createRenderer(root: HTMLElement): Renderer {
       baseDirty = true;
       lastRoomId = sim.roomId;
       roomTransitionMs = 0;
+      bossIntroMs = 0;
+      introRoomKey = -1;
     },
     setParticlesEnabled(enabled: boolean): void {
       fxState.enabled = enabled;

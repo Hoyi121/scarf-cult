@@ -13,6 +13,7 @@ export class VoiceBank {
   private noiseBuffer: AudioBuffer | null = null;
   private voices: Voice[] = [];
   private muted = false;
+  private lastResumeAttemptMs = -1000;
 
   unlock(): void {
     if (!this.ctx) {
@@ -24,7 +25,13 @@ export class VoiceBank {
       this.master.connect(this.ctx.destination);
       this.noiseBuffer = createNoiseBuffer(this.ctx);
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended') {
+      const now = performance.now();
+      if (now - this.lastResumeAttemptMs >= 250) {
+        this.lastResumeAttemptMs = now;
+        void this.ctx.resume();
+      }
+    }
   }
 
   setMuted(muted: boolean): void {
@@ -38,6 +45,14 @@ export class VoiceBank {
     return this.muted;
   }
 
+  get audioContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  get output(): AudioNode | null {
+    return this.master;
+  }
+
   voiceCount(): number {
     return this.voices.length;
   }
@@ -46,6 +61,7 @@ export class VoiceBank {
     if (this.muted) return;
     this.unlock();
     if (!this.ctx || !this.master || !this.noiseBuffer) return;
+    if (this.ctx.state === 'suspended') return;
     this.voices = this.voices.filter((voice) => voice.endsAt > this.ctx!.currentTime);
     if (this.voices.length >= AUDIO_MAX_VOICES) {
       const oldest = this.voices.shift();

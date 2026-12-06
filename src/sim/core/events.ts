@@ -7,8 +7,9 @@ export const EV_HIT = 5;
 export const EV_DEATH = 6;
 export const EV_GRAZE = 7;
 export const EV_DOOR = 8;
+export const EV_PLAYER_HIT = 9;
 
-export type SimEventType = typeof EV_NONE | typeof EV_FIRE | typeof EV_WALL | typeof EV_EXPIRE | typeof EV_HITSTOP | typeof EV_HIT | typeof EV_DEATH | typeof EV_GRAZE | typeof EV_DOOR;
+export type SimEventType = typeof EV_NONE | typeof EV_FIRE | typeof EV_WALL | typeof EV_EXPIRE | typeof EV_HITSTOP | typeof EV_HIT | typeof EV_DEATH | typeof EV_GRAZE | typeof EV_DOOR | typeof EV_PLAYER_HIT;
 
 export interface SimEvent {
   type: SimEventType;

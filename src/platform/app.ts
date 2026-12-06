@@ -11,9 +11,14 @@ import type { FrameUiState } from '../render/frame';
 import { applyPipeline, createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
 import { releaseEnemy, spawnEnemy } from '../sim/enemies/pool';
 import { buildRoomGrid, setDoorsOpen } from '../sim/dungeon/rooms';
+import { generateDungeon } from '../sim/dungeon/generate';
+import { CHARM_DEFS } from '../sim/pipeline/compile';
 import type { CharmId } from '../sim/pipeline/types';
 import type { SeedChoice } from '../ui/title';
 import { createShowcaseBar } from '../ui/showcase';
+import { STARTER_CLASSES } from '../data/classes';
+import { createWebStorage } from './storage';
+import { completeRun, evaluateAchievements, loadMeta, noteCharms, saveMeta, ACHIEVEMENTS } from './progress';
 
 interface ScarfTestApi {
   readyMs(): number;
@@ -34,6 +39,9 @@ interface ScarfTestApi {
   setPipeline(slots: readonly CharmId[]): void;
   resetTargets(): void;
   killPlayer(): void;
+  forceVictory(): void;
+  summary(): { hp: number; maxHp: number; can: number; catnip: number; loopCount: number; floor: number; charms: readonly (CharmId | null)[] };
+  meta(): unknown;
   muted(): boolean;
 }
 
@@ -90,9 +98,17 @@ export function startApp(): void {
   const sfx = new SfxPlayer();
   const orientationOverlay = createOrientationOverlay();
 
+  const storage = createWebStorage();
+  const meta = loadMeta(storage);
   let seed = dailySeed();
-  let sim = createSim({ mode: 'run', startCharms: [] }, seed);
+  let selectedClassIndex = 0;
+  let codexOpen = false;
+  let sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id }, seed);
   let started = false;
+  let runDailyKey: string | null = null;
+  let runCompleted = false;
+  let achievementText = '';
+  let achievementMs = 0;
   renderer.reset(sim);
 
   function paddedSlots(slots: readonly CharmId[]): (CharmId | null)[] {
@@ -124,6 +140,34 @@ export function startApp(): void {
     spawnTargetDummies();
   }
 
+  function teleportToBoss(floor: 1 | 2): void {
+    let index = sim.enemies.liveHead;
+    while (index >= 0) {
+      const next = sim.enemies.items[index].nextLive;
+      releaseEnemy(sim.enemies, sim.enemies.items[index]);
+      index = next;
+    }
+    if (sim.floor !== floor) {
+      sim.floor = floor;
+      sim.dungeon = generateDungeon(sim.seed, floor);
+    }
+    sim.trapdoorOpen = false;
+    sim.roomId = sim.dungeon.bossId;
+    const room = sim.dungeon.rooms[sim.roomId];
+    room.cleared = false;
+    buildRoomGrid(room, sim.roomGrid);
+    sim.doorsOpen = true;
+    setDoorsOpen(room, sim.roomGrid, true);
+    sim.player.x = 192;
+    sim.player.y = 220;
+    const kind = floor === 2 ? 'grand_clipper' : 'grand_vacuum';
+    const hp = Math.round((floor === 2 ? 560 : 420) * (1 + 0.55 * sim.loopCount));
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor === 2 ? 25 : 27, tick: sim.tick });
+    sim.nextEntityId += 1;
+    sim.boss = { kind, hp, maxHp: hp, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+    renderer.reset(sim);
+  }
+
   const showcase = createShowcaseBar(root, {
     applyPreset(slots: readonly CharmId[]): void {
       applyPipeline(sim, paddedSlots(slots));
@@ -140,7 +184,7 @@ export function startApp(): void {
       applyPipeline(sim, [null, null, null, null, null, null]);
     },
     randomizeScarf(): void {
-      const all: CharmId[] = ['cracked_bell', 'ricochet_claw', 'hairball_sac', 'soul_collar', 'twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin', 'return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp'];
+      const all = Object.keys(CHARM_DEFS) as CharmId[];
       const slots: CharmId[] = [];
       while (slots.length < 4) {
         const pick = all[Math.floor(Math.random() * all.length)];
@@ -149,21 +193,10 @@ export function startApp(): void {
       applyPipeline(sim, paddedSlots(slots));
     },
     teleportBoss(): void {
-      removeTargetDummies();
-      sim.roomId = sim.dungeon.bossId;
-      const room = sim.dungeon.rooms[sim.roomId];
-      room.cleared = false;
-      buildRoomGrid(room, sim.roomGrid);
-      sim.doorsOpen = true;
-      setDoorsOpen(room, sim.roomGrid, true);
-      sim.player.x = 192;
-      sim.player.y = 220;
-      if (sim.enemies.liveCount === 0) {
-        spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
-        sim.nextEntityId += 1;
-        sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
-      }
-      renderer.reset(sim);
+      teleportToBoss(1);
+    },
+    teleportBoss2(): void {
+      teleportToBoss(2);
     },
     fullPreset(): void {
       sim.player.openSlots = 6;
@@ -190,11 +223,52 @@ export function startApp(): void {
 
   function startGame(choice: SeedChoice): void {
     seed = choice === 'daily' ? dailySeed() : randomSeed();
-    sim = createSim({ mode: 'run', startCharms: [] }, seed);
+    runDailyKey = choice === 'daily' ? String(seed) : null;
+    sim = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id }, seed);
     targetsEnabled = true;
+    runCompleted = false;
+    codexOpen = false;
+    noteCharms(meta, sim.player.charms);
+    saveMeta(storage, meta);
     renderer.reset(sim);
     started = true;
     sfx.unlock();
+  }
+
+  function startLoopPlus(): void {
+    if (sim.phase !== 'victory') return;
+    const previous = sim;
+    const next = createSim({ mode: 'run', startCharms: [], starterClass: STARTER_CLASSES[selectedClassIndex].id, loopCount: previous.loopCount + 1 }, seed);
+    next.player.openSlots = previous.player.openSlots;
+    next.player.maxHp = previous.player.maxHp;
+    next.player.hp = previous.player.maxHp;
+    next.items.can = previous.items.can;
+    next.items.catnip = previous.items.catnip;
+    applyPipeline(next, Array.from(previous.player.charms));
+    sim = next;
+    runDailyKey = null;
+    targetsEnabled = false;
+    runCompleted = false;
+    codexOpen = false;
+    renderer.reset(sim);
+    started = true;
+    sfx.unlock();
+  }
+
+  function updateProgress(): void {
+    let dirty = noteCharms(meta, sim.player.charms);
+    const unlocked = evaluateAchievements(meta, {
+      grazes: meta.totalGrazes + sim.counters.grazes,
+      floor: sim.floor,
+      loopCount: sim.loopCount,
+    });
+    if (unlocked.length > 0) {
+      const first = ACHIEVEMENTS.find((entry) => entry.id === unlocked[0]);
+      achievementText = `成就解锁：${first?.name ?? unlocked[0]}`;
+      achievementMs = 2200;
+      dirty = true;
+    }
+    if (dirty) saveMeta(storage, meta);
   }
 
   const controls = createCanvasControls(renderer.worldCanvas, {
@@ -203,6 +277,18 @@ export function startApp(): void {
     },
     start(choice: 'daily' | 'random'): void {
       startGame(choice);
+    },
+    selectClass(index: number): void {
+      selectedClassIndex = Math.max(0, Math.min(STARTER_CLASSES.length - 1, index));
+    },
+    toggleCodex(): void {
+      codexOpen = !codexOpen;
+    },
+    startLoopPlus(): void {
+      startLoopPlus();
+    },
+    loopVisible(): boolean {
+      return started && sim.phase === 'victory';
     },
     toggleMute(): void {
       sfx.unlock();
@@ -223,11 +309,25 @@ export function startApp(): void {
       input.endTick();
       renderer.consumeEvents(sim);
       sfx.consumeEvents(sim.events);
+      updateProgress();
+      if (!runCompleted && sim.phase !== 'playing') {
+        completeRun(meta, {
+          victory: sim.phase === 'victory',
+          ticks: sim.tick,
+          grazes: sim.counters.grazes,
+          loopCount: sim.loopCount,
+          dailyKey: runDailyKey,
+        });
+        saveMeta(storage, meta);
+        runCompleted = true;
+      }
     },
     render(alpha: number, dtMs: number): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
       input.setPlayerScreenPosition(rect.left + (ARENA_X + sim.player.x) * renderer.scale, rect.top + sim.player.y * renderer.scale);
       const frenzy = sim.player.statuses.some((status) => status.id === 'frenzy' && status.ticksLeft > 0);
+      const room = sim.dungeon.rooms[sim.roomId];
+      sfx.syncMusic(!started ? 'explore' : sim.boss !== null ? 'boss' : room.type === 'combat' && !room.cleared ? 'combat' : 'explore', sim.boss?.phase === 2);
       const view: FrameUiState = {
         mode: !started ? 'title' : sim.phase === 'dead' ? 'dead' : sim.phase === 'victory' ? 'victory' : 'game',
         moveActive: controls.moveActive,
@@ -240,7 +340,13 @@ export function startApp(): void {
         portraitMood: frenzy ? 'frenzy' : sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal',
         statsText: `${Math.round(dtMs > 0 ? 1000 / dtMs : 60)}FPS ${sim.bullets.liveCount}+${sim.enemyBullets.liveCount}`,
         resultText: '',
+        skipIntro: input.snapshot().fire || input.snapshot().interact,
+        starterClassIndex: selectedClassIndex,
+        codexOpen,
+        codexIds: meta.codex,
+        achievementText: achievementMs > 0 ? achievementText : '',
       };
+      if (achievementMs > 0) achievementMs = Math.max(0, achievementMs - dtMs);
       renderer.render(sim, alpha, dtMs, view);
       showcase.setStats(dtMs > 0 ? 1000 / dtMs : 60, sim.bullets.liveCount, sim.enemyBullets.liveCount);
       orientationOverlay.style.display = isPortraitViewport() ? 'flex' : 'none';
@@ -327,6 +433,23 @@ export function startApp(): void {
       killPlayer(): void {
         sim.player.hp = 0;
         sim.phase = 'dead';
+      },
+      forceVictory(): void {
+        sim.phase = 'victory';
+      },
+      summary(): { hp: number; maxHp: number; can: number; catnip: number; loopCount: number; floor: number; charms: readonly (CharmId | null)[] } {
+        return {
+          hp: sim.player.hp,
+          maxHp: sim.player.maxHp,
+          can: sim.items.can,
+          catnip: sim.items.catnip,
+          loopCount: sim.loopCount,
+          floor: sim.floor,
+          charms: sim.player.charms,
+        };
+      },
+      meta(): unknown {
+        return JSON.parse(JSON.stringify(meta)) as unknown;
       },
       muted(): boolean {
         return sfx.isMuted();

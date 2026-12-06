@@ -254,5 +254,133 @@
       "accentColor": "#141013",
       "vfxOnExpire": "pixel_catpaw_star_ring_1px"
     }
+  },
+  {
+    "id": "mirror_yarn",
+    "name": "镜像毛线",
+    "role": "trigger",
+    "hook": "onHit",
+    "rarity": "rare",
+    "description": "命中后分裂出一枚逆向镜像毛线，以 80% 伤害回射敌人。",
+    "params": {
+      "triggerTarget": "enemy",
+      "spawnCount": 1,
+      "damageScale": 0.8,
+      "speedScale": 1.0,
+      "cooldownMult": 1.08
+    },
+    "visual": {
+      "iconShape": "mirror_yarn_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#D9A74A",
+      "vfxOnTrigger": "mirror_flash_4px"
+    }
+  },
+  {
+    "id": "gravity_knot",
+    "name": "重力线结",
+    "role": "modifier",
+    "hook": "onTravel",
+    "rarity": "rare",
+    "description": "弹体拖曳秘社引力，68px 内敌人被以 140px/s 拉向毛线，弹速降至 78%。",
+    "params": {
+      "pullRadiusPx": 68,
+      "pullForce": 140,
+      "speedMult": 0.78,
+      "cooldownMult": 1.15
+    },
+    "visual": {
+      "iconShape": "gravity_knot_8x8",
+      "primaryColor": "#3B3142",
+      "accentColor": "#D9A74A",
+      "vfxOnTravel": "tiny_dark_orbit"
+    }
+  },
+  {
+    "id": "static_fur",
+    "name": "静电猫毛",
+    "role": "trigger",
+    "hook": "onHit",
+    "rarity": "common",
+    "description": "命中时静电跳跃至 76px 内最多 2 个敌人，造成 50% 伤害。",
+    "params": {
+      "triggerTarget": "enemy",
+      "chainCount": 2,
+      "chainRadiusPx": 76,
+      "chainDamageRatio": 0.5,
+      "cooldownMult": 1.05
+    },
+    "visual": {
+      "iconShape": "static_fur_8x8",
+      "primaryColor": "#D9A74A",
+      "accentColor": "#F2E8D5",
+      "vfxOnTrigger": "gold_zigzag_3px"
+    }
+  },
+  {
+    "id": "mimic_stitch",
+    "name": "替身针脚",
+    "role": "trigger",
+    "hook": "onExpire",
+    "rarity": "rare",
+    "description": "弹幕消亡处留下 1.8 秒替身毛线炮台，每 0.7 秒射击，最多 2 发、场上至多 6 个。",
+    "params": {
+      "triggerTarget": "expire",
+      "turretDurationSec": 1.8,
+      "fireIntervalSec": 0.7,
+      "maxShots": 2,
+      "maxActiveTurrets": 6,
+      "damageScale": 0.75,
+      "cooldownMult": 1.2
+    },
+    "visual": {
+      "iconShape": "mimic_stitch_8x8",
+      "primaryColor": "#D92B3A",
+      "accentColor": "#D9A74A",
+      "vfxOnExpire": "tiny_cat_scarecrow"
+    }
+  },
+  {
+    "id": "bone_dice",
+    "name": "骨骰",
+    "role": "modifier",
+    "hook": "onFire",
+    "rarity": "rare",
+    "description": "每次发射掷出骨骰：伤害倍率 0.6~2.1、半径倍率 0.85~1.45，掷过 1.65 视为暴击重击。",
+    "params": {
+      "damageMin": 0.6,
+      "damageMax": 2.1,
+      "radiusMin": 0.85,
+      "radiusMax": 1.45,
+      "critThreshold": 1.65,
+      "critFlatBonus": 3,
+      "cooldownMult": 1.0
+    },
+    "visual": {
+      "iconShape": "bone_dice_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#141013",
+      "vfxOnFire": "rolling_bone_pips"
+    }
+  },
+  {
+    "id": "yarn_leech",
+    "name": "毛线水蛭",
+    "role": "modifier",
+    "hook": "onHit",
+    "rarity": "rare",
+    "description": "毛线吸取生命：击杀 8 个敌人或命中 Boss 24 次后回复 1 点生命。",
+    "params": {
+      "killsPerHeal": 8,
+      "bossHitsPerHeal": 24,
+      "healAmount": 1,
+      "cooldownMult": 1.1
+    },
+    "visual": {
+      "iconShape": "yarn_leech_8x8",
+      "primaryColor": "#D92B3A",
+      "accentColor": "#3B3142",
+      "vfxOnHeal": "red_thread_absorb"
+    }
   }
 ]

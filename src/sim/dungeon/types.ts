@@ -9,6 +9,7 @@ export interface SafeZone {
 
 export interface RoomNode {
   readonly id: number;
+  readonly floor: number;
   readonly gx: number;
   readonly gy: number;
   type: RoomType;
@@ -24,6 +25,7 @@ export interface RoomNode {
 
 export interface DungeonGraph {
   readonly seed: number;
+  readonly floor: number;
   readonly gridW: 9;
   readonly gridH: 8;
   readonly rooms: readonly RoomNode[];

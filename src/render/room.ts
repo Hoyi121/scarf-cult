@@ -1,13 +1,26 @@
 import { PAL } from '../data/palette';
-import type { EnemyPool } from '../sim/enemies/types';
+import type { EnemyPool, TurretState } from '../sim/enemies/types';
 import type { SigilState } from '../sim/sigils';
 import { ARENA_H, ARENA_W, TILE } from '../data/tuning';
 import type { Dir } from '../sim/dungeon/types';
 import { isSolidTileCode, type TileGrid } from '../sim/collision/tiles';
 
-export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true, timeMs = 0, doors?: Readonly<Record<Dir, number | null>>, roomType = 'combat'): void {
+export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true, timeMs = 0, doors?: Readonly<Record<Dir, number | null>>, roomType = 'combat', floor = 1): void {
   ctx.fillStyle = PAL.DUSK;
   ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+  if (floor === 2) {
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = PAL.GOLD;
+    for (let ty = 1; ty < 17; ty += 1) {
+      for (let tx = 1; tx < 23; tx += 1) {
+        if ((tx + ty) % 2 === 0) ctx.fillRect(tx * TILE, ty * TILE, TILE, TILE);
+      }
+    }
+    ctx.globalAlpha = 0.28;
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.strokeRect(18.5, 18.5, ARENA_W - 37, ARENA_H - 37);
+    ctx.globalAlpha = 1;
+  }
 
   ctx.globalAlpha = 0.13;
   ctx.strokeStyle = PAL.INK;
@@ -219,6 +232,66 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
         ctx.fillStyle = PAL.CRIMSON;
         ctx.fillRect(-8, 12, 16, 8);
       }
+    } else if (e.kind === 'grand_clipper') {
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 25, 31, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else ctx.fillStyle = PAL.DUSK;
+      ctx.beginPath();
+      ctx.moveTo(-23, 25);
+      ctx.lineTo(-15, -18);
+      ctx.lineTo(0, -29);
+      ctx.lineTo(15, -18);
+      ctx.lineTo(23, 25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = PAL.GOLD;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = PAL.INK;
+      ctx.fillRect(-11, -20, 22, 18);
+      ctx.fillStyle = PAL.BONE;
+      ctx.fillRect(-7, -15, 14, 9);
+      ctx.fillStyle = PAL.CRIMSON;
+      ctx.fillRect(-5, -12, 3, 3);
+      ctx.fillRect(2, -12, 3, 3);
+      const open = Math.sin(timeMs / 130) * 0.35;
+      ctx.strokeStyle = PAL.GOLD;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 4);
+      ctx.lineTo(-30, 28 + open * 20);
+      ctx.moveTo(4, 4);
+      ctx.lineTo(30, 28 - open * 20);
+      ctx.stroke();
+      ctx.strokeStyle = PAL.BONE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, 4);
+      ctx.lineTo(-31, 29 + open * 20);
+      ctx.moveTo(4, 4);
+      ctx.lineTo(31, 29 - open * 20);
+      ctx.stroke();
+      if (e.hp <= e.maxHp / 2) {
+        const orbit = timeMs / 210;
+        for (let blade = 0; blade < 2; blade += 1) {
+          const a = orbit + blade * Math.PI;
+          const ox = Math.cos(a) * 37;
+          const oy = Math.sin(a) * 25;
+          ctx.strokeStyle = PAL.GOLD;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(ox - 6, oy - 6);
+          ctx.lineTo(ox + 6, oy + 6);
+          ctx.moveTo(ox + 6, oy - 6);
+          ctx.lineTo(ox - 6, oy + 6);
+          ctx.stroke();
+        }
+      }
     } else if (e.kind === 'cult_rat' || e.kind === 'eye_acolyte'
  || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher') {
       ctx.fillStyle = PAL.INK;
@@ -276,6 +349,31 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
         ctx.fillStyle = PAL.CRIMSON;
         ctx.fillRect(-1, -1, 2, 2);
       }
+    } else if (e.kind === 'pot' || e.kind === 'yarn_basket') {
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 9, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      if (flash) ctx.fillStyle = PAL.BONE;
+      else if (e.kind === 'pot') ctx.fillStyle = PAL.GOLD;
+      else ctx.fillStyle = PAL.DUSK;
+      if (e.kind === 'pot') {
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.fillStyle = PAL.INK;
+        ctx.fillRect(-4, -8, 8, 3);
+        ctx.fillStyle = PAL.CRIMSON;
+        ctx.fillRect(-2, -2, 4, 3);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = PAL.BONE;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else {
       ctx.fillStyle = PAL.INK;
       ctx.globalAlpha = 0.45;
@@ -297,6 +395,17 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
       ctx.fillRect(6, -6, 2, 2);
       ctx.fillRect(-10, -1, 4, 2);
     }
+    if (e.eliteAffix !== 0) {
+      ctx.globalAlpha = 0.75;
+      if (e.eliteAffix === 1) ctx.strokeStyle = PAL.CRIMSON;
+      else if (e.eliteAffix === 2) ctx.strokeStyle = PAL.GOLD;
+      else ctx.strokeStyle = PAL.BONE;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius + 4 + Math.sin(timeMs / 130) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     if (e.burnTicks > 0) {
       ctx.fillStyle = PAL.GOLD;
       ctx.fillRect(-3, -10, 2, 4);
@@ -313,6 +422,27 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
     ctx.restore();
     index = e.nextLive;
   }
+}
+
+export function drawTurrets(ctx: CanvasRenderingContext2D, turrets: readonly TurretState[], timeMs: number): void {
+  for (const turret of turrets) {
+    ctx.save();
+    ctx.translate(turret.x, turret.y);
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = PAL.DUSK;
+    ctx.fillRect(-5, -8, 10, 14);
+    ctx.fillStyle = PAL.CRIMSON;
+    ctx.fillRect(-3, -10, 6, 4);
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.beginPath();
+    ctx.moveTo(-7, 5);
+    ctx.lineTo(7, 5);
+    ctx.moveTo(0, -8);
+    ctx.lineTo(Math.sin(timeMs / 180) * 7, -14);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 
 export function drawSigils(ctx: CanvasRenderingContext2D, sigils: readonly SigilState[], timeMs: number): void {

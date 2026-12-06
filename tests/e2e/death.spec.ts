@@ -7,7 +7,6 @@ test('player death shows the canvas result card and starting again resets the ru
   await page.evaluate(() => window.__SCARF_TEST__?.killPlayer());
   await page.waitForTimeout(80);
   await clickFrame(page, 356, 192);
-  await page.waitForTimeout(120);
   expect(await tick(page)).toBeLessThan(before + 20);
-  expect(await tick(page)).toBeGreaterThan(0);
+  await expect.poll(async () => tick(page), { timeout: 2000 }).toBeGreaterThan(0);
 });

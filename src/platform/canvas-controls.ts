@@ -4,6 +4,10 @@ import type { TouchControlState } from '../ui/sidebars';
 export interface CanvasControlHooks {
   titleVisible(): boolean;
   start(choice: 'daily' | 'random'): void;
+  selectClass(index: number): void;
+  toggleCodex(): void;
+  startLoopPlus(): void;
+  loopVisible(): boolean;
   toggleMute(): void;
   toggleShowcase(): void;
 }
@@ -41,6 +45,13 @@ export const ZONES = {
   interact: { x: 8, y: 110, w: 96, h: 32 },
   random: { x: 204, y: 178, w: 96, h: 28 },
   daily: { x: 308, y: 178, w: 96, h: 28 },
+  loopPlus: { x: 412, y: 178, w: 96, h: 28 },
+  codex: { x: 532, y: 6, w: 64, h: 20 },
+  classCards: [
+    { x: 79, y: 128, w: 140, h: 42 },
+    { x: 234, y: 128, w: 140, h: 42 },
+    { x: 389, y: 128, w: 140, h: 42 },
+  ] as const,
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
@@ -135,8 +146,18 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   function down(event: PointerEvent): void {
     const p = framePoint(event.clientX, event.clientY);
     if (hooks.titleVisible()) {
-      if (inRect(p.x, p.y, ZONES.random)) hooks.start('random');
+      if (inRect(p.x, p.y, ZONES.codex)) hooks.toggleCodex();
+      else if (hooks.loopVisible() && inRect(p.x, p.y, ZONES.loopPlus)) hooks.startLoopPlus();
+      else if (inRect(p.x, p.y, ZONES.random)) hooks.start('random');
       else if (inRect(p.x, p.y, ZONES.daily)) hooks.start('daily');
+      else {
+        for (let i = 0; i < ZONES.classCards.length; i += 1) {
+          if (inRect(p.x, p.y, ZONES.classCards[i])) {
+            hooks.selectClass(i);
+            break;
+          }
+        }
+      }
       event.preventDefault();
       return;
     }

@@ -53,3 +53,33 @@ test('held key repeat does not replace a result card', async ({ page }) => {
   });
   await expect.poll(async () => page.evaluate(() => window.__SCARF_TEST__?.seed())).not.toBe(randomRunSeed);
 });
+
+test('starter class cards apply loadouts and persist codex discovery', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__SCARF_TEST__ !== undefined);
+  await clickFrame(page, 304, 149);
+  await clickFrame(page, 252, 192);
+  await expect.poll(async () => (await page.evaluate(() => window.__SCARF_TEST__?.summary().maxHp))).toBe(6);
+  const summary = await page.evaluate(() => window.__SCARF_TEST__?.summary());
+  expect(summary?.charms.slice(0, 2)).toEqual(['cracked_bell', 'ricochet_claw']);
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = window.localStorage.getItem('scarf-cult-meta-v1');
+    return raw !== null && raw.includes('cracked_bell');
+  })).toBe(true);
+});
+
+test('victory loop button preserves scarf, items, max hp and enters loop two floor one', async ({ page }) => {
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__SCARF_TEST__ !== undefined);
+  await page.evaluate(() => window.__SCARF_TEST__?.start('random'));
+  await page.evaluate(() => window.__SCARF_TEST__?.setPipeline(['mimic_stitch', 'gravity_knot', 'static_fur']));
+  await page.evaluate(() => {
+    if (window.__SCARF_TEST__ !== undefined) window.__SCARF_TEST__.forceVictory();
+  });
+  await clickFrame(page, 460, 192);
+  await expect.poll(async () => (await page.evaluate(() => window.__SCARF_TEST__?.summary().loopCount))).toBe(1);
+  const summary = await page.evaluate(() => window.__SCARF_TEST__?.summary());
+  expect(summary?.floor).toBe(1);
+  expect(summary?.hp).toBe(summary?.maxHp);
+  expect(summary?.charms.slice(0, 3)).toEqual(['mimic_stitch', 'gravity_knot', 'static_fur']);
+});

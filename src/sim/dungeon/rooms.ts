@@ -40,6 +40,11 @@ export function buildRoomGrid(room: RoomNode, out: TileGrid): void {
     if (pattern === 3) pillars.push([8, 4], [15, 4], [8, 13], [15, 13]);
     if (pattern === 4) pillars.push([10, 8], [13, 9]);
     if (pattern === 5) pillars.push([6, 5], [17, 5], [11, 9], [12, 9], [6, 13], [17, 13]);
+    if (room.floor === 2) {
+      pillars.push([4, 4], [19, 4], [4, 14], [19, 14]);
+      if (pattern % 2 === 0) pillars.push([5, 9], [18, 8]);
+      else pillars.push([9, 7], [14, 10]);
+    }
     for (const [x, y] of pillars) out.cells[idx(x, y)] = PILLAR;
   } else if (room.type === 'treasure') {
     out.cells[idx(12, 9)] = CHEST;
