@@ -286,5 +286,25 @@ export function hashSim(sim: SimulationState): number {
       h = hashInt32(h, i);
     }
   }
+  if (sim.draft.open || sim.draft.pendingTicks > 0 || sim.draft.lockedId !== null) {
+    h = hashString(h, 'draft-state');
+    h = hashInt32(h, sim.draft.pendingTicks);
+    h = hashBoolean(h, sim.draft.open);
+    h = hashBoolean(h, sim.draft.elite);
+    h = hashInt32(h, sim.draft.openTick);
+    for (let i = 0; i < 3; i += 1) {
+      const card = sim.draft.cards[i];
+      h = hashNullableString(h, card === null || card === undefined ? null : card.kind === 'charm' ? String(card.charm) : card.kind);
+    }
+    h = hashInt32(h, sim.draft.rerollCost);
+    h = hashBoolean(h, sim.draft.freePickUsed);
+    h = hashNullableString(h, sim.draft.lockedId);
+    h = hashInt32(h, sim.draft.lockedIndex);
+  }
+  if (sim.awakenTicks > 0) {
+    h = hashString(h, 'awaken');
+    h = hashInt32(h, sim.awakenTicks);
+    h = hashNullableString(h, sim.awakenCharm);
+  }
   return h >>> 0;
 }

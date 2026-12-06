@@ -275,6 +275,9 @@ export function startApp(): void {
     titleVisible(): boolean {
       return !started || sim.phase !== 'playing';
     },
+    draftVisible(): boolean {
+      return started && sim.phase === 'playing' && sim.draft.open;
+    },
     start(choice: 'daily' | 'random'): void {
       startGame(choice);
     },

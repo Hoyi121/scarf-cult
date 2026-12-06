@@ -7,6 +7,7 @@ import {
   FIRE_BUFFER_TICKS,
   PLAYER_HURT_OFFSET_Y,
   PLAYER_HURT_RADIUS,
+  HP_PER_HEART,
 } from '../../data/tuning';
 import { releaseBullet, spawnBullet, type SpawnSpec } from '../bullets/pool';
 import type { BulletEntity, BulletPool } from '../bullets/types';
@@ -27,6 +28,7 @@ import type { DungeonGraph } from '../dungeon/types';
 import { buildRoomGrid, entryPosition, setDoorsOpen, tileDoorDirection } from '../dungeon/rooms';
 import { generateDungeon, oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
+import { cardFromId, cardId, rollDraftIds, type DraftState } from '../pipeline/gacha';
 import { addSigil } from '../sigils';
 import { clearEvents, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
@@ -64,6 +66,10 @@ export interface StepSimulationState {
   sigils: SigilState[];
   turrets: TurretState[];
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number } ;
+  draft: DraftState;
+  currentRoomElite: boolean;
+  awakenTicks: number;
+  awakenCharm: CharmId | null;
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -657,11 +663,11 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   }
   if (enemy.eliteAffix !== 0) {
     const roll = sim.rng.loot.next();
-    sim.pickups.push({ x: enemy.x, y: enemy.y, kind: roll < 0.55 ? 'heart' : roll < 0.8 ? 'can' : 'catnip', charmIndex: -1 });
+    sim.pickups.push({ x: enemy.x, y: enemy.y, kind: roll < 0.4 ? 'shield' : roll < 0.65 ? 'heart' : roll < 0.85 ? 'can' : 'catnip', charmIndex: -1 });
   }
   if ((enemy.kind === 'pot' || enemy.kind === 'yarn_basket') && sim.rng.loot.chance(0.18)) {
     const roll = sim.rng.loot.next();
-    const kind = roll < 0.45 ? 'heart' : roll < 0.72 ? 'can' : 'catnip';
+    const kind = roll < 0.15 ? 'shield' : roll < 0.5 ? 'heart' : roll < 0.75 ? 'can' : 'catnip';
     sim.pickups.push({ x: enemy.x, y: enemy.y, kind, charmIndex: -1 });
   }
   releaseEnemy(sim.enemies, enemy);
@@ -669,6 +675,148 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   sim.player.coins += enemy.eliteAffix > 0 ? 3 : 1;
   grantYarnLeech(sim, false);
   pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
+}
+
+export function shieldCapUnits(sim: StepSimulationState): number {
+  return Math.max(0, 8 * HP_PER_HEART - sim.player.maxHp);
+}
+
+export function gainShield(sim: StepSimulationState, units: number): void {
+  sim.player.shield = Math.min(shieldCapUnits(sim), sim.player.shield + units);
+}
+
+export function grantCharm(sim: StepSimulationState, charm: CharmId): boolean {
+  for (let i = 0; i < sim.player.openSlots; i += 1) {
+    if (sim.player.charms[i] === charm) {
+      if (sim.player.slotTiers[i] < 3) {
+        sim.player.slotTiers[i] = (sim.player.slotTiers[i] + 1) as 1 | 2 | 3;
+        applyPipelineToState(sim, Array.from(sim.player.charms));
+        if (sim.player.slotTiers[i] === 3) {
+          sim.awakenTicks = 27;
+          sim.awakenCharm = charm;
+          sim.hitstop = Math.max(sim.hitstop, 2);
+        }
+      } else {
+        sim.player.coins += 5;
+      }
+      return true;
+    }
+  }
+  let slot = -1;
+  for (let i = 0; i < sim.player.openSlots; i += 1) {
+    if (sim.player.charms[i] === null) {
+      slot = i;
+      break;
+    }
+  }
+  if (slot < 0) slot = Math.max(0, sim.player.openSlots - 1);
+  const slots = Array.from(sim.player.charms);
+  slots[slot] = charm;
+  sim.player.slotTiers[slot] = 1;
+  applyPipelineToState(sim, slots);
+  return true;
+}
+
+function ownedCharmTiers(sim: StepSimulationState): Map<string, number> {
+  const map = new Map<string, number>();
+  for (let i = 0; i < sim.player.charms.length; i += 1) {
+    const charm = sim.player.charms[i];
+    if (charm !== null) map.set(charm, sim.player.slotTiers[i]);
+  }
+  return map;
+}
+
+function rollDraftCards(sim: StepSimulationState): void {
+  const ids = rollDraftIds(sim.rng.draft, ownedCharmTiers(sim), sim.draft.lockedId, sim.draft.lockedIndex);
+  for (let i = 0; i < 3; i += 1) sim.draft.cards[i] = cardFromId(ids[i]);
+}
+
+function openDraft(sim: StepSimulationState): void {
+  sim.draft.open = true;
+  sim.draft.openTick = sim.tick;
+  sim.draft.rerollCost = 3;
+  sim.draft.freePickUsed = false;
+  rollDraftCards(sim);
+}
+
+function closeDraft(sim: StepSimulationState): void {
+  sim.draft.open = false;
+  sim.draft.cards[0] = null;
+  sim.draft.cards[1] = null;
+  sim.draft.cards[2] = null;
+}
+
+function applyDraftCard(sim: StepSimulationState, index: number): void {
+  const card = sim.draft.cards[index];
+  if (card === null || card === undefined) return;
+  if (card.kind === 'charm' && card.charm !== null) grantCharm(sim, card.charm);
+  else if (card.kind === 'shield_pack') {
+    gainShield(sim, HP_PER_HEART);
+    sim.items.can = Math.min(3, sim.items.can + 1);
+  } else if (card.kind === 'catnip_pack') {
+    sim.items.catnip = Math.min(3, sim.items.catnip + 2);
+  }
+}
+
+function pickDraftCard(sim: StepSimulationState, index: number): void {
+  const card = sim.draft.cards[index];
+  if (card === null || card === undefined) return;
+  if (!sim.draft.freePickUsed) {
+    applyDraftCard(sim, index);
+    sim.draft.freePickUsed = true;
+    if (sim.draft.lockedIndex === index) {
+      sim.draft.lockedId = null;
+      sim.draft.lockedIndex = -1;
+    }
+    sim.draft.cards[index] = null;
+    if (!sim.draft.elite) closeDraft(sim);
+    return;
+  }
+  if (!sim.draft.elite || sim.player.coins < 6) return;
+  sim.player.coins -= 6;
+  applyDraftCard(sim, index);
+  if (sim.draft.lockedIndex === index) {
+    sim.draft.lockedId = null;
+    sim.draft.lockedIndex = -1;
+  }
+  sim.draft.cards[index] = null;
+  closeDraft(sim);
+}
+
+function rerollDraft(sim: StepSimulationState): void {
+  if (sim.player.coins < sim.draft.rerollCost) return;
+  sim.player.coins -= sim.draft.rerollCost;
+  sim.draft.rerollCost += 2;
+  rollDraftCards(sim);
+}
+
+function skipDraft(sim: StepSimulationState): void {
+  if (!sim.draft.freePickUsed) sim.player.coins += 3;
+  closeDraft(sim);
+}
+
+function toggleDraftLock(sim: StepSimulationState, index: number): void {
+  if (sim.draft.lockedIndex === index) {
+    sim.draft.lockedId = null;
+    sim.draft.lockedIndex = -1;
+    return;
+  }
+  const card = sim.draft.cards[index];
+  if (card === null || card === undefined) return;
+  sim.draft.lockedId = cardId(card);
+  sim.draft.lockedIndex = index;
+}
+
+function updateDraft(sim: StepSimulationState, draftCmd: number): void {
+  if (sim.draft.pendingTicks > 0) {
+    sim.draft.pendingTicks -= 1;
+    if (sim.draft.pendingTicks === 0 && !sim.draft.open) openDraft(sim);
+  }
+  if (!sim.draft.open || draftCmd <= 0) return;
+  if (draftCmd >= 1 && draftCmd <= 3) pickDraftCard(sim, draftCmd - 1);
+  else if (draftCmd === 4) rerollDraft(sim);
+  else if (draftCmd === 5) skipDraft(sim);
+  else if (draftCmd >= 6 && draftCmd <= 8) toggleDraftLock(sim, draftCmd - 6);
 }
 
 function hostileCount(sim: StepSimulationState): number {
@@ -748,6 +896,7 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
       ? (sim.loopCount > 0 ? true : (room.id + i) % 2 === 0)
       : (sim.loopCount > 0 ? eliteSeed < 2 : eliteSeed === 0);
     const eliteAffix = elite ? ((room.id + i) % 3) + 1 : 0;
+    if (eliteAffix > 0) sim.currentRoomElite = true;
     hp *= 1 + 0.55 * sim.loopCount;
     if (elite) hp *= 1.6;
     const [spawnX, spawnY] = safePosition(positions[i][0] * 16, positions[i][1] * 16);
@@ -827,6 +976,9 @@ function transitionToFloor2(sim: StepSimulationState): void {
 function enterRoom(sim: StepSimulationState, roomId: number, enteredThrough: 'N' | 'E' | 'S' | 'W' | null): void {
   clearRoomBullets(sim);
   clearRoomEntities(sim);
+  if (sim.draft.open) closeDraft(sim);
+  sim.draft.pendingTicks = 0;
+  sim.currentRoomElite = false;
   sim.roomId = roomId;
   const room = sim.dungeon.rooms[roomId];
   buildRoomGrid(room, sim.roomGrid);
@@ -886,33 +1038,15 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
     const dy = sim.player.y - 9 * 16;
     if (room.type === 'treasure' && dx * dx + dy * dy < 42 * 42) {
       const all = Object.keys(CHARM_DEFS) as CharmId[];
-      for (let tries = 0; tries < 12; tries += 1) {
-        const charm = all[Math.floor(sim.rng.loot.next() * all.length)];
-        for (let i = 0; i < sim.player.openSlots; i += 1) {
-          if (sim.player.charms[i] === null) {
-            const slots = Array.from(sim.player.charms);
-            slots[i] = charm;
-            applyPipelineToState(sim, slots);
-            room.rewardTaken = true;
-            tries = 12;
-            break;
-          }
-        }
-        if (room.rewardTaken) break;
-      }
+      const charm = all[Math.floor(sim.rng.loot.next() * all.length)];
+      grantCharm(sim, charm);
+      room.rewardTaken = true;
     } else if (room.type === 'altar' && dx * dx + dy * dy < 42 * 42 && sim.player.hp > 2) {
       sim.player.hp -= 2;
       if (sim.player.x < 12 * 16) {
         const rare = ['orbit_whisker', 'catnip_ember', 'pentagram_stamp', 'mirror_yarn', 'mimic_stitch', 'bone_dice', 'yarn_leech'] as const;
         const charm = rare[Math.floor(sim.rng.loot.next() * rare.length)];
-        for (let i = 0; i < sim.player.openSlots; i += 1) {
-          if (sim.player.charms[i] === null) {
-            const slots = Array.from(sim.player.charms);
-            slots[i] = charm;
-            applyPipelineToState(sim, slots);
-            break;
-          }
-        }
+        grantCharm(sim, charm);
       } else if (sim.player.openSlots < 6) {
         sim.player.openSlots += 1;
       }
@@ -941,18 +1075,15 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
       }
     }
     if (dx * dx + dy * dy < 14 * 14) {
+      if (pickup.kind === 'shield' && sim.player.shield >= shieldCapUnits(sim)) continue;
       if (pickup.kind === 'heart') sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
+      else if (pickup.kind === 'shield') gainShield(sim, HP_PER_HEART);
       else if (pickup.kind === 'can') sim.items.can = Math.min(3, sim.items.can + 1);
       else if (pickup.kind === 'catnip') sim.items.catnip = Math.min(3, sim.items.catnip + 1);
       else if (pickup.kind === 'charm') {
         const all = Object.keys(CHARM_DEFS) as CharmId[];
         const charm = all[Math.abs(pickup.charmIndex) % all.length];
-        let slot = -1;
-        for (let i = 0; i < sim.player.openSlots; i += 1) if (sim.player.charms[i] === null) { slot = i; break; }
-        if (slot < 0) slot = Math.max(0, sim.player.openSlots - 1);
-        const slots = Array.from(sim.player.charms);
-        slots[slot] = charm;
-        applyPipelineToState(sim, slots);
+        grantCharm(sim, charm);
       }
       sim.pickups.splice(i, 1);
     }
@@ -984,6 +1115,8 @@ function updateRoomLogic(sim: StepSimulationState): void {
     setDoorsOpen(room, sim.roomGrid, true);
     pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
     dropRoomReward(sim);
+    sim.draft.pendingTicks = 21;
+    sim.draft.elite = sim.currentRoomElite;
   }
   if (sim.trapdoorOpen && sim.floor === 1 && sim.roomId === sim.dungeon.bossId) {
     const dx = sim.player.x - 12 * 16;
@@ -1393,6 +1526,7 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     }
   }
 
+  updateDraft(sim, input.draft ?? 0);
   processItemsAndInteract(sim, input);
   const stats = deriveStats(sim.player.base, sim.player.statuses);
   if (!input.autoAim) sim.player.aim = snapCardinal(angleFromQuantum(input.aim));
@@ -1475,6 +1609,10 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   updatePickupsAndLures(sim);
   updateRoomLogic(sim);
   if (sim.fallTransitionTicks > 0) sim.fallTransitionTicks -= 1;
+  if (sim.awakenTicks > 0) {
+    sim.awakenTicks -= 1;
+    if (sim.awakenTicks === 0) sim.awakenCharm = null;
+  }
   if (sim.bullets.liveCount > sim.counters.maxLiveBullets) sim.counters.maxLiveBullets = sim.bullets.liveCount;
   sim.counters.droppedSpawns = sim.bullets.droppedSpawns;
   sim.tick = (sim.tick + 1) as Tick;

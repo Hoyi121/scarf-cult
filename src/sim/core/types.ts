@@ -16,6 +16,7 @@ export interface InputFrame {
   readonly interact: boolean;
   readonly swapA: number;
   readonly swapB: number;
+  readonly draft: number;
 }
 
 export function inputFrame(): InputFrame {
@@ -30,5 +31,6 @@ export function inputFrame(): InputFrame {
     interact: false,
     swapA: -1,
     swapB: -1,
+    draft: 0,
   };
 }

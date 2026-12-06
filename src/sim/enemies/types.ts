@@ -51,7 +51,7 @@ export interface LureState {
 export interface PickupState {
   x: number;
   y: number;
-  kind: 'can' | 'catnip' | 'charm' | 'heart';
+  kind: 'can' | 'catnip' | 'charm' | 'heart' | 'shield';
   charmIndex: number;
   magnetized?: boolean;
 }

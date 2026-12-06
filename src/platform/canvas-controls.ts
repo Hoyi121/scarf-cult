@@ -3,6 +3,7 @@ import type { TouchControlState } from '../ui/sidebars';
 
 export interface CanvasControlHooks {
   titleVisible(): boolean;
+  draftVisible(): boolean;
   start(choice: 'daily' | 'random'): void;
   selectClass(index: number): void;
   toggleCodex(): void;
@@ -20,6 +21,7 @@ export interface CanvasControls extends TouchControlState {
   readonly selectedSlot: number;
   consumeItem(): number;
   consumeInteract(): boolean;
+  consumeDraft(): number;
   framePoint(clientX: number, clientY: number): { x: number; y: number };
   destroy(): void;
 }
@@ -52,6 +54,15 @@ export const ZONES = {
     { x: 234, y: 128, w: 140, h: 42 },
     { x: 389, y: 128, w: 140, h: 42 },
   ] as const,
+  draftCards: [
+    { x: 153, y: 58, w: 90, h: 110 },
+    { x: 259, y: 58, w: 90, h: 110 },
+    { x: 365, y: 58, w: 90, h: 110 },
+  ] as const,
+  draftLockSize: 16,
+  draftReroll: { x: 164, y: 184, w: 84, h: 22 },
+  draftBuy: { x: 264, y: 184, w: 84, h: 22 },
+  draftSkip: { x: 364, y: 184, w: 84, h: 22 },
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
@@ -75,6 +86,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   let fireActive = false;
   let selectedSlot = -1;
   let pendingSwap: { a: number; b: number } | null = null;
+  let queuedDraft = 0;
 
   function framePoint(clientX: number, clientY: number): { x: number; y: number } {
     const rect = canvas.getBoundingClientRect();
@@ -174,6 +186,37 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       }
       event.preventDefault();
       return;
+    }
+    if (hooks.draftVisible()) {
+      for (let i = 0; i < ZONES.draftCards.length; i += 1) {
+        const zone = ZONES.draftCards[i];
+        const lockX = zone.x + zone.w - ZONES.draftLockSize - 2;
+        const lockY = zone.y + 2;
+        if (p.x >= lockX - 4 && p.x <= lockX + ZONES.draftLockSize + 4 && p.y >= lockY - 4 && p.y <= lockY + ZONES.draftLockSize + 4) {
+          queuedDraft = 6 + i;
+          event.preventDefault();
+          return;
+        }
+        if (inRect(p.x, p.y, zone)) {
+          queuedDraft = 1 + i;
+          event.preventDefault();
+          return;
+        }
+      }
+      if (inRect(p.x, p.y, ZONES.draftReroll)) {
+        queuedDraft = 4;
+        event.preventDefault();
+        return;
+      }
+      if (inRect(p.x, p.y, ZONES.draftBuy)) {
+        event.preventDefault();
+        return;
+      }
+      if (inRect(p.x, p.y, ZONES.draftSkip)) {
+        queuedDraft = 5;
+        event.preventDefault();
+        return;
+      }
     }
     if (inRect(p.x, p.y, ZONES.mute)) {
       hooks.toggleMute();
@@ -276,6 +319,11 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     consumeInteract() {
       const result = queuedInteract;
       queuedInteract = false;
+      return result;
+    },
+    consumeDraft() {
+      const result = queuedDraft;
+      queuedDraft = 0;
       return result;
     },
     framePoint,

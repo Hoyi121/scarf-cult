@@ -19,6 +19,7 @@ import { buildRoomGrid, setDoorsOpen } from './dungeon/rooms';
 import type { EnemyPool, LureState, PickupState, BossState, TurretState } from './enemies/types';
 import { createEmptyEnemyPool } from './enemies/types';
 import { compileEmptyPipeline } from './pipeline/compile';
+import { createDraftState, type DraftState } from './pipeline/gacha';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
 import { STARTER_CLASSES, type StarterClassId } from '../data/classes';
@@ -73,6 +74,10 @@ export interface SimulationState {
   boss: BossState | null;
   events: SimEventBuffer;
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number };
+  draft: DraftState;
+  currentRoomElite: boolean;
+  awakenTicks: number;
+  awakenCharm: CharmId | null;
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -135,6 +140,10 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     boss: null,
     events: createEventBuffer(),
     counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0, grazes: 0, leechKills: 0, leechBossHits: 0 },
+    draft: createDraftState(),
+    currentRoomElite: false,
+    awakenTicks: 0,
+    awakenCharm: null,
     roomGrid,
     scarf: createScarfSim(12 * TILE, 9 * TILE, 0),
     nextEntityId: 1,
