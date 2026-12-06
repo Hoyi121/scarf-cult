@@ -221,6 +221,11 @@ export function bootWx(): WxHarness | null {
       if (sim.draft.open) {
         for (let card = 0; card < 3; card += 1) {
           const cx = 153 + card * 106;
+          const lockX = cx + 90 - 16 - 2;
+          if (x >= lockX - 4 && x <= lockX + 20 && y >= 56 && y <= 80) {
+            input.draft = 6 + card;
+            return;
+          }
           if (x >= cx && x <= cx + 90 && y >= 58 && y <= 168) {
             input.draft = 1 + card;
             return;
@@ -287,10 +292,10 @@ export function bootWx(): WxHarness | null {
     harness.touch(p.x, p.y, id);
   });
   adapter.onTouchMove((rawX, rawY, id) => {
-    if (pendingItem === null || pendingItem.id !== id) {
-      const p = framePoint(rawX, rawY);
-      harness.touch(p.x, p.y, id);
-    }
+    if (pendingItem !== null && pendingItem.id === id) return;
+    if (id !== moveTouchId && id !== fireTouchId) return;
+    const p = framePoint(rawX, rawY);
+    harness.touch(p.x, p.y, id);
   });
   adapter.onTouchEnd((_x, _y, id) => {
     if (pendingItem !== null && pendingItem.id === id) {
