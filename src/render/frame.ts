@@ -799,12 +799,12 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   if (c.rollTicks > 0) {
     ctx.fillStyle = PAL.BONE;
     ctx.font = '700 10px system-ui, sans-serif';
-    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 108);
+    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 94);
   } else if (c.outcomeTicks > 0 && c.outcome !== 0) {
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '800 12px system-ui, sans-serif';
     const label = c.outcome === 1 ? '大吉 JACKPOT！' : c.outcome === 2 ? '发财金鼠潮！' : c.outcome === 3 ? '赏金贪婪精英！' : '秘社恶作剧！';
-    fillTextCached(ctx, label, x + w / 2, y + 108);
+    fillTextCached(ctx, label, x + w / 2, y + 94);
   }
   const canBet = c.rollTicks === 0 && c.spinsUsed < 4;
   const betLabels = [`1 小赌${c.cost}币`, '2 梭哈1心', '5 收手'];
@@ -824,12 +824,12 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   }
   ctx.fillStyle = PAL.GOLD;
   ctx.font = '700 9px system-ui, sans-serif';
-  fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${4 - c.spinsUsed} 次 · 梭哈大吉翻倍`, x + w / 2, y + 119);
+  fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${4 - c.spinsUsed} 次 · 梭哈大吉翻倍`, x + w / 2, y + 126);
   ctx.fillStyle = PAL.DUSK;
   ctx.font = '600 7px system-ui, sans-serif';
   const helpLines = wrapTextLines(ctx, '大吉=升星拷贝+猫币雨 · 金鼠潮=8秒猎杀 · 赏金=精英掉金卡 · 恶作剧=打滑猫草雾', w - 24, 2);
   for (let i = 0; i < helpLines.length; i += 1) {
-    fillTextCached(ctx, helpLines[i], x + w / 2, y + 130 + i * 9);
+    fillTextCached(ctx, helpLines[i], x + w / 2, y + 136 + i * 9);
   }
 }
 
