@@ -40,6 +40,42 @@ function iconForCharm(id: CharmId): string {
   return icons[id] ?? '?';
 }
 
+function wrapTextLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const tokens: string[] = [];
+  let latin = '';
+  for (const ch of text) {
+    if (/[0-9A-Za-z.]/.test(ch)) {
+      latin += ch;
+    } else {
+      if (latin !== '') { tokens.push(latin); latin = ''; }
+      tokens.push(ch);
+    }
+  }
+  if (latin !== '') tokens.push(latin);
+  const lines: string[] = [];
+  let line = '';
+  let truncated = false;
+  for (const token of tokens) {
+    if (line === '' && token === ' ') continue;
+    if (line !== '' && ctx.measureText(line + token).width > maxWidth) {
+      lines.push(line);
+      line = '';
+      if (lines.length >= maxLines) { truncated = true; break; }
+      if (token === ' ') continue;
+    }
+    line += token;
+  }
+  if (!truncated && line !== '') {
+    if (lines.length >= maxLines) truncated = true;
+    else lines.push(line);
+  }
+  if (truncated && lines.length > 0) {
+    const last = lines[lines.length - 1];
+    lines[lines.length - 1] = ctx.measureText(`${last}…`).width <= maxWidth ? `${last}…` : `${last.slice(0, -1)}…`;
+  }
+  return lines;
+}
+
 function heart(ctx: CanvasRenderingContext2D, x: number, y: number, fill: 'full' | 'half' | 'empty' | 'gold' | 'goldHalf'): void {
   ctx.save();
   ctx.translate(x, y);
@@ -577,9 +613,11 @@ function draftModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs:
     ctx.fillStyle = PAL.BONE;
     ctx.font = '800 10px system-ui, sans-serif';
     fillTextCached(ctx,name, zone.x + zone.w / 2, cy + 46);
-    ctx.font = '500 8px system-ui, sans-serif';
-    fillTextCached(ctx,desc.slice(0, 11), zone.x + zone.w / 2, cy + 60);
-    if (desc.length > 11) fillTextCached(ctx,desc.slice(11, 22), zone.x + zone.w / 2, cy + 70);
+    ctx.font = '500 7px system-ui, sans-serif';
+    const descLines = wrapTextLines(ctx, desc, zone.w - 16, 3);
+    for (let li = 0; li < descLines.length; li += 1) {
+      fillTextCached(ctx,descLines[li], zone.x + zone.w / 2, cy + 58 + li * 9);
+    }
     if (isCharm) {
       const tier = tiers.get(card.charm as string) ?? 0;
       if (tier === 1 || tier === 2) {
@@ -645,7 +683,7 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   const x = 154;
   const y = 66;
   const w = 300;
-  const h = 130;
+  const h = 150;
   ctx.globalAlpha = 0.92;
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(x, y, w, h);
@@ -657,14 +695,14 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   ctx.textBaseline = 'middle';
   ctx.fillStyle = PAL.GOLD;
   ctx.font = '800 13px system-ui, sans-serif';
-  fillTextCached(ctx, '秘社赌坊 · 诅咒猫爪摇摇机', x + w / 2, y + 16);
+  fillTextCached(ctx, '秘社赌坊 · 诅咒猫爪摇摇机', x + w / 2, y + 15);
   for (let i = 0; i < 3; i += 1) {
     const rx = x + 60 + i * 90;
     ctx.fillStyle = PAL.DUSK;
-    ctx.fillRect(rx - 26, y + 30, 52, 44);
+    ctx.fillRect(rx - 26, y + 28, 52, 44);
     ctx.strokeStyle = PAL.BONE;
     ctx.lineWidth = 1;
-    ctx.strokeRect(rx - 25.5, y + 30.5, 51, 43);
+    ctx.strokeRect(rx - 25.5, y + 28.5, 51, 43);
     let symbol: string;
     if (c.rollTicks > 0) {
       const stopAt = (3 - i) * 12;
@@ -678,29 +716,41 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
     if (c.outcome === 1 && c.rollTicks === 0) ctx.fillStyle = PAL.GOLD;
     else ctx.fillStyle = PAL.BONE;
     ctx.font = '800 24px system-ui, sans-serif';
-    fillTextCached(ctx, symbol, rx, y + 53);
+    fillTextCached(ctx, symbol, rx, y + 51);
   }
-  ctx.font = '700 10px system-ui, sans-serif';
   if (c.rollTicks > 0) {
     ctx.fillStyle = PAL.BONE;
-    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 92);
+    ctx.font = '700 10px system-ui, sans-serif';
+    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 84);
   } else if (c.outcomeTicks > 0 && c.outcome !== 0) {
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '800 12px system-ui, sans-serif';
     const label = c.outcome === 1 ? '大吉 JACKPOT！' : c.outcome === 2 ? '发财金鼠潮！' : c.outcome === 3 ? '赏金贪婪精英！' : '秘社恶作剧！';
-    fillTextCached(ctx, label, x + w / 2, y + 90);
-  } else {
-    ctx.fillStyle = PAL.BONE;
-    const spinsLeft = 4 - c.spinsUsed;
-    fillTextCached(ctx, `1 投币小赌 ${c.cost}币 · 2 押1心梭哈(大吉翻倍) · 5 收手`, x + w / 2, y + 88);
-    ctx.fillStyle = PAL.GOLD;
-    fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${spinsLeft} 次`, x + w / 2, y + 104);
+    fillTextCached(ctx, label, x + w / 2, y + 84);
   }
-  if (c.rollTicks === 0) {
-    ctx.fillStyle = PAL.DUSK;
-    ctx.font = '600 8px system-ui, sans-serif';
-    fillTextCached(ctx, '大吉=升星拷贝+猫币雨 · 金鼠潮=8秒猎杀 · 赏金=精英掉金卡 · 恶作剧=打滑猫草雾', x + w / 2, y + 118);
+  const canBet = c.rollTicks === 0 && c.spinsUsed < 4;
+  const betLabels = [`1 小赌${c.cost}币`, '2 梭哈1心', '5 收手'];
+  for (let i = 0; i < 3; i += 1) {
+    const zone = ZONES.casinoButtons[i];
+    let enabled = true;
+    if (i === 0) enabled = canBet && sim.player.coins >= c.cost;
+    else if (i === 1) enabled = canBet && sim.player.hp > 2;
+    if (enabled) ctx.fillStyle = PAL.DUSK; else ctx.fillStyle = PAL.INK;
+    ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
+    if (enabled) ctx.strokeStyle = PAL.GOLD; else ctx.strokeStyle = PAL.DUSK;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(zone.x + 0.5, zone.y + 0.5, zone.w - 1, zone.h - 1);
+    if (enabled) ctx.fillStyle = PAL.BONE; else ctx.fillStyle = PAL.DUSK;
+    ctx.font = '700 9px system-ui, sans-serif';
+    fillTextCached(ctx, betLabels[i], zone.x + zone.w / 2, zone.y + zone.h / 2 + 0.5);
   }
+  ctx.fillStyle = PAL.GOLD;
+  ctx.font = '700 9px system-ui, sans-serif';
+  fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${4 - c.spinsUsed} 次 · 梭哈大吉翻倍`, x + w / 2, y + 120);
+  ctx.fillStyle = PAL.DUSK;
+  ctx.font = '600 7px system-ui, sans-serif';
+  fillTextCached(ctx, '大吉=升星拷贝+猫币雨 · 金鼠潮=8秒猎杀', x + w / 2, y + 131);
+  fillTextCached(ctx, '赏金=精英掉金卡 · 恶作剧=打滑猫草雾', x + w / 2, y + 141);
 }
 
 function awakenBanner(ctx: CanvasRenderingContext2D, sim: SimulationState): void {

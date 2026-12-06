@@ -64,6 +64,12 @@ export const ZONES = {
   draftReroll: { x: 164, y: 184, w: 84, h: 22 },
   draftBuy: { x: 264, y: 184, w: 84, h: 22 },
   draftSkip: { x: 364, y: 184, w: 84, h: 22 },
+  casinoButtons: [
+    { x: 168, y: 158, w: 84, h: 18, cmd: 1 },
+    { x: 262, y: 158, w: 84, h: 18, cmd: 2 },
+    { x: 356, y: 158, w: 84, h: 18, cmd: 5 },
+  ] as const,
+  casinoModal: { x: 154, y: 66, w: 300, h: 150 },
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
@@ -199,7 +205,14 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       return;
     }
     if (hooks.casinoVisible() && !hooks.draftVisible()) {
-      if (p.x >= 154 && p.x <= 454 && p.y >= 66 && p.y <= 196) {
+      for (const btn of ZONES.casinoButtons) {
+        if (inRect(p.x, p.y, btn)) {
+          queuedDraft = btn.cmd;
+          event.preventDefault();
+          return;
+        }
+      }
+      if (inRect(p.x, p.y, ZONES.casinoModal)) {
         if (p.x < 254) queuedDraft = 1;
         else if (p.x < 354) queuedDraft = 2;
         else queuedDraft = 5;
