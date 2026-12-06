@@ -1,7 +1,7 @@
 # SCARF.CULT V4.0 视觉渲染升级验收报告
 
 日期：2026-12-06
-分支：`feat/v4-sprite-render`（基于 `origin/feat/v3-gacha-overdrive` / `418bf98`）
+分支：`feat/v4-sprite-render-final`（基于 `origin/feat/v3-gacha-overdrive` / `418bf98`）
 结论：**PASS**。V4 像素图集渲染、光影氛围、跨平台加载、微信/抖音包体与 release 门禁均已通过；`src/sim/` 无侵入改动，`main` 未修改、未合并。
 
 ## 1. 基线与素材门禁
@@ -18,7 +18,7 @@
 
 交付：`scripts/build-sprites.mjs`、`public/assets/sprites/atlas.png`、`public/assets/sprites/sprites.json`、`src/generated/sprites-manifest.ts`、`reports/v4/atlas-preview.png`。
 
-- 输出：**79 帧**（62 个源精灵 + 17 个受击白剪影），图集尺寸 **320×452**，PNG **111,050 bytes**。
+- 输出：**79 帧**（62 个源精灵 + 17 个受击白剪影），图集尺寸 **320×452**，索引色 PNG（color type 3）**23,333 bytes**。
 - 分割：按 3×3 / 4×4 网格候选 + 连通区域归属，避免跨格碎片污染。
 - 清理：透明残留/边缘低 alpha 噪声阈值化；源素材颜色量化到既有五色 `PAL`，以通过仓库 palette E2E 并保持统一像素美术风格。
 - 缩放：Nearest-Neighbor；主角/敌人/Boss 使用脚底中心锚点，饰物/瓦片/掉落物使用中心锚点。
@@ -32,6 +32,7 @@
 - 渲染：全局 `imageSmoothingEnabled=false`；Web 房间缓存会随图集加载版本自动失效重绘，避免永久停留在 fallback。
 - 已接入：主角待机/跑动/举高高/受击白剪影、HUD 三态头像、5 类敌人、发财金鼠、2 个 Boss、精英皇冠/光环、18 个饰物图标、猫币/红心/护心/罐头/猫薄荷、墙体/地砖/门/烛台/陶罐/祭坛/地毯、1★/2★/3★ 卡框、摇摇机本体/拉杆态/3 种滚轮图标。
 - V3 UI 修复：抽卡中文说明使用左右内边距与严格换行；赌坊说明收窄换行，三个下注/收手按钮保持独立可点区域。
+- Review 回归修复：小游戏无 DOM 环境下子弹使用 wx/tt canvas 或程序化回退；赌坊结果文字与按钮分行；sprite 敌人恢复攻击预警圈与 Cone Knight 盾牌方向标记。
 
 ## 4. Phase 3：光影与战斗表现力
 
@@ -45,10 +46,10 @@
 
 | 包体 | 总大小 | 红线 | 结果 |
 |---|---:|---:|---|
-| `dist-wx/` | **252,848 bytes（0.241 MB）** | 2.0 MB | PASS |
-| `dist-tt/` | **252,889 bytes（0.241 MB）** | 2.0 MB | PASS |
+| `dist-wx/` | **166,382 bytes（0.159 MB）** | 2.0 MB | PASS |
+| `dist-tt/` | **166,423 bytes（0.159 MB）** | 2.0 MB | PASS |
 
-- `dist-wx/game.js`：122,447 bytes；`dist-tt/game.js`：122,488 bytes。
+- `dist-wx/game.js`：123,698 bytes；`dist-tt/game.js`：123,739 bytes。
 - `build:tt` 输出 `dist-tt/game.js`、`game.json`、`project.config.json` 与压缩图集，结构对齐 `dist-wx/`。
 - 抖音入口直接以 `tt` API 启动同一套小游戏 boot/render 管线，不依赖 DOM。
 
@@ -56,13 +57,13 @@
 
 | 项目 | 实测结果 |
 |---|---|
-| `npm test` | **27 files / 124 tests passed** |
+| `npm test` | **27 files / 125 tests passed** |
 | `npm run test:release` | **exit 0** |
 | Playwright E2E | **29 passed / 3 platform-specific skipped / 0 failed** |
 | palette E2E | Chromium PASS，WebKit PASS |
 | UI acceptance capture | `consoleErrors: []`、`pageErrors: []`、`requestFailures: []` |
-| Chromium mobile 6 格全 ★★★ | **60.09 FPS**，270/270 player bullets，`consoleErrors: []` |
-| WebKit mobile 6 格全 ★★★ | **61.78 FPS**，270/270 player bullets，`consoleErrors: []` |
+| Chromium mobile 6 格全 ★★★ | **59.46 FPS**，270/270 player bullets，`consoleErrors: []` |
+| WebKit mobile 6 格全 ★★★ | **59.64 FPS**，270/270 player bullets，`consoleErrors: []` |
 
 压测证据：
 
@@ -78,7 +79,7 @@
 - `reports/v4/dungeon-combat-v4.png`：地牢战斗、像素猫、敌人、墙体/地砖/烛台、光影。
 - `reports/v4/gacha-draft-v4.png`：饰物图标、星级卡框、中文说明换行。
 - `reports/v4/cult-casino-v4.png`：摇摇机贴图、滚轮图标与三个按钮。
-- 最终 UI 录像：`/home/ubuntu/screencasts/v4-ui-final-clean/v4-ui-final-clean-edited.mp4`（本机证据文件，不进入 git 包体）。
+- 最终 UI 录像：`/home/ubuntu/screencasts/v4-reviewfix-ui-final/v4-reviewfix-ui-final-edited.mp4`（本机证据文件，不进入 git 包体）。
 
 ## 8. 残余观察
 

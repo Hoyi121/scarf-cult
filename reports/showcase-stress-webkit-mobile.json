@@ -1,8 +1,8 @@
 {
   "project": "webkit-mobile",
-  "fps": 62.1,
+  "fps": 61.35,
   "counts": {
-    "player": 25,
+    "player": 17,
     "maxPlayer": 32,
     "enemy": 1,
     "sigils": 12
