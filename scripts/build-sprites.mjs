@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
 import { dirname } from 'node:path';
 import { PNG } from 'pngjs';
 
@@ -378,6 +379,85 @@ function putImage(dst, src, ox, oy) {
   }
 }
 
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) === 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(data) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i += 1) crc = CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, payload) {
+  const out = Buffer.alloc(12 + payload.length);
+  out.writeUInt32BE(payload.length, 0);
+  out.write(type, 4, 'ascii');
+  payload.copy(out, 8);
+  out.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type, 'ascii'), payload])), 8 + payload.length);
+  return out;
+}
+
+function paletteIndexFor(r, g, b, a) {
+  if (a === 0) return 0;
+  const color = nearestPaletteColor(r, g, b);
+  const colorIndex = PALETTE_RGB.findIndex((entry) => entry[0] === color[0] && entry[1] === color[1] && entry[2] === color[2]);
+  const alphaStep = Math.max(1, Math.round(a / 255 * 16));
+  return 1 + colorIndex * 16 + (alphaStep - 1);
+}
+
+function writeIndexedPalettePng(png, file) {
+  const alphaSteps = 16;
+  const paletteEntries = 1 + PALETTE_RGB.length * alphaSteps;
+  const plte = Buffer.alloc(paletteEntries * 3);
+  const trns = Buffer.alloc(paletteEntries);
+  trns[0] = 0;
+  let cursor = 1;
+  for (const color of PALETTE_RGB) {
+    for (let step = 0; step < alphaSteps; step += 1) {
+      plte[cursor * 3] = color[0];
+      plte[cursor * 3 + 1] = color[1];
+      plte[cursor * 3 + 2] = color[2];
+      trns[cursor] = Math.round((step + 1) * 255 / alphaSteps);
+      cursor += 1;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(png.width, 0);
+  ihdr.writeUInt32BE(png.height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 3;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+  const scanlines = Buffer.alloc((png.width + 1) * png.height);
+  for (let y = 0; y < png.height; y += 1) {
+    const row = y * (png.width + 1);
+    scanlines[row] = 0;
+    for (let x = 0; x < png.width; x += 1) {
+      const i = (y * png.width + x) * 4;
+      scanlines[row + 1 + x] = paletteIndexFor(png.data[i], png.data[i + 1], png.data[i + 2], png.data[i + 3]);
+    }
+  }
+  const idat = deflateSync(scanlines, { level: 9 });
+  const output = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('PLTE', plte),
+    pngChunk('tRNS', trns),
+    pngChunk('IDAT', idat),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  writeFileSync(file, output);
+}
+
 const FONT = {
   A:['01110','10001','10001','11111','10001','10001','10001'],
   B:['11110','10001','10001','11110','10001','10001','11110'],
@@ -596,7 +676,7 @@ const manifest = {
 };
 
 ensure('public/assets/sprites/atlas.png');
-writeFileSync('public/assets/sprites/atlas.png', PNG.sync.write(atlas));
+writeIndexedPalettePng(atlas, 'public/assets/sprites/atlas.png');
 writeFileSync('public/assets/sprites/sprites.json', `${JSON.stringify(manifest, null, 2)}\n`);
 const runtimeFrames = {};
 for (const entry of allFrames) {
