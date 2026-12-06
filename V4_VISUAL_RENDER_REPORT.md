@@ -38,7 +38,7 @@
 
 - 角色、敌人、道具、空中子弹均有地面软椭圆阴影。
 - 房间边缘有 AO 渐变与 vignette；四角烛台有离散 alpha 的暖金/绯红呼吸光环。
-- 弹幕与猫币使用受控 `lighter` 发光；★★★ 觉醒光环保留。
+- 弹幕与猫币使用受控 `lighter` 发光；★★★ 觉醒光环保留。子弹阴影/发光按 Canvas 状态分批绘制，避免每颗子弹重复 save/restore。
 - 主角移动时有轻度挤压拉伸，受击使用白剪影闪帧；红围巾升级为分段变细飘带。
 - 死亡事件在房间地面保留焦痕/碎屑 decal，房间缓存内持续可见。
 
@@ -46,10 +46,10 @@
 
 | 包体 | 总大小 | 红线 | 结果 |
 |---|---:|---:|---|
-| `dist-wx/` | **166,382 bytes（0.159 MB）** | 2.0 MB | PASS |
-| `dist-tt/` | **166,423 bytes（0.159 MB）** | 2.0 MB | PASS |
+| `dist-wx/` | **166,617 bytes（0.159 MB）** | 2.0 MB | PASS |
+| `dist-tt/` | **166,658 bytes（0.159 MB）** | 2.0 MB | PASS |
 
-- `dist-wx/game.js`：123,698 bytes；`dist-tt/game.js`：123,739 bytes。
+- `dist-wx/game.js`：123,933 bytes；`dist-tt/game.js`：123,974 bytes。
 - `build:tt` 输出 `dist-tt/game.js`、`game.json`、`project.config.json` 与压缩图集，结构对齐 `dist-wx/`。
 - 抖音入口直接以 `tt` API 启动同一套小游戏 boot/render 管线，不依赖 DOM。
 
@@ -57,13 +57,13 @@
 
 | 项目 | 实测结果 |
 |---|---|
-| `npm test` | **27 files / 125 tests passed** |
+| `npm test` | **27 files / 126 tests passed** |
 | `npm run test:release` | **exit 0** |
 | Playwright E2E | **29 passed / 3 platform-specific skipped / 0 failed** |
 | palette E2E | Chromium PASS，WebKit PASS |
 | UI acceptance capture | `consoleErrors: []`、`pageErrors: []`、`requestFailures: []` |
-| Chromium mobile 6 格全 ★★★ | **59.46 FPS**，270/270 player bullets，`consoleErrors: []` |
-| WebKit mobile 6 格全 ★★★ | **59.64 FPS**，270/270 player bullets，`consoleErrors: []` |
+| Chromium mobile 6 格全 ★★★ | **60.65 FPS**，270/270 player bullets，`consoleErrors: []` |
+| WebKit mobile 6 格全 ★★★ | **60.70 FPS**，270/270 player bullets，`consoleErrors: []` |
 
 压测证据：
 
