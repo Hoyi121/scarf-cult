@@ -1257,10 +1257,10 @@ function updateCasino(sim: StepSimulationState, draftCmd: number): number {
     return draftCmd;
   }
   if (c.rollTicks > 0) {
-    if (draftCmd !== 0) c.rollTicks = Math.min(c.rollTicks, 5);
+    if (draftCmd !== 0 && !sim.draft.open) c.rollTicks = Math.min(c.rollTicks, 5);
     c.rollTicks -= 1;
     if (c.rollTicks === 0) resolveCasinoOutcome(sim);
-    return 0;
+    return sim.draft.open ? draftCmd : 0;
   }
   const mdx2 = sim.player.x - 12 * 16;
   const mdy2 = sim.player.y - 56;
@@ -1270,6 +1270,7 @@ function updateCasino(sim: StepSimulationState, draftCmd: number): number {
     c.open = false;
     return draftCmd;
   }
+  if (sim.draft.open) return draftCmd;
   if (draftCmd === 1 && c.spinsUsed < CASINO_MAX_SPINS && sim.player.coins >= c.cost) {
     sim.player.coins -= c.cost;
     c.cost += 3;
