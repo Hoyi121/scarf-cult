@@ -490,9 +490,48 @@ export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x
     const bob = Math.sin(timeMs / 180 + pickup.x) * 1.5;
     if (pickup.kind === 'heart') ctx.fillStyle = PAL.CRIMSON;
     else if (pickup.kind === 'can') ctx.fillStyle = PAL.BONE;
-    else ctx.fillStyle = PAL.GOLD;
+    else if (pickup.kind === 'coin') {
+      ctx.fillStyle = PAL.GOLD;
+      ctx.beginPath();
+      ctx.arc(pickup.x, pickup.y + bob, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PAL.INK;
+      ctx.stroke();
+      continue;
+    } else ctx.fillStyle = PAL.GOLD;
     ctx.fillRect(pickup.x - 4, pickup.y - 4 + bob, 8, 8);
     ctx.strokeStyle = PAL.INK;
     ctx.strokeRect(pickup.x - 4.5, pickup.y - 4.5 + bob, 9, 9);
+  }
+}
+
+export function drawCasinoMachine(ctx: CanvasRenderingContext2D, x: number, y: number, timeMs: number): void {
+  ctx.fillStyle = PAL.INK;
+  ctx.fillRect(x - 17, y - 14, 34, 30);
+  ctx.strokeStyle = PAL.GOLD;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x - 16.5, y - 13.5, 33, 29);
+  ctx.fillStyle = PAL.DUSK;
+  ctx.fillRect(x - 12, y - 9, 24, 12);
+  for (let i = 0; i < 3; i += 1) {
+    ctx.fillStyle = PAL.BONE;
+    ctx.fillRect(x - 10 + i * 8, y - 7, 6, 8);
+  }
+  ctx.fillStyle = PAL.CRIMSON;
+  ctx.fillRect(x - 12, y + 5, 24, 3);
+  const leverWave = Math.sin(timeMs / 260) * 2;
+  ctx.strokeStyle = PAL.BONE;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 17, y - 4);
+  ctx.lineTo(x + 22, y - 12 + leverWave);
+  ctx.stroke();
+  ctx.fillStyle = PAL.CRIMSON;
+  ctx.beginPath();
+  ctx.arc(x + 22, y - 13 + leverWave, 3, 0, Math.PI * 2);
+  ctx.fill();
+  if (Math.floor(timeMs / 480) % 2 === 0) {
+    ctx.fillStyle = PAL.GOLD;
+    ctx.fillRect(x - 2, y - 20, 4, 4);
   }
 }

@@ -1,4 +1,4 @@
-export type SfxId = 'fire' | 'wall' | 'graze' | 'hit' | 'player_hit' | 'door' | 'awaken';
+export type SfxId = 'fire' | 'wall' | 'graze' | 'hit' | 'player_hit' | 'door' | 'awaken' | 'casino';
 
 export interface SfxSpec {
   readonly id: SfxId;
@@ -16,4 +16,5 @@ export const SFX: Readonly<Record<SfxId, SfxSpec>> = {
   player_hit: { id: 'player_hit', wave: 'noise', frequency: 150, durationMs: 95, gain: 0.11 },
   door: { id: 'door', wave: 'triangle', frequency: 980, durationMs: 130, gain: 0.09 },
   awaken: { id: 'awaken', wave: 'square', frequency: 220, durationMs: 420, gain: 0.14 },
+  casino: { id: 'casino', wave: 'triangle', frequency: 660, durationMs: 260, gain: 0.12 },
 };

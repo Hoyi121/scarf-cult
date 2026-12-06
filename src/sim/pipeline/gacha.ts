@@ -99,3 +99,22 @@ export function upgradeBadge(tier: number): 'star2' | 'star3' | null {
   if (tier === 2) return 'star3';
   return null;
 }
+
+export interface CasinoState {
+  spinsUsed: number;
+  cost: number;
+  open: boolean;
+  rollTicks: number;
+  reels: number[];
+  outcome: number;
+  outcomeTicks: number;
+  allIn: boolean;
+  ratIds: number[];
+  ratTimer: number;
+  ratKills: number;
+  bountyId: number;
+}
+
+export function createCasinoState(): CasinoState {
+  return { spinsUsed: 0, cost: 5, open: false, rollTicks: 0, reels: [0, 0, 0], outcome: 0, outcomeTicks: 0, allIn: false, ratIds: [], ratTimer: 0, ratKills: 0, bountyId: -1 };
+}

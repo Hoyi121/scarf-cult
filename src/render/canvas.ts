@@ -5,9 +5,10 @@ import type { SimulationState } from '../sim/index';
 import { angleFromQuantum } from '../sim/math/trig';
 import { drawBullets } from './bullets';
 import { drawCat } from './cat';
+import { drawAwakenAura } from './frame';
 import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
-import { drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './room';
+import { drawCasinoMachine, drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './room';
 import { drawScarf } from './scarf';
 
 export interface Renderer {
@@ -195,6 +196,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
       drawCat(arenaCtx, x, y, angleFromQuantum(sim.player.aim), speed, sim.player.demonFaceTicks, now);
+      if (sim.player.slotTiers.some((tier) => tier === 3)) drawAwakenAura(arenaCtx, x, y, 16, now);
       if (sim.player.statuses.some((status) => status.id === 'nausea' && status.ticksLeft > 0)) {
         arenaCtx.fillStyle = PAL.BONE;
         arenaCtx.beginPath();
@@ -245,6 +247,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       }
       updateAndDrawFx(arenaCtx, fxState, dtMs);
       const room = sim.dungeon.rooms[sim.roomId];
+      if (room.type === 'altar') drawCasinoMachine(arenaCtx, 12 * 16, 56, now);
       if ((room.type === 'altar' || room.type === 'treasure') && !room.rewardTaken) {
         arenaCtx.fillStyle = PAL.INK;
         arenaCtx.globalAlpha = 0.82;
@@ -256,8 +259,8 @@ export function createRenderer(root: HTMLElement): Renderer {
         arenaCtx.font = '700 10px system-ui, sans-serif';
         arenaCtx.textAlign = 'center';
         if (room.type === 'altar') {
-          arenaCtx.fillText('毛线祭：站左侧得稀有饰物，站右侧解锁槽位', 192, 252);
-          arenaCtx.fillText('按 F / 点击互动献祭 1 心（不会致死）', 192, 266);
+          arenaCtx.fillText('毛线祭：站两侧献祭得饰物/槽位；上方摇摇机按键互动开赌', 192, 252);
+          arenaCtx.fillText('下注：1 小赌 · 2 梭哈 · 5 收手', 192, 266);
         } else {
           arenaCtx.fillText('宝箱房：靠近宝箱按 F / 点击互动领取', 192, 258);
         }

@@ -12,6 +12,7 @@ export interface RngStreams {
   combat: Rng;
   fx: Rng;
   draft: Rng;
+  casino: Rng;
 }
 
 export type RngView = Pick<Rng, 'next' | 'int' | 'chance'>;

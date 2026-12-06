@@ -19,7 +19,7 @@ import { buildRoomGrid, setDoorsOpen } from './dungeon/rooms';
 import type { EnemyPool, LureState, PickupState, BossState, TurretState } from './enemies/types';
 import { createEmptyEnemyPool } from './enemies/types';
 import { compileEmptyPipeline } from './pipeline/compile';
-import { createDraftState, type DraftState } from './pipeline/gacha';
+import { createCasinoState, createDraftState, type CasinoState, type DraftState } from './pipeline/gacha';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
 import { STARTER_CLASSES, type StarterClassId } from '../data/classes';
@@ -73,8 +73,9 @@ export interface SimulationState {
   turrets: TurretState[];
   boss: BossState | null;
   events: SimEventBuffer;
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number };
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number; star2Merges: number; star3Merges: number };
   draft: DraftState;
+  casino: CasinoState;
   currentRoomElite: boolean;
   awakenTicks: number;
   awakenCharm: CharmId | null;
@@ -139,7 +140,8 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     turrets: [],
     boss: null,
     events: createEventBuffer(),
-    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0, grazes: 0, leechKills: 0, leechBossHits: 0 },
+    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0, grazes: 0, leechKills: 0, leechBossHits: 0, star2Merges: 0, star3Merges: 0 },
+    casino: createCasinoState(),
     draft: createDraftState(),
     currentRoomElite: false,
     awakenTicks: 0,

@@ -80,6 +80,21 @@ function catPawStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
   }
 }
 
+
+export function drawAwakenAura(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, timeMs: number): void {
+  for (let i = 0; i < 6; i += 1) {
+    const angle = timeMs / 900 * (i % 2 === 0 ? 1 : -1) + i * 1.047;
+    const wobble = Math.sin(timeMs / 310 + i * 2.2) * 3;
+    const px = cx + Math.cos(angle) * (radius + wobble);
+    const py = cy + Math.sin(angle) * (radius + wobble) * 0.72;
+    if (i % 2 === 0) ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.CRIMSON;
+    ctx.globalAlpha = 0.5 + Math.sin(timeMs / 200 + i) * 0.25;
+    ctx.fillRect(px - 1, py - 1, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function portrait(ctx: CanvasRenderingContext2D, mood: FrameUiState['portraitMood'], timeMs: number): void {
   const x = 56;
   const y = 42;
@@ -179,6 +194,10 @@ function minimap(ctx: CanvasRenderingContext2D, sim: SimulationState): void {
     else if (room.cleared || room.type === 'start') ctx.fillStyle = PAL.BONE;
     else ctx.fillStyle = PAL.DUSK;
     ctx.fillRect(ox + room.gx * (cell + 1), oy + room.gy * (cell + 1), cell, cell);
+    if (room.type === 'altar') {
+      ctx.fillStyle = PAL.CRIMSON;
+      ctx.fillRect(ox + room.gx * (cell + 1) + 2, oy + room.gy * (cell + 1) + 2, 1, 1);
+    }
     if (room.id === sim.roomId) {
       ctx.strokeStyle = PAL.CRIMSON;
       ctx.strokeRect(ox + room.gx * (cell + 1) - 1.5, oy + room.gy * (cell + 1) - 1.5, cell + 3, cell + 3);
@@ -412,7 +431,7 @@ function title(ctx: CanvasRenderingContext2D, view: FrameUiState, timeMs: number
     fillTextCached(ctx,view.mode === 'victory' ? '铲屎官获救：笼中猫饭终于开罐' : '小猫倒下：毛线祭还差一点点', FRAME_W / 2, 52);
     ctx.fillStyle = PAL.BONE;
     ctx.font = '600 10px system-ui, sans-serif';
-    fillTextCached(ctx,`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes}`, FRAME_W / 2, 126);
+    fillTextCached(ctx,`种子 ${sim.seed} · 用时 ${(sim.tick / 60).toFixed(1)}s · 擦弹 ${sim.counters.grazes} · ★★x${sim.counters.star2Merges} ★★★x${sim.counters.star3Merges}`, FRAME_W / 2, 126);
     fillTextCached(ctx,`围巾 ${sim.player.charms.map((c) => c === null ? '空' : iconForCharm(c)).join(' ')}`, FRAME_W / 2, 141);
     if (view.mode === 'victory') {
       ctx.font = '600 9px system-ui, sans-serif';
@@ -617,6 +636,73 @@ function draftModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs:
   ctx.restore();
 }
 
+
+const CASINO_SYMBOLS = ['爪', '币', '鼠', '邪'] as const;
+
+function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs: number): void {
+  const c = sim.casino;
+  if (!c.open && c.rollTicks === 0 && c.outcomeTicks === 0) return;
+  const x = 154;
+  const y = 66;
+  const w = 300;
+  const h = 130;
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = PAL.INK;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = PAL.GOLD;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = PAL.GOLD;
+  ctx.font = '800 13px system-ui, sans-serif';
+  fillTextCached(ctx, '秘社赌坊 · 诅咒猫爪摇摇机', x + w / 2, y + 16);
+  for (let i = 0; i < 3; i += 1) {
+    const rx = x + 60 + i * 90;
+    ctx.fillStyle = PAL.DUSK;
+    ctx.fillRect(rx - 26, y + 30, 52, 44);
+    ctx.strokeStyle = PAL.BONE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(rx - 25.5, y + 30.5, 51, 43);
+    let symbol: string;
+    if (c.rollTicks > 0) {
+      const stopAt = (3 - i) * 12;
+      if (c.rollTicks > stopAt) symbol = CASINO_SYMBOLS[Math.floor(timeMs / 70 + i * 2) % 4];
+      else symbol = CASINO_SYMBOLS[c.reels[i] % 4];
+    } else if (c.outcomeTicks > 0 || c.outcome !== 0) {
+      symbol = CASINO_SYMBOLS[c.reels[i] % 4];
+    } else {
+      symbol = '？';
+    }
+    if (c.outcome === 1 && c.rollTicks === 0) ctx.fillStyle = PAL.GOLD;
+    else ctx.fillStyle = PAL.BONE;
+    ctx.font = '800 24px system-ui, sans-serif';
+    fillTextCached(ctx, symbol, rx, y + 53);
+  }
+  ctx.font = '700 10px system-ui, sans-serif';
+  if (c.rollTicks > 0) {
+    ctx.fillStyle = PAL.BONE;
+    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 92);
+  } else if (c.outcomeTicks > 0 && c.outcome !== 0) {
+    ctx.fillStyle = PAL.GOLD;
+    ctx.font = '800 12px system-ui, sans-serif';
+    const label = c.outcome === 1 ? '大吉 JACKPOT！' : c.outcome === 2 ? '发财金鼠潮！' : c.outcome === 3 ? '赏金贪婪精英！' : '秘社恶作剧！';
+    fillTextCached(ctx, label, x + w / 2, y + 90);
+  } else {
+    ctx.fillStyle = PAL.BONE;
+    const spinsLeft = 4 - c.spinsUsed;
+    fillTextCached(ctx, `1 投币小赌 ${c.cost}币 · 2 押1心梭哈(大吉翻倍) · 5 收手`, x + w / 2, y + 88);
+    ctx.fillStyle = PAL.GOLD;
+    fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${spinsLeft} 次`, x + w / 2, y + 104);
+  }
+  if (c.rollTicks === 0) {
+    ctx.fillStyle = PAL.DUSK;
+    ctx.font = '600 8px system-ui, sans-serif';
+    fillTextCached(ctx, '大吉=升星拷贝+猫币雨 · 金鼠潮=8秒猎杀 · 赏金=精英掉金卡 · 恶作剧=打滑猫草雾', x + w / 2, y + 118);
+  }
+}
+
 function awakenBanner(ctx: CanvasRenderingContext2D, sim: SimulationState): void {
   if (sim.awakenTicks <= 0 || sim.awakenCharm === null) return;
   const pulse = sim.awakenTicks % 6 < 3;
@@ -641,6 +727,7 @@ function awakenBanner(ctx: CanvasRenderingContext2D, sim: SimulationState): void
 export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState, view: FrameUiState, timeMs: number): void {
   sidebarBase(ctx);
   portrait(ctx, view.portraitMood, timeMs);
+  if (sim.player.slotTiers.some((tier) => tier === 3)) drawAwakenAura(ctx, 56, 42, 30, timeMs);
   const hearts = Math.ceil(sim.player.maxHp / HP_PER_HEART);
   for (let i = 0; i < hearts; i += 1) {
     const hpInHeart = sim.player.hp - i * HP_PER_HEART;
@@ -713,6 +800,7 @@ export function drawFrameUi(ctx: CanvasRenderingContext2D, sim: SimulationState,
   }
   if (sim.draft.open && view.mode === 'game') draftModal(ctx, sim, timeMs);
   awakenBanner(ctx, sim);
+  casinoModal(ctx, sim, timeMs);
   if (view.mode !== 'game') title(ctx, view, timeMs, sim);
 }
 

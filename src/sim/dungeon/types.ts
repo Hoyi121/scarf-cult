@@ -1,5 +1,5 @@
 export type Dir = 'N' | 'E' | 'S' | 'W';
-export type RoomType = 'start' | 'combat' | 'treasure' | 'altar' | 'boss';
+export type RoomType = 'start' | 'combat' | 'treasure' | 'altar' | 'boss' | 'casino';
 
 export interface SafeZone {
   readonly tx: number;

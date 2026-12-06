@@ -42,6 +42,11 @@ interface ScarfTestApi {
   forceVictory(): void;
   summary(): { hp: number; maxHp: number; can: number; catnip: number; loopCount: number; floor: number; charms: readonly (CharmId | null)[] };
   meta(): unknown;
+  openDraftNow(): void;
+  addCoins(n: number): void;
+  teleportCasino(): void;
+  setAllTiers(tier: number): void;
+  v3(): { coins: number; draftOpen: boolean; tier0: number; casinoOpen: boolean; casinoOutcome: number; spinsUsed: number; roomType: string; rollTicks: number; draftCards: readonly (string | null)[] };
   muted(): boolean;
 }
 
@@ -168,6 +173,24 @@ export function startApp(): void {
     renderer.reset(sim);
   }
 
+  function teleportToCasino(): void {
+    let index = sim.enemies.liveHead;
+    while (index >= 0) {
+      const next = sim.enemies.items[index].nextLive;
+      releaseEnemy(sim.enemies, sim.enemies.items[index]);
+      index = next;
+    }
+    const altar = sim.dungeon.rooms.find((room) => room.type === 'altar');
+    if (altar === undefined) return;
+    sim.roomId = altar.id;
+    buildRoomGrid(altar, sim.roomGrid);
+    sim.doorsOpen = true;
+    setDoorsOpen(altar, sim.roomGrid, true);
+    sim.player.x = 12 * 16;
+    sim.player.y = 56 + 30;
+    renderer.reset(sim);
+  }
+
   const showcase = createShowcaseBar(root, {
     applyPreset(slots: readonly CharmId[]): void {
       applyPipeline(sim, paddedSlots(slots));
@@ -201,6 +224,30 @@ export function startApp(): void {
     fullPreset(): void {
       sim.player.openSlots = 6;
       applyPipeline(sim, ['cracked_bell', 'orbit_whisker', 'catnip_ember', 'twin_button', 'heavy_yarn', 'return_spool']);
+    },
+    addCoins(): void {
+      sim.player.coins += 50;
+    },
+    openDraftNow(): void {
+      if (!sim.draft.open) {
+        sim.draft.pendingTicks = 1;
+        sim.draft.elite = false;
+      }
+    },
+    awakenFirst(): void {
+      if (sim.player.charms[0] !== null) {
+        sim.player.slotTiers[0] = 3;
+        applyPipeline(sim, Array.from(sim.player.charms));
+      }
+    },
+    teleportCasino(): void {
+      teleportToCasino();
+    },
+    fullAwakenedPreset(): void {
+      sim.player.openSlots = 6;
+      applyPipeline(sim, ['cracked_bell', 'orbit_whisker', 'catnip_ember', 'twin_button', 'heavy_yarn', 'return_spool']);
+      for (let i = 0; i < 6; i += 1) sim.player.slotTiers[i] = 3;
+      applyPipeline(sim, Array.from(sim.player.charms));
     },
   });
   window.addEventListener('keydown', (event) => {
@@ -277,6 +324,9 @@ export function startApp(): void {
     },
     draftVisible(): boolean {
       return started && sim.phase === 'playing' && sim.draft.open;
+    },
+    casinoVisible(): boolean {
+      return started && sim.phase === 'playing' && (sim.casino.open || sim.casino.rollTicks > 0);
     },
     start(choice: 'daily' | 'random'): void {
       startGame(choice);
@@ -449,6 +499,35 @@ export function startApp(): void {
           loopCount: sim.loopCount,
           floor: sim.floor,
           charms: sim.player.charms,
+        };
+      },
+      openDraftNow(): void {
+        if (!sim.draft.open) {
+          sim.draft.pendingTicks = 1;
+          sim.draft.elite = false;
+        }
+      },
+      addCoins(n: number): void {
+        sim.player.coins += n;
+      },
+      teleportCasino(): void {
+        teleportToCasino();
+      },
+      setAllTiers(tier: number): void {
+        for (let i = 0; i < 6; i += 1) sim.player.slotTiers[i] = Math.max(1, Math.min(3, Math.round(tier))) as 1 | 2 | 3;
+        applyPipeline(sim, Array.from(sim.player.charms));
+      },
+      v3(): { coins: number; draftOpen: boolean; tier0: number; casinoOpen: boolean; casinoOutcome: number; spinsUsed: number; roomType: string; rollTicks: number; draftCards: readonly (string | null)[] } {
+        return {
+          coins: sim.player.coins,
+          draftOpen: sim.draft.open,
+          tier0: sim.player.slotTiers[0],
+          casinoOpen: sim.casino.open,
+          casinoOutcome: sim.casino.outcome,
+          spinsUsed: sim.casino.spinsUsed,
+          roomType: sim.dungeon.rooms[sim.roomId].type,
+          rollTicks: sim.casino.rollTicks,
+          draftCards: sim.draft.cards.map((card) => (card === null ? null : card.kind === 'charm' ? card.charm : card.kind)),
         };
       },
       meta(): unknown {

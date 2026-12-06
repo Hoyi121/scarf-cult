@@ -28,9 +28,9 @@ import type { DungeonGraph } from '../dungeon/types';
 import { buildRoomGrid, entryPosition, setDoorsOpen, tileDoorDirection } from '../dungeon/rooms';
 import { generateDungeon, oppositeDir } from '../dungeon/generate';
 import { distancePointToSegmentSq, stepScarfSim, type ScarfSimState } from '../scarf';
-import { cardFromId, cardId, rollDraftIds, type DraftState } from '../pipeline/gacha';
+import { cardFromId, createCasinoState, type CasinoState, cardId, rollDraftIds, type DraftState } from '../pipeline/gacha';
 import { addSigil } from '../sigils';
-import { clearEvents, EV_AWAKEN, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
+import { clearEvents, EV_AWAKEN, EV_CASINO, EV_DEATH, EV_DOOR, EV_EXPIRE, EV_FIRE, EV_GRAZE, EV_HIT, EV_PLAYER_HIT, EV_WALL, pushEvent, type SimEventBuffer } from './events';
 import { SIM_DT, type FixedDt, type Generation, type InputFrame, type Tick } from './types';
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
@@ -65,8 +65,9 @@ export interface StepSimulationState {
   boss: import('../enemies/types').BossState | null;
   sigils: SigilState[];
   turrets: TurretState[];
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number } ;
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number; leechKills: number; leechBossHits: number; star2Merges: number; star3Merges: number } ;
   draft: DraftState;
+  casino: CasinoState;
   currentRoomElite: boolean;
   awakenTicks: number;
   awakenCharm: CharmId | null;
@@ -820,11 +821,30 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
     const kind = roll < 0.15 ? 'shield' : roll < 0.5 ? 'heart' : roll < 0.75 ? 'can' : 'catnip';
     sim.pickups.push({ x: enemy.x, y: enemy.y, kind, charmIndex: -1 });
   }
+  const casinoState = sim.casino;
+  if (casinoState.ratIds.includes(enemy.id)) {
+    casinoState.ratKills += 1;
+    sim.player.coins += 3;
+    if (casinoState.ratKills >= 6) {
+      gainShield(sim, HP_PER_HEART);
+      casinoState.ratKills = -99;
+    }
+  }
+  if (enemy.id === casinoState.bountyId) {
+    casinoState.bountyId = -1;
+    sim.player.coins += 6;
+    const all = Object.keys(CHARM_DEFS) as CharmId[];
+    grantCharmAtTier2(sim, all[Math.floor(sim.rng.casino.next() * all.length)]);
+  }
   releaseEnemy(sim.enemies, enemy);
   sim.counters.kills += 1;
   sim.player.coins += enemy.eliteAffix > 0 ? 3 : 1;
   grantYarnLeech(sim, false);
   pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
+}
+
+export function debugKillEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
+  killEnemy(sim, enemy);
 }
 
 export function shieldCapUnits(sim: StepSimulationState): number {
@@ -840,6 +860,8 @@ export function grantCharm(sim: StepSimulationState, charm: CharmId): boolean {
     if (sim.player.charms[i] === charm) {
       if (sim.player.slotTiers[i] < 3) {
         sim.player.slotTiers[i] = (sim.player.slotTiers[i] + 1) as 1 | 2 | 3;
+        if (sim.player.slotTiers[i] === 2) sim.counters.star2Merges += 1;
+        else sim.counters.star3Merges += 1;
         applyPipelineToState(sim, Array.from(sim.player.charms));
         if (sim.player.slotTiers[i] === 3) {
           sim.awakenTicks = 27;
@@ -1113,7 +1135,140 @@ function clearRoomEntities(sim: StepSimulationState): void {
   sim.boss = null;
 }
 
+
+const CASINO_REEL_TICKS = 51;
+const CASINO_MAX_SPINS = 4;
+
+export function casinoActive(sim: StepSimulationState): boolean {
+  const c = sim.casino;
+  return c.open || c.rollTicks > 0 || c.spinsUsed > 0 || c.ratTimer > 0 || c.bountyId >= 0;
+}
+
+function grantCharmAtTier2(sim: StepSimulationState, charm: CharmId): void {
+  grantCharm(sim, charm);
+  for (let i = 0; i < sim.player.openSlots; i += 1) {
+    if (sim.player.charms[i] === charm && sim.player.slotTiers[i] < 2) {
+      sim.player.slotTiers[i] = 2;
+      sim.counters.star2Merges += 1;
+      applyPipelineToState(sim, Array.from(sim.player.charms));
+      break;
+    }
+  }
+}
+
+function resolveCasinoOutcome(sim: StepSimulationState): void {
+  const c = sim.casino;
+  const roll = sim.rng.casino.next();
+  const jackpotWeight = c.allIn ? 0.3 : 0.15;
+  let outcome: number;
+  if (roll < jackpotWeight) outcome = 1;
+  else if (roll < jackpotWeight + 0.29) outcome = 2;
+  else if (roll < jackpotWeight + 0.58) outcome = 3;
+  else outcome = 4;
+  c.outcome = outcome;
+  c.outcomeTicks = 150;
+  const mx = 12 * 16;
+  const my = 9 * 16;
+  if (outcome === 1) {
+    const owned: CharmId[] = [];
+    for (let i = 0; i < sim.player.openSlots; i += 1) {
+      const charm = sim.player.charms[i];
+      if (charm !== null && sim.player.slotTiers[i] < 3) owned.push(charm);
+    }
+    if (owned.length > 0) {
+      grantCharm(sim, owned[Math.floor(sim.rng.casino.next() * owned.length)]);
+    } else {
+      const all = Object.keys(CHARM_DEFS) as CharmId[];
+      grantCharmAtTier2(sim, all[Math.floor(sim.rng.casino.next() * all.length)]);
+    }
+    for (let i = 0; i < 8; i += 1) {
+      const angle = i / 8 * 6.283185307179586;
+      sim.pickups.push({ x: mx + cosApprox(angle) * 34, y: my + sinApprox(angle) * 26, kind: 'coin', charmIndex: -1 });
+    }
+  } else if (outcome === 2) {
+    c.ratIds = [];
+    c.ratKills = 0;
+    c.ratTimer = 480;
+    for (let i = 0; i < 6; i += 1) {
+      const angle = i / 6 * 6.283185307179586;
+      const rat = spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'cult_rat', x: mx + cosApprox(angle) * 60, y: my + sinApprox(angle) * 44, hp: 4, radius: 5, tick: sim.tick, spawnTicks: 20 });
+      sim.nextEntityId += 1;
+      if (rat !== null) c.ratIds.push(rat.id);
+    }
+  } else if (outcome === 3) {
+    const elite = spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'cult_rat', x: mx, y: my - 40, hp: 90, radius: 8, tick: sim.tick, spawnTicks: 30, eliteAffix: 1 });
+    sim.nextEntityId += 1;
+    if (elite !== null) c.bountyId = elite.id;
+  } else {
+    sim.pickups.push({ x: mx - 20, y: my + 18, kind: 'can', charmIndex: -1 });
+    sim.pickups.push({ x: mx + 20, y: my + 18, kind: 'catnip', charmIndex: -1 });
+    let status = sim.player.statuses.find((entry) => entry.id === 'slip');
+    if (status === undefined) {
+      status = { id: 'slip', ticksLeft: 0 };
+      sim.player.statuses.push(status);
+    }
+    status.ticksLeft = 240;
+  }
+  sim.hitstop = Math.max(sim.hitstop, 2);
+  pushEvent(sim.events, EV_CASINO, mx, my, outcome, c.allIn ? 1 : 0);
+  c.allIn = false;
+}
+
+function startCasinoRoll(sim: StepSimulationState, allIn: boolean): void {
+  const c = sim.casino;
+  c.spinsUsed += 1;
+  c.allIn = allIn;
+  c.rollTicks = CASINO_REEL_TICKS;
+  c.outcome = 0;
+  c.reels = [
+    Math.floor(sim.rng.casino.next() * 4),
+    Math.floor(sim.rng.casino.next() * 4),
+    Math.floor(sim.rng.casino.next() * 4),
+  ];
+}
+
+function updateCasino(sim: StepSimulationState, draftCmd: number): number {
+  const c = sim.casino;
+  const room = sim.dungeon.rooms[sim.roomId];
+  if (c.outcomeTicks > 0) c.outcomeTicks -= 1;
+  if (c.ratTimer > 0) {
+    c.ratTimer -= 1;
+    if (c.ratTimer === 0) c.ratIds = [];
+  }
+  if (room.type !== 'altar') {
+    c.open = false;
+    if (c.rollTicks > 0) c.rollTicks = 0;
+    return draftCmd;
+  }
+  if (c.rollTicks > 0) {
+    if (draftCmd !== 0) c.rollTicks = Math.min(c.rollTicks, 5);
+    c.rollTicks -= 1;
+    if (c.rollTicks === 0) resolveCasinoOutcome(sim);
+    return 0;
+  }
+  const dx = sim.player.x - 12 * 16;
+  const dy = sim.player.y - 56;
+  const near = dx * dx + dy * dy < 60 * 60;
+  if (!c.open) return draftCmd;
+  if (!near) {
+    c.open = false;
+    return draftCmd;
+  }
+  if (draftCmd === 1 && c.spinsUsed < CASINO_MAX_SPINS && sim.player.coins >= c.cost) {
+    sim.player.coins -= c.cost;
+    c.cost += 3;
+    startCasinoRoll(sim, false);
+  } else if (draftCmd === 2 && c.spinsUsed < CASINO_MAX_SPINS && sim.player.hp > 2) {
+    sim.player.hp -= 2;
+    startCasinoRoll(sim, true);
+  } else if (draftCmd === 5) {
+    c.open = false;
+  }
+  return 0;
+}
+
 function transitionToFloor2(sim: StepSimulationState): void {
+  sim.casino = createCasinoState();
   sim.floor = 2;
   sim.dungeon = generateDungeon(sim.seed, 2);
   sim.fallTransitionTicks = 16;
@@ -1184,6 +1339,11 @@ function processItemsAndInteract(sim: StepSimulationState, input: InputFrame): v
   }
 
   const room = sim.dungeon.rooms[sim.roomId];
+  if (input.interact && room.type === 'altar') {
+    const cdx = sim.player.x - 12 * 16;
+    const cdy = sim.player.y - 56;
+    if (cdx * cdx + cdy * cdy < 52 * 52 && sim.casino.rollTicks === 0) sim.casino.open = true;
+  }
   if (input.interact && !room.rewardTaken) {
     const dx = sim.player.x - 12 * 16;
     const dy = sim.player.y - 9 * 16;
@@ -1227,7 +1387,8 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
     }
     if (dx * dx + dy * dy < 14 * 14) {
       if (pickup.kind === 'shield' && sim.player.shield >= shieldCapUnits(sim)) continue;
-      if (pickup.kind === 'heart') sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
+      if (pickup.kind === 'coin') sim.player.coins += 1;
+      else if (pickup.kind === 'heart') sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
       else if (pickup.kind === 'shield') gainShield(sim, HP_PER_HEART);
       else if (pickup.kind === 'can') sim.items.can = Math.min(3, sim.items.can + 1);
       else if (pickup.kind === 'catnip') sim.items.catnip = Math.min(3, sim.items.catnip + 1);
@@ -1703,11 +1864,18 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
     }
   }
 
-  updateDraft(sim, input.draft ?? 0);
+  const casinoLeftover = updateCasino(sim, input.draft ?? 0);
+  updateDraft(sim, casinoLeftover);
   processItemsAndInteract(sim, input);
   const stats = deriveStats(sim.player.base, sim.player.statuses);
   if (!input.autoAim) sim.player.aim = snapCardinal(angleFromQuantum(input.aim));
-  movePlayer(sim.player, sim.roomGrid, input, stats);
+  const slip = sim.player.statuses.find((entry) => entry.id === 'slip' && entry.ticksLeft > 0);
+  if (slip !== undefined && (input.moveX !== 0 || input.moveY !== 0)) {
+    const slideInput = { ...input, moveX: Math.max(-127, Math.min(127, Math.round(input.moveX * 1.45))), moveY: Math.max(-127, Math.min(127, Math.round(input.moveY * 1.45))) };
+    movePlayer(sim.player, sim.roomGrid, slideInput, stats);
+  } else {
+    movePlayer(sim.player, sim.roomGrid, input, stats);
+  }
   stepScarfSim(sim.scarf, sim.player.x, sim.player.y, sim.player.aim);
 
   let firedThisTick = false;

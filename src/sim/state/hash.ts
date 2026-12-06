@@ -291,6 +291,21 @@ export function hashSim(sim: SimulationState): number {
       h = hashInt32(h, i);
     }
   }
+  if (sim.casino.spinsUsed > 0 || sim.casino.open || sim.casino.rollTicks > 0 || sim.casino.ratTimer > 0 || sim.casino.bountyId >= 0) {
+    h = hashString(h, 'casino-state');
+    h = hashInt32(h, sim.casino.spinsUsed);
+    h = hashInt32(h, sim.casino.cost);
+    h = hashBoolean(h, sim.casino.open);
+    h = hashInt32(h, sim.casino.rollTicks);
+    h = hashInt32(h, sim.casino.outcome);
+    h = hashInt32(h, sim.casino.outcomeTicks);
+    h = hashInt32(h, sim.casino.ratTimer);
+    h = hashInt32(h, sim.casino.ratKills);
+    h = hashInt32(h, sim.casino.bountyId);
+    h = hashUint32(h, sim.casino.ratIds.length);
+    for (let i = 0; i < sim.casino.ratIds.length; i += 1) h = hashInt32(h, sim.casino.ratIds[i]);
+    h = hashInt32(h, sim.rng.casino.state);
+  }
   if (sim.draft.open || sim.draft.pendingTicks > 0 || sim.draft.lockedId !== null) {
     h = hashString(h, 'draft-state');
     h = hashInt32(h, sim.draft.pendingTicks);

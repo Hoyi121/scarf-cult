@@ -4,6 +4,7 @@ import type { TouchControlState } from '../ui/sidebars';
 export interface CanvasControlHooks {
   titleVisible(): boolean;
   draftVisible(): boolean;
+  casinoVisible(): boolean;
   start(choice: 'daily' | 'random'): void;
   selectClass(index: number): void;
   toggleCodex(): void;
@@ -186,6 +187,15 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       }
       event.preventDefault();
       return;
+    }
+    if (hooks.casinoVisible() && !hooks.draftVisible()) {
+      if (p.x >= 154 && p.x <= 454 && p.y >= 66 && p.y <= 196) {
+        if (p.x < 254) queuedDraft = 1;
+        else if (p.x < 354) queuedDraft = 2;
+        else queuedDraft = 5;
+        event.preventDefault();
+        return;
+      }
     }
     if (hooks.draftVisible()) {
       for (let i = 0; i < ZONES.draftCards.length; i += 1) {
