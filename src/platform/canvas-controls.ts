@@ -5,6 +5,7 @@ export interface CanvasControlHooks {
   titleVisible(): boolean;
   draftVisible(): boolean;
   casinoVisible(): boolean;
+  casinoRolling(): boolean;
   start(choice: 'daily' | 'random'): void;
   selectClass(index: number): void;
   toggleCodex(): void;
@@ -211,6 +212,11 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
           event.preventDefault();
           return;
         }
+      }
+      if (hooks.casinoRolling() && inRect(p.x, p.y, ZONES.casinoModal)) {
+        queuedDraft = 1;
+        event.preventDefault();
+        return;
       }
     }
     if (hooks.draftVisible()) {

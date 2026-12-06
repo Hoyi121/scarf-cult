@@ -243,6 +243,9 @@ export function bootWx(): WxHarness | null {
         if (x >= 168 && x <= 252) { input.draft = 1; return; }
         if (x >= 262 && x <= 346) { input.draft = 2; return; }
         if (x >= 356 && x <= 440) { input.draft = 5; return; }
+      } else if (sim.casino.rollTicks > 0 && x >= 154 && x <= 454 && y >= 66 && y <= 216) {
+        input.draft = 1;
+        return;
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
         input.interact = true;

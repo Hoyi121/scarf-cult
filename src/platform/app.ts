@@ -329,6 +329,9 @@ export function startApp(): void {
     casinoVisible(): boolean {
       return started && sim.phase === 'playing' && (sim.casino.open || sim.casino.rollTicks > 0);
     },
+    casinoRolling(): boolean {
+      return started && sim.phase === 'playing' && sim.casino.rollTicks > 0;
+    },
     start(choice: 'daily' | 'random'): void {
       startGame(choice);
     },
