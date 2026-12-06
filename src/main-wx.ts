@@ -1,4 +1,5 @@
 import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo, type WxApi } from './platform/adapter';
+import { ZONES } from './platform/canvas-controls';
 import { applyPipeline, createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
 import { STARTER_CLASSES } from './data/classes';
 import { createWxStorage } from './platform/storage';
@@ -242,13 +243,17 @@ export function bootWx(apiOverride?: WxApi): WxHarness | null {
           input.draft = 5;
           return;
         }
-      } else if ((sim.casino.open || sim.casino.rollTicks > 0) && y >= 158 && y <= 176) {
-        if (x >= 168 && x <= 252) { input.draft = 1; return; }
-        if (x >= 262 && x <= 346) { input.draft = 2; return; }
-        if (x >= 356 && x <= 440) { input.draft = 5; return; }
-      } else if (sim.casino.rollTicks > 0 && x >= 154 && x <= 454 && y >= 66 && y <= 216) {
-        input.draft = 1;
-        return;
+      } else if (sim.casino.open || sim.casino.rollTicks > 0) {
+        for (const btn of ZONES.casinoButtons) {
+          if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+            input.draft = btn.cmd;
+            return;
+          }
+        }
+        if (sim.casino.rollTicks > 0 && x >= ZONES.casinoModal.x && x <= ZONES.casinoModal.x + ZONES.casinoModal.w && y >= ZONES.casinoModal.y && y <= ZONES.casinoModal.y + ZONES.casinoModal.h) {
+          input.draft = 1;
+          return;
+        }
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
         input.interact = true;

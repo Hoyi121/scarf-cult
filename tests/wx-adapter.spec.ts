@@ -48,7 +48,7 @@ function createWxMock(info: WxWindowInfo, preferWindowInfo = false): WxMockBundl
 
 async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
   stepLogic(n: number): void;
-  input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
+  input: { moveX: number; moveY: number; interact: boolean; fire: boolean; draft: number };
   sim: { tick: number };
   touch(x: number, y: number, id?: number): void;
   debug(): { unlocked: boolean; open: boolean };
@@ -59,7 +59,7 @@ async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
   return (globalThis as unknown as {
     __SCARF_WX_TEST__?: {
       stepLogic(n: number): void;
-      input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
+      input: { moveX: number; moveY: number; interact: boolean; fire: boolean; draft: number };
       sim: { tick: number };
       touch(x: number, y: number, id?: number): void;
       debug(): { unlocked: boolean; open: boolean };
@@ -166,6 +166,21 @@ describe('wechat minigame adapter', () => {
     expect(harness?.input.moveX).toBeGreaterThan(0);
   });
 
+
+
+  it('maps casino button centers through the shared canvas hit zones', async () => {
+    const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
+    const harness = await bootWithWx(mock.wxMock);
+    expect(harness).toBeDefined();
+    harness?.touch(252, 192);
+    (harness?.sim as unknown as { casino: { open: boolean } }).casino.open = true;
+    harness?.touch(210, 177);
+    expect(harness?.input.draft).toBe(1);
+    harness?.touch(304, 177);
+    expect(harness?.input.draft).toBe(2);
+    harness?.touch(398, 177);
+    expect(harness?.input.draft).toBe(5);
+  });
 
   it('draws bullets without document by using the procedural fallback', () => {
     const pool = createBulletPool(1);
