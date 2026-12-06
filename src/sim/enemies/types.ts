@@ -1,22 +1,39 @@
 import type { EntityId, Tick } from '../core/types';
 
+export type EnemyKind = 'candle' | 'eye_turret' | 'gray_rat';
+
 export interface EnemyEntity {
   readonly poolIndex: number;
   alive: boolean;
   id: EntityId;
+  kind: EnemyKind;
   x: number;
   y: number;
   vx: number;
   vy: number;
   hp: number;
+  maxHp: number;
+  radius: number;
   dying: boolean;
   spawnedAt: Tick;
+  fireTimer: number;
+  flashTicks: number;
+  burnTicks: number;
+  burnTickTimer: number;
+  burnStacks: number;
+  slowTicks: number;
+  nextFree: number;
+  prevLive: number;
+  nextLive: number;
 }
 
 export interface EnemyPool {
   readonly capacity: number;
   readonly items: readonly EnemyEntity[];
   liveCount: number;
+  freeHead: number;
+  liveHead: number;
+  liveTail: number;
 }
 
 export interface LureState {
@@ -38,6 +55,36 @@ export interface BossState {
   invulnerableTicks: number;
 }
 
+export function createEnemy(index: number): EnemyEntity {
+  return {
+    poolIndex: index,
+    alive: false,
+    id: -1,
+    kind: 'candle',
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    hp: 0,
+    maxHp: 0,
+    radius: 0,
+    dying: false,
+    spawnedAt: 0 as Tick,
+    fireTimer: 0,
+    flashTicks: 0,
+    burnTicks: 0,
+    burnTickTimer: 0,
+    burnStacks: 0,
+    slowTicks: 0,
+    nextFree: index + 1,
+    prevLive: -1,
+    nextLive: -1,
+  };
+}
+
 export function createEmptyEnemyPool(capacity: number): EnemyPool {
-  return { capacity, items: [], liveCount: 0 };
+  const items: EnemyEntity[] = [];
+  for (let i = 0; i < capacity; i += 1) items.push(createEnemy(i));
+  if (capacity > 0) items[capacity - 1].nextFree = -1;
+  return { capacity, items, liveCount: 0, freeHead: capacity > 0 ? 0 : -1, liveHead: -1, liveTail: -1 };
 }

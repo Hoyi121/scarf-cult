@@ -1,0 +1,334 @@
+{
+  "url": "http://127.0.0.1:4174/?test=1",
+  "assertions": [
+    {
+      "name": "drawer contains four presets and reset/toggle/clear/random buttons",
+      "pass": true,
+      "details": {
+        "presets": true,
+        "actions": true,
+        "names": "卫星绞肉|四联邪教祭坛|极速裂变巨炮|隔墙弹球爆破|重置靶子怪|靶子开关|清空围巾|随机4格|隐藏FPS/弹幕"
+      }
+    },
+    {
+      "name": "drawer bottom is inside 844x390 viewport",
+      "pass": true,
+      "details": {
+        "x": 610,
+        "y": 52,
+        "width": 188,
+        "height": 284,
+        "top": 52,
+        "right": 798,
+        "bottom": 336,
+        "left": 610
+      }
+    },
+    {
+      "name": "FPS/bullet stats are visible inside viewport",
+      "pass": true,
+      "details": {
+        "innerH": 390,
+        "drawer": {
+          "x": 610,
+          "y": 52,
+          "width": 188,
+          "height": 284,
+          "top": 52,
+          "right": 798,
+          "bottom": 336,
+          "left": 610
+        },
+        "stats": {
+          "x": 617,
+          "y": 312,
+          "width": 174,
+          "height": 17,
+          "top": 312,
+          "right": 791,
+          "bottom": 329,
+          "left": 617
+        },
+        "statsText": "FPS 60 弹 0/0",
+        "statsVisible": true,
+        "presetButtons": [
+          {
+            "text": "卫星绞肉",
+            "rect": {
+              "x": 619,
+              "y": 80,
+              "width": 174,
+              "height": 29,
+              "top": 80,
+              "right": 793,
+              "bottom": 109,
+              "left": 619
+            },
+            "visible": true
+          },
+          {
+            "text": "四联邪教祭坛",
+            "rect": {
+              "x": 619,
+              "y": 113,
+              "width": 174,
+              "height": 29,
+              "top": 113,
+              "right": 793,
+              "bottom": 142,
+              "left": 619
+            },
+            "visible": true
+          },
+          {
+            "text": "极速裂变巨炮",
+            "rect": {
+              "x": 619,
+              "y": 146,
+              "width": 174,
+              "height": 29,
+              "top": 146,
+              "right": 793,
+              "bottom": 175,
+              "left": 619
+            },
+            "visible": true
+          },
+          {
+            "text": "隔墙弹球爆破",
+            "rect": {
+              "x": 619,
+              "y": 179,
+              "width": 174,
+              "height": 29,
+              "top": 179,
+              "right": 793,
+              "bottom": 208,
+              "left": 619
+            },
+            "visible": true
+          },
+          {
+            "text": "隐藏FPS/弹幕",
+            "rect": {
+              "x": 619,
+              "y": 278,
+              "width": 174,
+              "height": 29,
+              "top": 278,
+              "right": 793,
+              "bottom": 307,
+              "left": 619
+            },
+            "visible": true
+          }
+        ],
+        "actionButtons": [
+          "卫星绞肉",
+          "四联邪教祭坛",
+          "极速裂变巨炮",
+          "隔墙弹球爆破",
+          "重置靶子怪",
+          "靶子开关",
+          "清空围巾",
+          "随机4格",
+          "隐藏FPS/弹幕"
+        ]
+      }
+    },
+    {
+      "name": "altar preset applies and slot text updates",
+      "pass": true,
+      "details": {
+        "charms": [
+          "hairball_sac",
+          "pentagram_stamp",
+          "twin_button",
+          null,
+          null,
+          null
+        ],
+        "slotText": "球阵双",
+        "stats": "FPS 60 弹 0/0"
+      }
+    },
+    {
+      "name": "shooting several seconds updates live bullet counter/combat state",
+      "pass": true,
+      "details": {
+        "stats": "FPS 60 弹 5/1",
+        "bullets": 5,
+        "enemies": 5
+      }
+    },
+    {
+      "name": "no browser console errors",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no pageerrors",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no failed requests or HTTP errors",
+      "pass": true,
+      "details": {
+        "requestFailures": [],
+        "httpErrorResponses": []
+      }
+    }
+  ],
+  "consoleMessages": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpErrorResponses": [],
+  "observations": {
+    "loaded": {
+      "scripts": [
+        "http://127.0.0.1:4174/assets/index-BO1URl9x.js"
+      ],
+      "title": "SCARF.CULT咒巾猫任意输入开始 · 横屏双摇杆每日种子随机"
+    },
+    "drawerVisibility": {
+      "innerH": 390,
+      "drawer": {
+        "x": 610,
+        "y": 52,
+        "width": 188,
+        "height": 284,
+        "top": 52,
+        "right": 798,
+        "bottom": 336,
+        "left": 610
+      },
+      "stats": {
+        "x": 617,
+        "y": 312,
+        "width": 174,
+        "height": 17,
+        "top": 312,
+        "right": 791,
+        "bottom": 329,
+        "left": 617
+      },
+      "statsText": "FPS 60 弹 0/0",
+      "statsVisible": true,
+      "presetButtons": [
+        {
+          "text": "卫星绞肉",
+          "rect": {
+            "x": 619,
+            "y": 80,
+            "width": 174,
+            "height": 29,
+            "top": 80,
+            "right": 793,
+            "bottom": 109,
+            "left": 619
+          },
+          "visible": true
+        },
+        {
+          "text": "四联邪教祭坛",
+          "rect": {
+            "x": 619,
+            "y": 113,
+            "width": 174,
+            "height": 29,
+            "top": 113,
+            "right": 793,
+            "bottom": 142,
+            "left": 619
+          },
+          "visible": true
+        },
+        {
+          "text": "极速裂变巨炮",
+          "rect": {
+            "x": 619,
+            "y": 146,
+            "width": 174,
+            "height": 29,
+            "top": 146,
+            "right": 793,
+            "bottom": 175,
+            "left": 619
+          },
+          "visible": true
+        },
+        {
+          "text": "隔墙弹球爆破",
+          "rect": {
+            "x": 619,
+            "y": 179,
+            "width": 174,
+            "height": 29,
+            "top": 179,
+            "right": 793,
+            "bottom": 208,
+            "left": 619
+          },
+          "visible": true
+        },
+        {
+          "text": "隐藏FPS/弹幕",
+          "rect": {
+            "x": 619,
+            "y": 278,
+            "width": 174,
+            "height": 29,
+            "top": 278,
+            "right": 793,
+            "bottom": 307,
+            "left": 619
+          },
+          "visible": true
+        }
+      ],
+      "actionButtons": [
+        "卫星绞肉",
+        "四联邪教祭坛",
+        "极速裂变巨炮",
+        "隔墙弹球爆破",
+        "重置靶子怪",
+        "靶子开关",
+        "清空围巾",
+        "随机4格",
+        "隐藏FPS/弹幕"
+      ]
+    },
+    "finalState": {
+      "tick": 282,
+      "bullets": 7,
+      "enemyBullets": 1,
+      "enemies": 5
+    },
+    "video": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "vp9",
+          "width": 844,
+          "height": 390
+        }
+      ],
+      "format": {
+        "duration": "6.280000"
+      }
+    },
+    "bundle": {
+      "asset": "index-BO1URl9x.js",
+      "sha256": "b077621a0870dc5c876ad6d990b912f76f21853781a4b4f5c6c2a6169548cd99"
+    }
+  },
+  "artifacts": {
+    "drawer-fix-stats-visible.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/final-morning-drawer-fix/drawer-fix-stats-visible.png",
+    "drawer-fix-preset-stats.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/final-morning-drawer-fix/drawer-fix-preset-stats.png",
+    "drawer-fix-firing-stats.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/final-morning-drawer-fix/drawer-fix-firing-stats.png",
+    "drawer-fix-combat-after.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/final-morning-drawer-fix/drawer-fix-combat-after.png",
+    "drawer-fix-operation.webm": "/home/ubuntu/repos/scarf-cult/reports/evidence/final-morning-drawer-fix/drawer-fix-operation.webm"
+  }
+}

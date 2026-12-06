@@ -1,7 +1,7 @@
 import { PAL } from '../data/palette';
 import type { BulletPool } from '../sim/bullets/types';
 
-type BulletSprites = readonly [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+type BulletSprites = readonly [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
 
 let cachedSprites: BulletSprites | null = null;
 
@@ -66,7 +66,7 @@ function makeDiamondSprite(): HTMLCanvasElement {
 
 function sprites(): BulletSprites {
   if (cachedSprites === null) {
-    cachedSprites = [makeCircleSprite(PAL.BONE), makeCircleSprite(PAL.GOLD), makeDiamondSprite()];
+    cachedSprites = [makeCircleSprite(PAL.BONE), makeCircleSprite(PAL.GOLD), makeDiamondSprite(), makeCircleSprite(PAL.CRIMSON)];
   }
   return cachedSprites;
 }
@@ -86,7 +86,14 @@ export function drawBullets(
     const justSpawned = b.spawnedAt >= currentTick - 1;
     const x = justSpawned ? b.x : prevX[i] + (b.x - prevX[i]) * alpha;
     const y = justSpawned ? b.y : prevY[i] + (b.y - prevY[i]) * alpha;
-    const sprite = spriteSet[Math.min(2, b.generation)];
-    ctx.drawImage(sprite, Math.round(x) - 3, Math.round(y) - 3);
+    const sprite = b.owner === 'enemy' ? spriteSet[3] : spriteSet[Math.min(2, b.generation)];
+    const size = Math.max(7, Math.round(b.radius * 2 + 1));
+    ctx.globalAlpha = 0.38;
+    ctx.fillStyle = PAL.INK;
+    ctx.beginPath();
+    ctx.ellipse(Math.round(x), Math.round(y) + 1, size * 0.42, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - b.z - size / 2), size, size);
   }
 }

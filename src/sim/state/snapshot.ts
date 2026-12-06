@@ -27,6 +27,8 @@ function bulletPoolData(pool: BulletPool): unknown {
       y: b.y,
       vx: b.vx,
       vy: b.vy,
+      z: b.z,
+      vz: b.vz,
       originX: b.originX,
       originY: b.originY,
       originAngle: b.originAngle,
@@ -34,7 +36,13 @@ function bulletPoolData(pool: BulletPool): unknown {
       damage: b.damage,
       life: b.life,
       maxLife: b.maxLife,
+      elapsed: b.elapsed,
+      pierce: b.pierce,
+      knockback: b.knockback,
+      wallNormalX: b.wallNormalX,
+      wallNormalY: b.wallNormalY,
       ending: b.ending,
+      grazed: b.grazed,
       lastHitId: b.lastHitId,
       ignoreId: b.ignoreId,
       ignoreUntil: b.ignoreUntil,
@@ -73,13 +81,13 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
       const segments: unknown[] = [];
       for (let j = 0; j < pipeline.segments.length; j += 1) {
         const segment = pipeline.segments[j];
-        const charmIds: string[] = [];
-        for (let k = 0; k < segment.charms.length; k += 1) charmIds.push(segment.charms[k].id);
         segments.push({
           index: segment.index,
-          charms: charmIds,
-          slots: Array.from(segment.slots),
-          spawner: segment.spawner === null ? null : segment.spawner.id,
+          startSlot: segment.startSlot,
+          triggerSlot: segment.triggerSlot,
+          triggerId: segment.triggerId,
+          modifierIds: Array.from(segment.modifierIds),
+          modifierSlots: Array.from(segment.modifierSlots),
         });
       }
       pipelines.push({
@@ -143,6 +151,9 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
       },
       statuses: sim.player.statuses.map((s) => ({ id: s.id, ticksLeft: s.ticksLeft })),
       demonFaceTicks: sim.player.demonFaceTicks,
+      grazeChargeTicks: sim.player.grazeChargeTicks,
+      grazeFlashTicks: sim.player.grazeFlashTicks,
+      grazeCooldownDiscount: sim.player.grazeCooldownDiscount,
     },
     pipeline: pipelines[sim.pipeline.id],
     pipelines,
@@ -151,17 +162,32 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     enemies: {
       capacity: sim.enemies.capacity,
       liveCount: sim.enemies.liveCount,
+      freeHead: sim.enemies.freeHead,
+      liveHead: sim.enemies.liveHead,
+      liveTail: sim.enemies.liveTail,
       items: sim.enemies.items.map((e) => ({
         poolIndex: e.poolIndex,
         alive: e.alive,
         id: e.id,
+        kind: e.kind,
         x: e.x,
         y: e.y,
         vx: e.vx,
         vy: e.vy,
         hp: e.hp,
+        maxHp: e.maxHp,
+        radius: e.radius,
         dying: e.dying,
         spawnedAt: e.spawnedAt,
+        fireTimer: e.fireTimer,
+        flashTicks: e.flashTicks,
+        burnTicks: e.burnTicks,
+        burnTickTimer: e.burnTickTimer,
+        burnStacks: e.burnStacks,
+        slowTicks: e.slowTicks,
+        nextFree: e.nextFree,
+        prevLive: e.prevLive,
+        nextLive: e.nextLive,
       })),
     },
     dungeon: {
@@ -181,8 +207,15 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
     lures: sim.lures.map((l) => ({ x: l.x, y: l.y, ticksLeft: l.ticksLeft })),
     pickups: sim.pickups.map((p) => ({ x: p.x, y: p.y, kind: p.kind, charmIndex: p.charmIndex })),
     items: { can: sim.items.can, catnip: sim.items.catnip },
+    sigils: sim.sigils.map((s) => ({ x: s.x, y: s.y, radius: s.radius, ticksLeft: s.ticksLeft, tickTimer: s.tickTimer, tickDamage: s.tickDamage })),
     boss: sim.boss,
     events: { count: sim.events.count, dropped: sim.events.dropped, items: eventItems },
+    scarf: {
+      x: Array.from(sim.scarf.x),
+      y: Array.from(sim.scarf.y),
+      px: Array.from(sim.scarf.px),
+      py: Array.from(sim.scarf.py),
+    },
     counters: {
       droppedSpawns: sim.counters.droppedSpawns,
       generationBlocked: sim.counters.generationBlocked,

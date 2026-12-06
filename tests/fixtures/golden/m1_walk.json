@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "M1 frozen regression golden, revision 2. The quantized input script is fixed input data. Revision 2 reference hashes were regenerated only after the continuous-fire demon-face timing defect was fixed and covered by a regression test; they prove regression stability and browser/Node equality, not independent semantic correctness.",
+  "source": "M1 frozen regression golden, revision 3. The quantized input script is fixed input data. Revision 3 reference hashes were regenerated only after reviewed M2 combat collision/burn/pipeline defects were fixed and covered by regression tests; they prove regression stability and browser/Node equality, not independent semantic correctness.",
   "seed": 20261203,
   "ticks": 600,
   "inputs": [
@@ -6606,19 +6606,20 @@
     }
   ],
   "expected": {
-    "finalHash": 1692289493,
+    "finalHash": 4100191783,
     "checkpoints": [
-      317201056,
-      4035829811,
-      3876818415,
-      2337748093,
-      2809601379,
-      1695461815,
-      364784111,
-      350797209,
-      4055494350,
-      1692289493
+      457215169,
+      1464520262,
+      820674129,
+      2437217922,
+      3664653575,
+      1857617609,
+      2176565318,
+      2185313211,
+      1192272130,
+      4100191783
     ]
   },
-  "revision": 2
+  "revision": 3,
+  "provenance": "Regenerated for feat/overnight-m15-m25 review fixes after explicit combat correctness changes; fixed input replay remains the acceptance oracle."
 }

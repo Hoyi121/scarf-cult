@@ -13,10 +13,14 @@ function spec(id: number): SpawnSpec {
     y: 10,
     vx: 1,
     vy: 0,
+    z: 0,
+    vz: 0,
     originAngle: 0,
     radius: 3,
     damage: 1,
     life: 60,
+    pierce: 0,
+    knockback: 0,
     tick: 0 as Tick,
   };
 }

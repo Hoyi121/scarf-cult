@@ -5,8 +5,12 @@ import { createFixedLoop } from './loop';
 import { dailySeed, randomSeed } from './seed';
 import { isPausedForEnvironment, isPortraitViewport } from './visibility';
 import { createRenderer } from '../render/canvas';
-import { createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
+import { applyPipeline, createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
+import { releaseEnemy, spawnEnemy } from '../sim/enemies/pool';
+import type { CharmId } from '../sim/pipeline/types';
 import { createTitleOverlay, type SeedChoice } from '../ui/title';
+import { createSidebars } from '../ui/sidebars';
+import { createShowcaseBar } from '../ui/showcase';
 
 interface ScarfTestApi {
   readyMs(): number;
@@ -18,6 +22,15 @@ interface ScarfTestApi {
   setParticlesEnabled(enabled: boolean): void;
   player(): { x: number; y: number; aim: number; demonFaceTicks: number };
   liveBullets(): number;
+  enemyBullets(): number;
+  maxLiveBullets(): number;
+  sigils(): number;
+  enemies(): number;
+  grazeChargeTicks(): number;
+  charms(): readonly (CharmId | null)[];
+  setPipeline(slots: readonly CharmId[]): void;
+  resetTargets(): void;
+  killPlayer(): void;
   muted(): boolean;
 }
 
@@ -97,7 +110,8 @@ export function startApp(): void {
   if (!root) throw new Error('missing #app');
 
   const renderer = createRenderer(root);
-  const input = createInputController();
+  const sidebars = createSidebars(root);
+  const input = createInputController(sidebars.controls);
   const sfx = new SfxPlayer();
   createMuteButton(sfx);
   const orientationOverlay = createOrientationOverlay();
@@ -107,9 +121,71 @@ export function startApp(): void {
   let started = false;
   renderer.reset(sim);
 
+  function paddedSlots(slots: readonly CharmId[]): (CharmId | null)[] {
+    const padded: (CharmId | null)[] = [null, null, null, null, null, null];
+    for (let i = 0; i < slots.length && i < 6; i += 1) padded[i] = slots[i];
+    return padded;
+  }
+
+  let targetsEnabled = true;
+  function removeTargetDummies(): void {
+    const remove: number[] = [];
+    let index = sim.enemies.liveHead;
+    while (index >= 0) {
+      const enemy = sim.enemies.items[index];
+      if (enemy.kind !== 'candle') remove.push(index);
+      index = enemy.nextLive;
+    }
+    for (const poolIndex of remove) releaseEnemy(sim.enemies, sim.enemies.items[poolIndex]);
+  }
+  function spawnTargetDummies(): void {
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_turret', x: 320, y: 72, hp: 60, radius: 9, tick: sim.tick });
+    sim.nextEntityId += 1;
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'gray_rat', x: 88, y: 224, hp: 40, radius: 7, tick: sim.tick });
+    sim.nextEntityId += 1;
+  }
+  function resetTargetDummies(): void {
+    removeTargetDummies();
+    targetsEnabled = true;
+    spawnTargetDummies();
+  }
+
+  const showcase = createShowcaseBar(root, {
+    applyPreset(slots: readonly CharmId[]): void {
+      applyPipeline(sim, paddedSlots(slots));
+    },
+    resetTargets(): void {
+      resetTargetDummies();
+    },
+    toggleTargets(): void {
+      if (targetsEnabled) removeTargetDummies();
+      else spawnTargetDummies();
+      targetsEnabled = !targetsEnabled;
+    },
+    clearScarf(): void {
+      applyPipeline(sim, [null, null, null, null, null, null]);
+    },
+    randomizeScarf(): void {
+      const all: CharmId[] = ['cracked_bell', 'ricochet_claw', 'hairball_sac', 'soul_collar', 'twin_button', 'blood_fang', 'heavy_yarn', 'needle_pin', 'return_spool', 'orbit_whisker', 'catnip_ember', 'pentagram_stamp'];
+      const slots: CharmId[] = [];
+      while (slots.length < 4) {
+        const pick = all[Math.floor(Math.random() * all.length)];
+        if (!slots.includes(pick)) slots.push(pick);
+      }
+      applyPipeline(sim, paddedSlots(slots));
+    },
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'F9') {
+      event.preventDefault();
+      showcase.toggle();
+    }
+  });
+
   function startGame(choice: SeedChoice): void {
     seed = choice === 'daily' ? dailySeed() : randomSeed();
     sim = createSim({ mode: 'run', startCharms: [] }, seed);
+    targetsEnabled = true;
     renderer.reset(sim);
     started = true;
     sfx.unlock();
@@ -133,6 +209,14 @@ export function startApp(): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
       input.setPlayerScreenPosition(rect.left + sim.player.x * renderer.scale, rect.top + sim.player.y * renderer.scale);
       renderer.render(sim, alpha, dtMs, input.sticks);
+      if (sim.phase === 'dead' && !title.visible()) title.show();
+      const arenaWidth = rect.width;
+      const sideWidth = Math.max(0, (window.innerWidth - arenaWidth) / 2);
+      sidebars.resize(sideWidth, sideWidth);
+      sidebars.setSlots(sim.player.charms, sim.player.openSlots);
+      sidebars.setPortraitMood(sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal');
+      sidebars.setGrazeCharge(sim.player.grazeChargeTicks > 0);
+      showcase.setStats(dtMs > 0 ? 1000 / dtMs : 60, sim.bullets.liveCount, sim.enemyBullets.liveCount);
       orientationOverlay.style.display = isPortraitViewport() ? 'flex' : 'none';
       if (window.__SCARF_READY_MS__ === undefined) {
         window.__SCARF_READY_MS__ = performance.now();
@@ -189,6 +273,34 @@ export function startApp(): void {
       },
       liveBullets(): number {
         return sim.bullets.liveCount;
+      },
+      enemyBullets(): number {
+        return sim.enemyBullets.liveCount;
+      },
+      maxLiveBullets(): number {
+        return sim.counters.maxLiveBullets;
+      },
+      sigils(): number {
+        return sim.sigils.length;
+      },
+      enemies(): number {
+        return sim.enemies.liveCount;
+      },
+      grazeChargeTicks(): number {
+        return sim.player.grazeChargeTicks;
+      },
+      charms(): readonly (CharmId | null)[] {
+        return Array.from(sim.player.charms);
+      },
+      setPipeline(slots: readonly CharmId[]): void {
+        applyPipeline(sim, paddedSlots(slots));
+      },
+      resetTargets(): void {
+        resetTargetDummies();
+      },
+      killPlayer(): void {
+        sim.player.hp = 0;
+        sim.phase = 'dead';
       },
       muted(): boolean {
         return sfx.isMuted();

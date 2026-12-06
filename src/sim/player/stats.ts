@@ -48,5 +48,8 @@ export function createPlayer(x: number, y: number, openSlots: number, maxHp: num
     base: createBaseStats(),
     statuses: [],
     demonFaceTicks: 0,
+    grazeChargeTicks: 0,
+    grazeFlashTicks: 0,
+    grazeCooldownDiscount: false,
   };
 }

@@ -28,6 +28,9 @@ export interface PlayerState {
   base: Readonly<BaseStats>;
   statuses: StatusInstance[];
   demonFaceTicks: number;
+  grazeChargeTicks: number;
+  grazeFlashTicks: number;
+  grazeCooldownDiscount: boolean;
 }
 
 export type DeriveStats = (base: Readonly<BaseStats>, statuses: readonly StatusInstance[]) => BaseStats;

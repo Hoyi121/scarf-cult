@@ -1,0 +1,258 @@
+[
+  {
+    "id": "cracked_bell",
+    "name": "裂骨铃铛",
+    "role": "trigger",
+    "hook": "onHit",
+    "rarity": "common",
+    "description": "命中敌人时碎裂，向扇形前方派生 3 颗执行下游节点的子毛球。",
+    "params": {
+      "triggerTarget": "enemy",
+      "spawnCount": 3,
+      "spreadDeg": 60,
+      "damageScale": 0.6,
+      "speedScale": 1.0,
+      "cooldownMult": 1.05
+    },
+    "visual": {
+      "iconShape": "cracked_bell_8x8",
+      "primaryColor": "#D9A74A",
+      "accentColor": "#F2E8D5",
+      "vfxOnTrigger": "bone_cross_burst_6px"
+    }
+  },
+  {
+    "id": "ricochet_claw",
+    "name": "弹墙猫爪",
+    "role": "trigger",
+    "hook": "onHit",
+    "rarity": "common",
+    "description": "撞击墙壁或敌人时沿反射角派生 1 颗加速强化折射弹，执行下游节点。",
+    "params": {
+      "triggerTarget": "wall_or_enemy",
+      "spawnCount": 1,
+      "reflectMode": "mirror",
+      "damageScale": 1.25,
+      "speedScale": 1.15,
+      "cooldownMult": 1.0
+    },
+    "visual": {
+      "iconShape": "claw_hook_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#D92B3A",
+      "vfxOnTrigger": "red_slash_spark"
+    }
+  },
+  {
+    "id": "hairball_sac",
+    "name": "定时胃囊",
+    "role": "trigger",
+    "hook": "onExpire",
+    "rarity": "uncommon",
+    "description": "强制缩短母弹引信至 0.45 秒，消亡瞬间向四周 360 度爆出 4 颗执行下游节点的子弹。",
+    "params": {
+      "overrideLifetimeSec": 0.45,
+      "spawnCount": 4,
+      "spreadDeg": 360,
+      "damageScale": 0.7,
+      "speedScale": 0.9,
+      "cooldownMult": 1.15
+    },
+    "visual": {
+      "iconShape": "pulsing_sac_8x8",
+      "primaryColor": "#D92B3A",
+      "accentColor": "#141013",
+      "vfxOnTrigger": "crimson_splat_pulse_8hz"
+    }
+  },
+  {
+    "id": "soul_collar",
+    "name": "索魂项圈",
+    "role": "trigger",
+    "hook": "onHit",
+    "rarity": "rare",
+    "description": "击杀敌人（或对 Boss 累计每第 3 次命中）时，向最近目标派生 2 颗追踪幽灵弹执行下游节点。",
+    "params": {
+      "triggerOnKill": true,
+      "bossHitThreshold": 3,
+      "spawnCount": 2,
+      "homingStrength": 4.5,
+      "damageScale": 1.1,
+      "speedScale": 1.05,
+      "cooldownMult": 1.1
+    },
+    "visual": {
+      "iconShape": "spiked_collar_8x8",
+      "primaryColor": "#141013",
+      "accentColor": "#D9A74A",
+      "vfxOnTrigger": "cat_ghost_wisp"
+    }
+  },
+  {
+    "id": "twin_button",
+    "name": "双生邪眼扣",
+    "role": "modifier",
+    "hook": "onFire",
+    "rarity": "common",
+    "description": "将当前弹幕流翻倍为双发齐射，单发伤害乘 0.65。",
+    "params": {
+      "countMult": 2,
+      "spreadDeg": 14,
+      "damageMult": 0.65,
+      "cooldownMult": 1.1
+    },
+    "visual": {
+      "iconShape": "twin_eye_button_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#D92B3A",
+      "bulletOverlay": "dual_red_pupil"
+    }
+  },
+  {
+    "id": "blood_fang",
+    "name": "血祭乳牙",
+    "role": "modifier",
+    "hook": "onFire",
+    "rarity": "common",
+    "description": "直接叠加 12 点固定伤害并增强击退，但射程时间缩短 30%。",
+    "params": {
+      "flatDamageAdd": 12,
+      "knockbackAdd": 90,
+      "lifetimeMult": 0.7,
+      "cooldownMult": 1.05
+    },
+    "visual": {
+      "iconShape": "bloody_fang_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#D92B3A",
+      "bulletOverlay": "crimson_jagged_outline"
+    }
+  },
+  {
+    "id": "heavy_yarn",
+    "name": "巨咒毛线球",
+    "role": "modifier",
+    "hook": "onFire",
+    "rarity": "uncommon",
+    "description": "弹体半径翻倍、伤害乘 1.8 且穿透 +1，但飞行速度降至 52%。",
+    "params": {
+      "radiusMult": 2.0,
+      "damageMult": 1.8,
+      "pierceAdd": 1,
+      "speedMult": 0.52,
+      "cooldownMult": 1.35
+    },
+    "visual": {
+      "iconShape": "yarn_boulder_8x8",
+      "primaryColor": "#D92B3A",
+      "accentColor": "#141013",
+      "bulletOverlay": "rotating_yarn_lines"
+    }
+  },
+  {
+    "id": "needle_pin",
+    "name": "穿心绣花针",
+    "role": "modifier",
+    "hook": "onFire",
+    "rarity": "common",
+    "description": "弹速提升至 2.1 倍并获得穿透 +2，弹体变细且伤害微降至 0.85。",
+    "params": {
+      "speedMult": 2.1,
+      "radiusMult": 0.6,
+      "pierceAdd": 2,
+      "damageMult": 0.85,
+      "cooldownMult": 0.9
+    },
+    "visual": {
+      "iconShape": "gold_needle_8x8",
+      "primaryColor": "#D9A74A",
+      "accentColor": "#F2E8D5",
+      "bulletOverlay": "elongated_streak_trail"
+    }
+  },
+  {
+    "id": "return_spool",
+    "name": "回旋纺线轴",
+    "role": "modifier",
+    "hook": "onTravel",
+    "rarity": "uncommon",
+    "description": "飞行 0.35 秒后反转速度朝小猫当前位置折返，并重置命中记录允许二次收割。",
+    "params": {
+      "turnTimeSec": 0.35,
+      "returnAccel": 900,
+      "lifetimeAddSec": 0.6,
+      "resetHitListOnReturn": true,
+      "cooldownMult": 1.05
+    },
+    "visual": {
+      "iconShape": "thread_spool_8x8",
+      "primaryColor": "#D9A74A",
+      "accentColor": "#D92B3A",
+      "bulletOverlay": "tether_dashed_purple_1px"
+    }
+  },
+  {
+    "id": "orbit_whisker",
+    "name": "环绕邪须",
+    "role": "modifier",
+    "hook": "onTravel",
+    "rarity": "rare",
+    "description": "劫持直线轨迹，改为围绕自身生成原点（小猫或触发爆点）高速公转。",
+    "params": {
+      "orbitRadiusPx": 56,
+      "angularVelRad": 6.5,
+      "lifetimeAddSec": 0.9,
+      "cooldownMult": 1.1
+    },
+    "visual": {
+      "iconShape": "curled_whisker_8x8",
+      "primaryColor": "#F2E8D5",
+      "accentColor": "#3B3142",
+      "bulletOverlay": "crimson_orbit_afterimage"
+    }
+  },
+  {
+    "id": "catnip_ember",
+    "name": "焦糊猫薄荷灰",
+    "role": "modifier",
+    "hook": "onHit",
+    "rarity": "common",
+    "description": "命中附加 3 秒邪火灼烧（每 0.5 秒 4 伤，上限 3 层）并减速 25%。",
+    "params": {
+      "burnDurationSec": 3.0,
+      "burnTickIntervalSec": 0.5,
+      "burnTickDamage": 4,
+      "maxStacks": 3,
+      "slowRatio": 0.25,
+      "cooldownMult": 1.0
+    },
+    "visual": {
+      "iconShape": "charred_leaf_8x8",
+      "primaryColor": "#3B3142",
+      "accentColor": "#D92B3A",
+      "vfxOnHit": "3px_red_gold_flame"
+    }
+  },
+  {
+    "id": "pentagram_stamp",
+    "name": "倒五芒星印",
+    "role": "modifier",
+    "hook": "onExpire",
+    "rarity": "rare",
+    "description": "弹幕消亡瞬间在落点烙印持续 2.2 秒的倒五芒星法阵，周期性灼烧圈内敌人。",
+    "params": {
+      "sigilRadiusPx": 42,
+      "durationSec": 2.2,
+      "tickIntervalSec": 0.4,
+      "tickDamage": 6,
+      "maxActiveSigils": 12,
+      "cooldownMult": 1.15
+    },
+    "visual": {
+      "iconShape": "sigil_stamp_8x8",
+      "primaryColor": "#D92B3A",
+      "accentColor": "#141013",
+      "vfxOnExpire": "pixel_pentagram_ring_1px"
+    }
+  }
+]

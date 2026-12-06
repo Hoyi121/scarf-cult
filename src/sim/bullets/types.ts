@@ -16,6 +16,8 @@ export interface BulletEntity {
   y: number;
   vx: number;
   vy: number;
+  z: number;
+  vz: number;
   originX: number;
   originY: number;
   originAngle: number;
@@ -23,7 +25,13 @@ export interface BulletEntity {
   damage: number;
   life: number;
   maxLife: number;
+  elapsed: number;
+  pierce: number;
+  knockback: number;
+  wallNormalX: number;
+  wallNormalY: number;
   ending: EndReason | null;
+  grazed: boolean;
   lastHitId: EntityId;
   ignoreId: EntityId;
   ignoreUntil: Tick;

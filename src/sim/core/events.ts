@@ -3,8 +3,11 @@ export const EV_FIRE = 1;
 export const EV_WALL = 2;
 export const EV_EXPIRE = 3;
 export const EV_HITSTOP = 4;
+export const EV_HIT = 5;
+export const EV_DEATH = 6;
+export const EV_GRAZE = 7;
 
-export type SimEventType = typeof EV_NONE | typeof EV_FIRE | typeof EV_WALL | typeof EV_EXPIRE | typeof EV_HITSTOP;
+export type SimEventType = typeof EV_NONE | typeof EV_FIRE | typeof EV_WALL | typeof EV_EXPIRE | typeof EV_HITSTOP | typeof EV_HIT | typeof EV_DEATH | typeof EV_GRAZE;
 
 export interface SimEvent {
   type: SimEventType;

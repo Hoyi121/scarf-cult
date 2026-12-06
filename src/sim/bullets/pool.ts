@@ -17,6 +17,8 @@ function createBullet(poolIndex: number): BulletEntity {
     y: 0,
     vx: 0,
     vy: 0,
+    z: 0,
+    vz: 0,
     originX: 0,
     originY: 0,
     originAngle: 0,
@@ -24,7 +26,13 @@ function createBullet(poolIndex: number): BulletEntity {
     damage: 0,
     life: 0,
     maxLife: 0,
+    elapsed: 0,
+    pierce: 0,
+    knockback: 0,
+    wallNormalX: 0,
+    wallNormalY: 0,
     ending: null,
+    grazed: false,
     lastHitId: 0,
     ignoreId: 0,
     ignoreUntil: 0 as Tick,
@@ -62,10 +70,14 @@ export interface SpawnSpec {
   readonly y: number;
   readonly vx: number;
   readonly vy: number;
+  readonly z: number;
+  readonly vz: number;
   readonly originAngle: number;
   readonly radius: number;
   readonly damage: number;
   readonly life: number;
+  readonly pierce: number;
+  readonly knockback: number;
   readonly tick: Tick;
 }
 
@@ -90,6 +102,8 @@ export function spawnBullet(pool: BulletPool, spec: SpawnSpec): BulletEntity | n
   b.y = spec.y;
   b.vx = spec.vx;
   b.vy = spec.vy;
+  b.z = spec.z;
+  b.vz = spec.vz;
   b.originX = spec.x;
   b.originY = spec.y;
   b.originAngle = spec.originAngle;
@@ -97,7 +111,13 @@ export function spawnBullet(pool: BulletPool, spec: SpawnSpec): BulletEntity | n
   b.damage = spec.damage;
   b.life = spec.life;
   b.maxLife = spec.life;
+  b.elapsed = 0;
+  b.pierce = spec.pierce;
+  b.knockback = spec.knockback;
+  b.wallNormalX = 0;
+  b.wallNormalY = 0;
   b.ending = null;
+  b.grazed = false;
   b.lastHitId = 0;
   b.ignoreId = 0;
   b.ignoreUntil = 0 as Tick;

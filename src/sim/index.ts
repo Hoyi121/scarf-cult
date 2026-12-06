@@ -18,12 +18,15 @@ import type { FixedDt, InputFrame, Tick } from './core/types';
 import type { DungeonGraph } from './dungeon/types';
 import type { EnemyPool, LureState, PickupState, BossState } from './enemies/types';
 import { createEmptyEnemyPool } from './enemies/types';
+import { spawnEnemy } from './enemies/pool';
 import { compileEmptyPipeline } from './pipeline/compile';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
 import type { PlayerState } from './player/types';
 import type { RngStreams } from './rng/types';
 import { createRngStreams } from './rng/streams';
+import { createScarfSim, type ScarfSimState } from './scarf';
+import type { SigilState } from './sigils';
 import { hashSim } from './state/hash';
 import { snapshotSim, type SimSnapshot } from './state/snapshot';
 
@@ -33,7 +36,7 @@ export interface SimConfig {
   readonly labRoom?: string;
 }
 
-export const DEFAULT_START_CHARMS: readonly CharmId[] = ['SPLIT', 'BOOMERANG'];
+export const DEFAULT_START_CHARMS: readonly CharmId[] = ['cracked_bell', 'orbit_whisker'];
 
 type MutableSpawnSpec = { -readonly [K in keyof SpawnSpec]: SpawnSpec[K] };
 
@@ -58,10 +61,12 @@ export interface SimulationState {
   lures: LureState[];
   pickups: PickupState[];
   items: { can: number; catnip: number };
+  sigils: SigilState[];
   boss: BossState | null;
   events: SimEventBuffer;
   counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
   readonly roomGrid: TileGrid;
+  readonly scarf: ScarfSimState;
   nextEntityId: number;
   readonly scratchFireSpec: MutableSpawnSpec;
 }
@@ -84,10 +89,10 @@ function createM1Dungeon(seed: number): DungeonGraph {
       isDeadEnd: true,
       templateId: 'start_01',
       entrySpawn: {
-        N: { tx: 14, ty: 2, r: 2 },
-        E: { tx: 27, ty: 8, r: 2 },
-        S: { tx: 14, ty: 14, r: 2 },
-        W: { tx: 2, ty: 8, r: 2 },
+        N: { tx: 11, ty: 2, r: 2 },
+        E: { tx: 21, ty: 9, r: 2 },
+        S: { tx: 11, ty: 15, r: 2 },
+        W: { tx: 2, ty: 9, r: 2 },
       },
       enemyMinDistFromEntry: 5,
       cleared: true,
@@ -111,14 +116,14 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
   pipelines[0] = pipeline;
   const maxHp = START_MAX_HP_HEARTS * HP_PER_HEART;
 
-  return {
+  const sim: SimulationState = {
     tick: 0 as Tick,
     seed,
     rng: createRngStreams(seed),
     phase: 'playing',
     hitstop: 0,
     hitstopCooldown: 0,
-    player: createPlayer(15 * TILE + TILE / 2, 8 * TILE + TILE / 2, START_SLOTS, maxHp),
+    player: (() => { const player = createPlayer(12 * TILE, 9 * TILE, START_SLOTS, maxHp); for (let i = 0; i < startSlots.length; i += 1) player.charms[i] = startSlots[i]; return player; })(),
     pipeline,
     pipelines,
     bullets: createBulletPool(PLAYER_BULLET_CAP),
@@ -132,10 +137,12 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     lures: [],
     pickups: [],
     items: { can: 0, catnip: 0 },
+    sigils: [],
     boss: null,
     events: createEventBuffer(),
     counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0 },
     roomGrid,
+    scarf: createScarfSim(12 * TILE, 9 * TILE, 0),
     nextEntityId: 1,
     scratchFireSpec: {
       id: 0,
@@ -147,13 +154,35 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
       y: 0,
       vx: 0,
       vy: 0,
+      z: 0,
+      vz: 0,
       originAngle: 0,
       radius: 0,
       damage: 0,
       life: 0,
+      pierce: 0,
+      knockback: 0,
       tick: 0 as Tick,
     },
   };
+  const candleTiles = [[5, 9], [19, 9], [12, 4], [12, 14]] as const;
+  for (let i = 0; i < candleTiles.length; i += 1) {
+    spawnEnemy(sim.enemies, {
+      id: sim.nextEntityId,
+      kind: 'candle',
+      x: candleTiles[i][0] * TILE + TILE / 2,
+      y: candleTiles[i][1] * TILE + TILE / 2,
+      hp: 20,
+      radius: 6,
+      tick: sim.tick,
+    });
+    sim.nextEntityId += 1;
+  }
+  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_turret', x: 20 * TILE, y: 4.5 * TILE, hp: 60, radius: 9, tick: sim.tick });
+  sim.nextEntityId += 1;
+  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'gray_rat', x: 5.5 * TILE, y: 14 * TILE, hp: 40, radius: 7, tick: sim.tick });
+  sim.nextEntityId += 1;
+  return sim;
 }
 
 export function applyPipeline(sim: SimulationState, slots: readonly (CharmId | null)[]): void {

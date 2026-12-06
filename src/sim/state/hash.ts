@@ -20,11 +20,13 @@ function hashPipeline(h: number, p: ScarfPipeline | null): number {
   for (let i = 0; i < p.segments.length; i += 1) {
     const segment = p.segments[i];
     h = hashInt32(h, segment.index);
-    h = hashUint32(h, segment.charms.length);
-    for (let j = 0; j < segment.charms.length; j += 1) h = hashString(h, segment.charms[j].id);
-    h = hashUint32(h, segment.slots.length);
-    for (let j = 0; j < segment.slots.length; j += 1) h = hashInt32(h, segment.slots[j]);
-    h = hashNullableString(h, segment.spawner === null ? null : segment.spawner.id);
+    h = hashInt32(h, segment.startSlot);
+    h = hashInt32(h, segment.triggerSlot);
+    h = hashNullableString(h, segment.triggerId);
+    h = hashUint32(h, segment.modifierIds.length);
+    for (let j = 0; j < segment.modifierIds.length; j += 1) h = hashString(h, segment.modifierIds[j]);
+    h = hashUint32(h, segment.modifierSlots.length);
+    for (let j = 0; j < segment.modifierSlots.length; j += 1) h = hashInt32(h, segment.modifierSlots[j]);
   }
   return h;
 }
@@ -52,6 +54,8 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashFloat64(h, b.y);
     h = hashFloat64(h, b.vx);
     h = hashFloat64(h, b.vy);
+    h = hashFloat64(h, b.z);
+    h = hashFloat64(h, b.vz);
     h = hashFloat64(h, b.originX);
     h = hashFloat64(h, b.originY);
     h = hashFloat64(h, b.originAngle);
@@ -59,7 +63,13 @@ function hashBulletPool(h: number, pool: BulletPool): number {
     h = hashFloat64(h, b.damage);
     h = hashFloat64(h, b.life);
     h = hashFloat64(h, b.maxLife);
+    h = hashFloat64(h, b.elapsed);
+    h = hashFloat64(h, b.pierce);
+    h = hashFloat64(h, b.knockback);
+    h = hashFloat64(h, b.wallNormalX);
+    h = hashFloat64(h, b.wallNormalY);
     h = hashNullableString(h, b.ending);
+    h = hashBoolean(h, b.grazed);
     h = hashInt32(h, b.lastHitId);
     h = hashInt32(h, b.ignoreId);
     h = hashInt32(h, b.ignoreUntil);
@@ -109,6 +119,9 @@ export function hashSim(sim: SimulationState): number {
     h = hashInt32(h, p.statuses[i].ticksLeft);
   }
   h = hashInt32(h, p.demonFaceTicks);
+  h = hashInt32(h, p.grazeChargeTicks);
+  h = hashInt32(h, p.grazeFlashTicks);
+  h = hashBoolean(h, p.grazeCooldownDiscount);
 
   h = hashPipeline(h, sim.pipeline);
   h = hashUint32(h, sim.pipelines.length);
@@ -119,18 +132,33 @@ export function hashSim(sim: SimulationState): number {
 
   h = hashInt32(h, sim.enemies.capacity);
   h = hashInt32(h, sim.enemies.liveCount);
+  h = hashInt32(h, sim.enemies.freeHead);
+  h = hashInt32(h, sim.enemies.liveHead);
+  h = hashInt32(h, sim.enemies.liveTail);
   h = hashUint32(h, sim.enemies.items.length);
   for (let i = 0; i < sim.enemies.items.length; i += 1) {
     const e = sim.enemies.items[i];
     h = hashBoolean(h, e.alive);
     h = hashInt32(h, e.id);
+    h = hashString(h, e.kind);
     h = hashFloat64(h, e.x);
     h = hashFloat64(h, e.y);
     h = hashFloat64(h, e.vx);
     h = hashFloat64(h, e.vy);
     h = hashFloat64(h, e.hp);
+    h = hashFloat64(h, e.maxHp);
+    h = hashFloat64(h, e.radius);
     h = hashBoolean(h, e.dying);
     h = hashInt32(h, e.spawnedAt);
+    h = hashInt32(h, e.fireTimer);
+    h = hashInt32(h, e.flashTicks);
+    h = hashInt32(h, e.burnTicks);
+    h = hashInt32(h, e.burnTickTimer);
+    h = hashInt32(h, e.burnStacks);
+    h = hashInt32(h, e.slowTicks);
+    h = hashInt32(h, e.nextFree);
+    h = hashInt32(h, e.prevLive);
+    h = hashInt32(h, e.nextLive);
   }
 
   h = hashInt32(h, sim.dungeon.seed);
@@ -167,6 +195,15 @@ export function hashSim(sim: SimulationState): number {
   }
   h = hashInt32(h, sim.items.can);
   h = hashInt32(h, sim.items.catnip);
+  h = hashUint32(h, sim.sigils.length);
+  for (let i = 0; i < sim.sigils.length; i += 1) {
+    h = hashFloat64(h, sim.sigils[i].x);
+    h = hashFloat64(h, sim.sigils[i].y);
+    h = hashFloat64(h, sim.sigils[i].radius);
+    h = hashInt32(h, sim.sigils[i].ticksLeft);
+    h = hashInt32(h, sim.sigils[i].tickTimer);
+    h = hashFloat64(h, sim.sigils[i].tickDamage);
+  }
   if (sim.boss === null) h = hashUint32(h, 0);
   else {
     h = hashUint32(h, 1);
@@ -190,6 +227,12 @@ export function hashSim(sim: SimulationState): number {
   h = hashInt32(h, sim.counters.generationBlocked);
   h = hashInt32(h, sim.counters.maxLiveBullets);
   h = hashInt32(h, sim.counters.kills);
+  for (let i = 0; i < sim.scarf.x.length; i += 1) {
+    h = hashFloat64(h, sim.scarf.x[i]);
+    h = hashFloat64(h, sim.scarf.y[i]);
+    h = hashFloat64(h, sim.scarf.px[i]);
+    h = hashFloat64(h, sim.scarf.py[i]);
+  }
   h = hashInt32(h, sim.nextEntityId);
   return h >>> 0;
 }

@@ -34,7 +34,7 @@ export function lintPalette(root = 'src'): PaletteViolation[] {
       const line = lines[i];
       if (colorLiteral.test(line)) violations.push({ file, line: i + 1, rule: 'color-literal', text: line.trim() });
       const assignment = styleAssignment.exec(line);
-      if (assignment && !/^\s*PAL\.[A-Z]+\s*$/.test(assignment[1])) {
+      if (assignment && !/^\s*PAL\.[A-Z]+\s*$/.test(assignment[1]) && !/gradient\s*(?:as\s+[^;]+)?\s*$/.test(assignment[1])) {
         violations.push({ file, line: i + 1, rule: 'style-not-pal', text: line.trim() });
       }
     }

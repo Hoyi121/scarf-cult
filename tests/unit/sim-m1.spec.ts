@@ -5,6 +5,7 @@ import { EV_EXPIRE, EV_WALL } from '../../src/sim/core/events';
 import type { Tick } from '../../src/sim/core/types';
 import { angleFromQuantum } from '../../src/sim/math/trig';
 import { createSim, inputFrame, SIM_DT, step, type InputFrame } from '../../src/sim/index';
+import { releaseEnemy } from '../../src/sim/enemies/pool';
 
 function mutable(input: InputFrame): { -readonly [K in keyof InputFrame]: InputFrame[K] } {
   return input as { -readonly [K in keyof InputFrame]: InputFrame[K] };
@@ -19,12 +20,12 @@ function firingInput(): { -readonly [K in keyof InputFrame]: InputFrame[K] } {
 }
 
 describe('M1 simulation behavior', () => {
-  it('fires at most once every 12 ticks', () => {
+  it('fires at most once per 0.32 second cooldown', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 1);
     const input = firingInput();
     step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(1);
-    for (let i = 0; i < 11; i += 1) step(sim, input, SIM_DT);
+    for (let i = 0; i < 19; i += 1) step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(1);
     step(sim, input, SIM_DT);
     expect(sim.bullets.liveCount).toBe(2);
@@ -41,6 +42,13 @@ describe('M1 simulation behavior', () => {
 
   it('terminates a wall-hit bullet exactly through the wall path', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 1);
+    const enemyIndexes: number[] = [];
+    let enemyIndex = sim.enemies.liveHead;
+    while (enemyIndex >= 0) {
+      enemyIndexes.push(enemyIndex);
+      enemyIndex = sim.enemies.items[enemyIndex].nextLive;
+    }
+    for (const index of enemyIndexes) releaseEnemy(sim.enemies, sim.enemies.items[index]);
     const input = firingInput();
     let sawWall = false;
     let sawExpire = false;
@@ -89,10 +97,14 @@ describe('M1 simulation behavior', () => {
         y: 136,
         vx: 0,
         vy: 0,
+        z: 0,
+        vz: 0,
         originAngle: 0,
         radius: 3,
         damage: 1,
         life: 999,
+        pierce: 0,
+        knockback: 0,
         tick: 0 as Tick,
       });
       expect(spawned).not.toBeNull();

@@ -29,4 +29,22 @@ export function angleFromQuantum(quantum: number): number {
   return normalizeAngle((quantum / 1024) * TWO_PI);
 }
 
+export function atan2Approx(y: number, x: number): number {
+  if (x === 0) {
+    if (y > 0) return HALF_PI;
+    if (y < 0) return -HALF_PI;
+    return 0;
+  }
+  const z = y / x;
+  const az = z < 0 ? -z : z;
+  let atan;
+  if (az <= 1) atan = z / (1 + 0.28 * z * z);
+  else atan = (z >= 0 ? HALF_PI : -HALF_PI) - z / (z * z + 0.28);
+  if (x < 0) {
+    if (y >= 0) atan += PI;
+    else atan -= PI;
+  }
+  return normalizeAngle(atan);
+}
+
 export { PI, TWO_PI, HALF_PI };
