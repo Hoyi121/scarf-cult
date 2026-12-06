@@ -135,4 +135,28 @@ describe('v3 review regressions', () => {
     stepN(sim, 30);
     expect(sim.draft.open).toBe(true);
   });
+
+  it('draft commands never become casino bets while the draft is open', () => {
+    const sim = createSim({ mode: 'run', startCharms: [] }, 5);
+    gotoCasino(sim);
+    sim.player.x = 12 * 16;
+    sim.player.y = 56 + 20;
+    sim.player.coins = 30;
+    const interact = inputFrame() as MutableInput;
+    interact.interact = true;
+    step(sim, interact, SIM_DT);
+    expect(sim.casino.open).toBe(true);
+    sim.draft.open = true;
+    sim.draft.freePickUsed = false;
+    sim.draft.cards = [null, { kind: 'charm', charm: 'twin_button' }, null];
+    const hp = sim.player.hp;
+    const coins = sim.player.coins;
+    const pick = inputFrame() as MutableInput;
+    pick.draft = 2;
+    step(sim, pick, SIM_DT);
+    expect(sim.casino.rollTicks).toBe(0);
+    expect(sim.player.hp).toBe(hp);
+    expect(sim.player.coins).toBe(coins);
+    expect(Array.from(sim.player.charms)).toContain('twin_button');
+  });
 });
