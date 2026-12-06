@@ -94,6 +94,9 @@ export function drawBullets(
     ctx.ellipse(Math.round(x), Math.round(y) + 1, size * 0.42, 2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - b.z - size / 2), size, size);
+    ctx.restore();
   }
 }

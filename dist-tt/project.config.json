@@ -1,0 +1,10 @@
+{
+  "appid": "touristappid",
+  "compileType": "game",
+  "libVersion": "latest",
+  "projectname": "scarf-cult",
+  "setting": {
+    "es6": true,
+    "minified": true
+  }
+}

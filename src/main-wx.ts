@@ -1,4 +1,4 @@
-import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo } from './platform/adapter';
+import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo, type WxApi } from './platform/adapter';
 import { applyPipeline, createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
 import { STARTER_CLASSES } from './data/classes';
 import { createWxStorage } from './platform/storage';
@@ -26,9 +26,12 @@ declare global {
   var __SCARF_WX_TEST__: WxHarness | undefined;
 }
 
-export function bootWx(): WxHarness | null {
-  const wxApi = globalThis.wx;
+let bootedApi: WxApi | undefined;
+
+export function bootWx(apiOverride?: WxApi): WxHarness | null {
+  const wxApi = apiOverride ?? globalThis.wx;
   if (wxApi === undefined) return null;
+  if (bootedApi === wxApi && globalThis.__SCARF_WX_TEST__ !== undefined) return globalThis.__SCARF_WX_TEST__;
   try {
     wxApi.showShareMenu?.({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] });
     wxApi.onShareAppMessage?.(() => ({ title: '快帮我的诅咒小猫救回蠢铲屎官！' }));
@@ -317,8 +320,10 @@ export function bootWx(): WxHarness | null {
     }
   });
   globalThis.__SCARF_WX_TEST__ = harness;
+  bootedApi = wxApi;
   const ctx = canvas.getContext('2d');
   if (ctx !== null && typeof ctx.fillRect === 'function') {
+    ctx.imageSmoothingEnabled = false;
     const render = (): void => {
       try {
         if (started) harness.stepLogic(1);
@@ -347,7 +352,7 @@ export function bootWx(): WxHarness | null {
         drawScarf(ctx, sim.scarf, sim.player.x, sim.player.y, sim.player.charms, sim.player.grazeFlashTicks);
         drawBullets(ctx, sim.bullets, px, py, 1, sim.tick);
         drawBullets(ctx, sim.enemyBullets, ex, ey, 1, sim.tick);
-        drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now());
+        drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now(), sim.player.iframes);
         ctx.restore();
         if (achievementMs > 0) achievementMs = Math.max(0, achievementMs - 16.67);
       drawFrameUi(ctx, sim, {

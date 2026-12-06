@@ -1,0 +1,260 @@
+{
+  "baseURL": "http://127.0.0.1:4174",
+  "atlasResponse": {
+    "url": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+    "status": 200,
+    "headers": {
+      "cache-control": "no-cache",
+      "etag": "W/\"111050-1796556470299\"",
+      "connection": "keep-alive",
+      "content-length": "111050",
+      "keep-alive": "timeout=5",
+      "date": "Sun, 06 Dec 2026 11:28:15 GMT",
+      "content-type": "image/png",
+      "vary": "Origin",
+      "last-modified": "Sun, 06 Dec 2026 11:27:50 GMT"
+    }
+  },
+  "responses": [
+    {
+      "url": "http://127.0.0.1:4174/assets/index-BWSFfWal.js",
+      "status": 200,
+      "contentType": "text/javascript"
+    },
+    {
+      "url": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+      "status": 200,
+      "contentType": "image/png"
+    }
+  ],
+  "requestFailures": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "states": {
+    "afterStart": {
+      "tick": 15,
+      "player": {
+        "x": 192,
+        "y": 144,
+        "aim": 0,
+        "demonFaceTicks": 0
+      },
+      "enemies": 0,
+      "liveBullets": 0,
+      "maxLiveBullets": 0,
+      "charms": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "v3": {
+        "coins": 0,
+        "draftOpen": false,
+        "tier0": 1,
+        "casinoOpen": false,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "start",
+        "rollTicks": 0,
+        "draftCards": [
+          null,
+          null,
+          null
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 5,
+          "transferSize": 111350,
+          "encodedBodySize": 111050,
+          "decodedBodySize": 111050
+        }
+      ]
+    },
+    "combat": {
+      "tick": 82,
+      "player": {
+        "x": 283,
+        "y": 144,
+        "aim": 0,
+        "demonFaceTicks": 5
+      },
+      "enemies": 2,
+      "liveBullets": 1,
+      "maxLiveBullets": 2,
+      "charms": [
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ],
+      "v3": {
+        "coins": 0,
+        "draftOpen": false,
+        "tier0": 1,
+        "casinoOpen": false,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "start",
+        "rollTicks": 0,
+        "draftCards": [
+          null,
+          null,
+          null
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 5,
+          "transferSize": 111350,
+          "encodedBodySize": 111050,
+          "decodedBodySize": 111050
+        }
+      ]
+    },
+    "draft": {
+      "tick": 150,
+      "player": {
+        "x": 283,
+        "y": 144,
+        "aim": 0,
+        "demonFaceTicks": 0
+      },
+      "enemies": 2,
+      "liveBullets": 0,
+      "maxLiveBullets": 2,
+      "charms": [
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ],
+      "v3": {
+        "coins": 50,
+        "draftOpen": true,
+        "tier0": 1,
+        "casinoOpen": false,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "start",
+        "rollTicks": 0,
+        "draftCards": [
+          "cracked_bell",
+          "yarn_leech",
+          "twin_button"
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 5,
+          "transferSize": 111350,
+          "encodedBodySize": 111050,
+          "decodedBodySize": 111050
+        }
+      ]
+    },
+    "casinoBeforeInteract": {
+      "tick": 180,
+      "player": {
+        "x": 192,
+        "y": 86,
+        "aim": 0,
+        "demonFaceTicks": 0
+      },
+      "enemies": 0,
+      "liveBullets": 0,
+      "maxLiveBullets": 2,
+      "charms": [
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ],
+      "v3": {
+        "coins": 53,
+        "draftOpen": false,
+        "tier0": 1,
+        "casinoOpen": false,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "altar",
+        "rollTicks": 0,
+        "draftCards": [
+          null,
+          null,
+          null
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 5,
+          "transferSize": 111350,
+          "encodedBodySize": 111050,
+          "decodedBodySize": 111050
+        }
+      ]
+    },
+    "casino": {
+      "tick": 216,
+      "player": {
+        "x": 192,
+        "y": 86,
+        "aim": 0,
+        "demonFaceTicks": 0
+      },
+      "enemies": 0,
+      "liveBullets": 0,
+      "maxLiveBullets": 2,
+      "charms": [
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ],
+      "v3": {
+        "coins": 53,
+        "draftOpen": false,
+        "tier0": 1,
+        "casinoOpen": true,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "altar",
+        "rollTicks": 0,
+        "draftCards": [
+          null,
+          null,
+          null
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 5,
+          "transferSize": 111350,
+          "encodedBodySize": 111050,
+          "decodedBodySize": 111050
+        }
+      ]
+    }
+  },
+  "screenshots": {
+    "dungeon": "/home/ubuntu/repos/scarf-cult/reports/v4/dungeon-combat-v4.png",
+    "draft": "/home/ubuntu/repos/scarf-cult/reports/v4/gacha-draft-v4.png",
+    "casino": "/home/ubuntu/repos/scarf-cult/reports/v4/cult-casino-v4.png"
+  }
+}
