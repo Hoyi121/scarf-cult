@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRAME_H, FRAME_W } from '../src/data/tuning';
+import { drawBullets } from '../src/render/bullets';
+import { createBulletPool, spawnBullet } from '../src/sim/bullets/pool';
+import type { Tick } from '../src/sim/core/types';
 import {
   computeFrameTransform,
   createWxAdapter,
@@ -161,6 +164,49 @@ describe('wechat minigame adapter', () => {
 
     mock.listeners.start?.({ touches: [{ clientX: move.x, clientY: move.y, identifier: 2 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
+  });
+
+
+  it('draws bullets without document by using the procedural fallback', () => {
+    const pool = createBulletPool(1);
+    const bullet = spawnBullet(pool, {
+      id: 1,
+      owner: 'player',
+      generation: 0,
+      pipelineId: 0,
+      segment: 0,
+      x: 10,
+      y: 10,
+      vx: 0,
+      vy: 0,
+      z: 0,
+      vz: 0,
+      originAngle: 0,
+      radius: 3,
+      damage: 1,
+      life: 60,
+      pierce: 0,
+      knockback: 0,
+      tick: 0 as Tick,
+    });
+    expect(bullet).not.toBeNull();
+    let arcs = 0;
+    const ctx = {
+      save: () => undefined,
+      restore: () => undefined,
+      beginPath: () => undefined,
+      arc: () => { arcs += 1; },
+      ellipse: () => undefined,
+      fill: () => undefined,
+      moveTo: () => undefined,
+      lineTo: () => undefined,
+      closePath: () => undefined,
+      drawImage: () => undefined,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '#000000',
+    } as unknown as CanvasRenderingContext2D;
+    expect(() => drawBullets(ctx, pool, new Float64Array([10]), new Float64Array([10]), 1, 0)).not.toThrow();
+    expect(arcs).toBeGreaterThan(0);
   });
 
   it('hides wx debug by default, unlocks it with five portrait taps, and persists through wx storage', async () => {

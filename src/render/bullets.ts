@@ -1,7 +1,8 @@
 import { PAL } from '../data/palette';
 import type { BulletPool } from '../sim/bullets/types';
 
-type BulletSprites = readonly [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
+type BulletSpriteCanvas = HTMLCanvasElement;
+type BulletSprites = readonly [BulletSpriteCanvas, BulletSpriteCanvas, BulletSpriteCanvas, BulletSpriteCanvas];
 
 let cachedSprites: BulletSprites | null = null;
 
@@ -21,12 +22,36 @@ function putPixel(data: Uint8ClampedArray, x: number, y: number, color: readonly
   data[index + 3] = 255;
 }
 
-function makeCircleSprite(fillHex: string): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 7;
-  canvas.height = 7;
+
+function createSpriteCanvas(width: number, height: number): BulletSpriteCanvas | null {
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  const ttApi = (globalThis as unknown as { tt?: { createCanvas?: () => BulletSpriteCanvas } }).tt;
+  if (ttApi?.createCanvas !== undefined) {
+    const canvas = ttApi.createCanvas();
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  const wxApi = (globalThis as unknown as { wx?: { createCanvas?: () => BulletSpriteCanvas } }).wx;
+  if (wxApi?.createCanvas !== undefined) {
+    const canvas = wxApi.createCanvas();
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+  return null;
+}
+
+function makeCircleSprite(fillHex: string): BulletSpriteCanvas | null {
+  const canvas = createSpriteCanvas(7, 7);
+  if (canvas === null) return null;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
+  if (!ctx) return null;
   const image = ctx.createImageData(7, 7);
   const ink = rgb(PAL.INK);
   const fill = rgb(fillHex);
@@ -43,12 +68,11 @@ function makeCircleSprite(fillHex: string): HTMLCanvasElement {
   return canvas;
 }
 
-function makeDiamondSprite(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 7;
-  canvas.height = 7;
+function makeDiamondSprite(): BulletSpriteCanvas | null {
+  const canvas = createSpriteCanvas(7, 7);
+  if (canvas === null) return null;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
+  if (!ctx) return null;
   const image = ctx.createImageData(7, 7);
   const ink = rgb(PAL.INK);
   const gold = rgb(PAL.GOLD);
@@ -64,11 +88,39 @@ function makeDiamondSprite(): HTMLCanvasElement {
   return canvas;
 }
 
-function sprites(): BulletSprites {
+function sprites(): BulletSprites | null {
   if (cachedSprites === null) {
-    cachedSprites = [makeCircleSprite(PAL.BONE), makeCircleSprite(PAL.GOLD), makeDiamondSprite(), makeCircleSprite(PAL.CRIMSON)];
+    const bone = makeCircleSprite(PAL.BONE);
+    const gold = makeCircleSprite(PAL.GOLD);
+    const diamond = makeDiamondSprite();
+    const crimson = makeCircleSprite(PAL.CRIMSON);
+    if (bone === null || gold === null || diamond === null || crimson === null) return null;
+    cachedSprites = [bone, gold, diamond, crimson];
   }
   return cachedSprites;
+}
+
+function drawProceduralBullet(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, owner: string, generation: number): void {
+  ctx.fillStyle = PAL.INK;
+  ctx.beginPath();
+  ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+  ctx.fill();
+  if (owner === 'enemy') ctx.fillStyle = PAL.CRIMSON;
+  else if (generation >= 2) ctx.fillStyle = PAL.GOLD;
+  else ctx.fillStyle = PAL.BONE;
+  if (generation === 2 && owner !== 'enemy') {
+    ctx.beginPath();
+    ctx.moveTo(x, y - size / 2 + 1);
+    ctx.lineTo(x + size / 2 - 1, y);
+    ctx.lineTo(x, y + size / 2 - 1);
+    ctx.lineTo(x - size / 2 + 1, y);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(1, size / 2 - 1.5), 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 export function drawBullets(
@@ -86,7 +138,7 @@ export function drawBullets(
     const justSpawned = b.spawnedAt >= currentTick - 1;
     const x = justSpawned ? b.x : prevX[i] + (b.x - prevX[i]) * alpha;
     const y = justSpawned ? b.y : prevY[i] + (b.y - prevY[i]) * alpha;
-    const sprite = b.owner === 'enemy' ? spriteSet[3] : spriteSet[Math.min(2, b.generation)];
+    const sprite = spriteSet === null ? null : b.owner === 'enemy' ? spriteSet[3] : spriteSet[Math.min(2, b.generation)];
     const size = Math.max(7, Math.round(b.radius * 2 + 1));
     ctx.globalAlpha = 0.38;
     ctx.fillStyle = PAL.INK;
@@ -96,7 +148,8 @@ export function drawBullets(
     ctx.globalAlpha = 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - b.z - size / 2), size, size);
+    if (sprite === null) drawProceduralBullet(ctx, Math.round(x), Math.round(y - b.z), size, b.owner, b.generation);
+    else ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - b.z - size / 2), size, size);
     ctx.restore();
   }
 }
