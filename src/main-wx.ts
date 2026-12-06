@@ -82,6 +82,7 @@ export function bootWx(): WxHarness | null {
     input.interact = false;
     input.swapA = -1;
     input.swapB = -1;
+    input.draft = 0;
     selectedSlot = -1;
     moveTouchId = -1;
     fireTouchId = -1;
@@ -127,6 +128,7 @@ export function bootWx(): WxHarness | null {
     next.player.hp = previous.player.maxHp;
     next.items.can = previous.items.can;
     next.items.catnip = previous.items.catnip;
+    for (let i = 0; i < 6; i += 1) next.player.slotTiers[i] = previous.player.slotTiers[i];
     applyPipeline(next, Array.from(previous.player.charms));
     sim = next;
     currentDailyKey = null;
@@ -153,7 +155,7 @@ export function bootWx(): WxHarness | null {
     stepLogic(ticks: number): void {
       for (let i = 0; i < ticks; i += 1) {
         step(sim, input, SIM_DT);
-        input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1;
+        input.item = 0; input.interact = false; input.swapA = -1; input.swapB = -1; input.draft = 0;
       }
       updateProgress(runCompleted);
       if (!runCompleted && sim.phase !== 'playing') {
@@ -214,6 +216,28 @@ export function bootWx(): WxHarness | null {
       }
       if (id === fireTouchId) {
         updateFire(x, y);
+        return;
+      }
+      if (sim.draft.open) {
+        for (let card = 0; card < 3; card += 1) {
+          const cx = 153 + card * 106;
+          if (x >= cx && x <= cx + 90 && y >= 58 && y <= 168) {
+            input.draft = 1 + card;
+            return;
+          }
+        }
+        if (x >= 164 && x <= 248 && y >= 184 && y <= 206) {
+          input.draft = 4;
+          return;
+        }
+        if (x >= 364 && x <= 448 && y >= 184 && y <= 206) {
+          input.draft = 5;
+          return;
+        }
+      } else if ((sim.casino.open || sim.casino.rollTicks > 0) && x >= 154 && x <= 454 && y >= 66 && y <= 196) {
+        if (x < 254) input.draft = 1;
+        else if (x < 354) input.draft = 2;
+        else input.draft = 5;
         return;
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {

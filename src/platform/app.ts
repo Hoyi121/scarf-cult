@@ -291,6 +291,7 @@ export function startApp(): void {
     next.player.hp = previous.player.maxHp;
     next.items.can = previous.items.can;
     next.items.catnip = previous.items.catnip;
+    for (let i = 0; i < 6; i += 1) next.player.slotTiers[i] = previous.player.slotTiers[i];
     applyPipeline(next, Array.from(previous.player.charms));
     sim = next;
     runDailyKey = null;

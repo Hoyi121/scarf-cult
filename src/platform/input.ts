@@ -134,9 +134,9 @@ export function createInputController(touch?: TouchControlState): InputControlle
       frame.interact = pressed.has('f') || (touchWithItems?.consumeInteract?.() ?? false);
       const touchDraft = (touchWithItems as { consumeDraft?: () => number } | undefined)?.consumeDraft?.() ?? 0;
       if (touchDraft > 0) frame.draft = touchDraft;
-      else if (pressed.has('1')) frame.draft = keys.has('Shift') ? 6 : 1;
-      else if (pressed.has('2')) frame.draft = keys.has('Shift') ? 7 : 2;
-      else if (pressed.has('3')) frame.draft = keys.has('Shift') ? 8 : 3;
+      else if (pressed.has('1') || pressed.has('!')) frame.draft = pressed.has('!') || keys.has('Shift') ? 6 : 1;
+      else if (pressed.has('2') || pressed.has('@')) frame.draft = pressed.has('@') || keys.has('Shift') ? 7 : 2;
+      else if (pressed.has('3') || pressed.has('#')) frame.draft = pressed.has('#') || keys.has('Shift') ? 8 : 3;
       else if (pressed.has('r')) frame.draft = 4;
       else if (pressed.has(' ') || pressed.has('Escape')) frame.draft = 5;
       mouseThrow = false;

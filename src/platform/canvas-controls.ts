@@ -145,14 +145,24 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
   }
 
   function slotAt(x: number, y: number): number {
+    let best = -1;
+    let bestDist = Infinity;
     for (let row = 0; row < 3; row += 1) {
       for (let col = 0; col < 2; col += 1) {
         const rx = ZONES.slotX[col];
         const ry = ZONES.slotY[row];
-        if (x >= rx - 8 && x <= rx + ZONES.slotW + 8 && y >= ry - 8 && y <= ry + ZONES.slotH + 8) return row * 2 + col;
+        if (x >= rx - 8 && x <= rx + ZONES.slotW + 8 && y >= ry - 8 && y <= ry + ZONES.slotH + 8) {
+          const cx = rx + ZONES.slotW / 2;
+          const cy = ry + ZONES.slotH / 2;
+          const dist = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = row * 2 + col;
+          }
+        }
       }
     }
-    return -1;
+    return best;
   }
 
   function clearMove(): void {
