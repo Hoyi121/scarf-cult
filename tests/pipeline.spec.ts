@@ -161,7 +161,8 @@ describe('scarf trigger-partition pipeline', () => {
 
   it('swaps Gen0/Gen1 radius across cracked_bell and heavy_yarn partition order', () => {
     function radii(slots: readonly CharmId[]): { parent: number; child: number } {
-      const { sim, input } = makeSim(slots, 77, false);
+      const { sim, input } = makeSim(slots, 77, true);
+      spawnTarget(sim, 304, 152);
       fireOnce(sim, input);
       const parent = liveBullets(sim, 0)[0];
       const child = waitForGeneration(sim, input, 1)[0];

@@ -25,7 +25,7 @@ export const deriveStats = (base: Readonly<BaseStats>, statuses: readonly Status
   }
   if (!frenzy) return base as BaseStats;
   return {
-    maxSpeed: base.maxSpeed,
+    maxSpeed: base.maxSpeed * 1.35,
     accel: base.accel * FRENZY_ACCEL_MUL,
     decel: base.decel * FRENZY_DECEL_MUL,
     fireInterval: base.fireInterval * FRENZY_FIRE_INTERVAL_MUL,

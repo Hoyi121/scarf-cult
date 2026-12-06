@@ -124,6 +124,6 @@ test('world layer pixels are palette colors or two-color linear blends', async (
     return { violationCount, violations, pixelCount: pixels.length / 4 };
   }, PAL);
 
-  expect(result.pixelCount).toBe(384 * 288);
+  expect(result.pixelCount).toBe(608 * 288);
   expect(result.violationCount, JSON.stringify(result.violations)).toBe(0);
 });

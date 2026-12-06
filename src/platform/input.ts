@@ -27,6 +27,7 @@ export function createInputController(touch?: TouchControlState): InputControlle
   let mouseY = 0;
   let mouseSeen = false;
   let mouseFire = false;
+  let mouseThrow = false;
   let playerScreenX = 0;
   let playerScreenY = 0;
 
@@ -38,6 +39,7 @@ export function createInputController(touch?: TouchControlState): InputControlle
     mouseY = event.clientY;
     mouseSeen = true;
     if (event.button === 0) mouseFire = true;
+    if (event.button === 2) mouseThrow = true;
   }
   function onPointerMove(event: PointerEvent): void {
     if (event.pointerType !== 'mouse') return;
@@ -66,6 +68,7 @@ export function createInputController(touch?: TouchControlState): InputControlle
   window.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('contextmenu', (event) => event.preventDefault());
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
@@ -115,11 +118,14 @@ export function createInputController(touch?: TouchControlState): InputControlle
       const swap = touch?.consumeSwap() ?? null;
       frame.swapA = swap?.a ?? -1;
       frame.swapB = swap?.b ?? -1;
-      frame.item = 0;
-      if (pressed.has('q')) frame.item = 1;
-      else if (pressed.has('g')) frame.item = 2;
-      else if (pressed.has('f')) frame.item = 3;
-      frame.interact = pressed.has('e');
+      const touchWithItems = touch as (TouchControlState & { consumeItem?: () => number; consumeInteract?: () => boolean }) | undefined;
+      frame.item = (touchWithItems?.consumeItem?.() ?? 0) as 0 | 1 | 2 | 3;
+      if (mouseThrow || (pressed.has('q') && keys.has('Shift'))) frame.item = 3;
+      else if (pressed.has('q')) frame.item = 1;
+      else if (pressed.has('e')) frame.item = 2;
+      else if (pressed.has('g')) frame.item = 3;
+      frame.interact = pressed.has('f') || (touchWithItems?.consumeInteract?.() ?? false);
+      mouseThrow = false;
       return frame;
     },
     endTick(): void {

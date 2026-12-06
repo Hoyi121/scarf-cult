@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { openTestGame, tick } from './helpers';
+import { clickFrame, openTestGame, tick } from './helpers';
 
-test('player death reopens the title overlay and starting again resets the run', async ({ page }) => {
+test('player death shows the canvas result card and starting again resets the run', async ({ page }) => {
   await openTestGame(page, true);
   const before = await tick(page);
   await page.evaluate(() => window.__SCARF_TEST__?.killPlayer());
-  await expect(page.getByTestId('title-overlay')).toBeVisible();
-  await page.getByTestId('start-random').click();
-  await expect(page.getByTestId('title-overlay')).toBeHidden();
+  await page.waitForTimeout(80);
+  await clickFrame(page, 356, 192);
   await page.waitForTimeout(120);
   expect(await tick(page)).toBeLessThan(before + 20);
+  expect(await tick(page)).toBeGreaterThan(0);
 });

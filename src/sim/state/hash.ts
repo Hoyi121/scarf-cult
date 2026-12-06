@@ -156,6 +156,10 @@ export function hashSim(sim: SimulationState): number {
     h = hashInt32(h, e.burnTickTimer);
     h = hashInt32(h, e.burnStacks);
     h = hashInt32(h, e.slowTicks);
+    h = hashInt32(h, e.aiTicks);
+    h = hashInt32(h, e.aiState);
+    h = hashFloat64(h, e.aimX);
+    h = hashFloat64(h, e.aimY);
     h = hashInt32(h, e.nextFree);
     h = hashInt32(h, e.prevLive);
     h = hashInt32(h, e.nextLive);
@@ -208,9 +212,18 @@ export function hashSim(sim: SimulationState): number {
   else {
     h = hashUint32(h, 1);
     h = hashFloat64(h, sim.boss.hp);
+    h = hashFloat64(h, sim.boss.maxHp);
     h = hashInt32(h, sim.boss.phase);
     h = hashInt32(h, sim.boss.invulnerableTicks);
+    h = hashInt32(h, sim.boss.attackTicks);
+    h = hashBoolean(h, sim.boss.transformed);
   }
+
+  h = hashInt32(h, sim.counters.droppedSpawns);
+  h = hashInt32(h, sim.counters.generationBlocked);
+  h = hashInt32(h, sim.counters.maxLiveBullets);
+  h = hashInt32(h, sim.counters.kills);
+  h = hashInt32(h, sim.counters.grazes);
 
   h = hashInt32(h, sim.events.count);
   h = hashInt32(h, sim.events.dropped);

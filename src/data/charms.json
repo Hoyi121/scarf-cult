@@ -90,7 +90,7 @@
   },
   {
     "id": "twin_button",
-    "name": "双生邪眼扣",
+    "name": "双生秘眼扣",
     "role": "modifier",
     "hook": "onFire",
     "rarity": "common",
@@ -110,7 +110,7 @@
   },
   {
     "id": "blood_fang",
-    "name": "血祭乳牙",
+    "name": "毛线祭乳牙",
     "role": "modifier",
     "hook": "onFire",
     "rarity": "common",
@@ -193,7 +193,7 @@
   },
   {
     "id": "orbit_whisker",
-    "name": "环绕邪须",
+    "name": "环绕秘须",
     "role": "modifier",
     "hook": "onTravel",
     "rarity": "rare",
@@ -217,7 +217,7 @@
     "role": "modifier",
     "hook": "onHit",
     "rarity": "common",
-    "description": "命中附加 3 秒邪火灼烧（每 0.5 秒 4 伤，上限 3 层）并减速 25%。",
+    "description": "命中附加 3 秒秘火灼烧（每 0.5 秒 4 伤，上限 3 层）并减速 25%。",
     "params": {
       "burnDurationSec": 3.0,
       "burnTickIntervalSec": 0.5,
@@ -235,11 +235,11 @@
   },
   {
     "id": "pentagram_stamp",
-    "name": "倒五芒星印",
+    "name": "倒喵星阵印",
     "role": "modifier",
     "hook": "onExpire",
     "rarity": "rare",
-    "description": "弹幕消亡瞬间在落点烙印持续 2.2 秒的倒五芒星法阵，周期性灼烧圈内敌人。",
+    "description": "弹幕消亡瞬间在落点烙印持续 2.2 秒的神秘猫爪星阵圆环，周期性灼烧圈内敌人。",
     "params": {
       "sigilRadiusPx": 42,
       "durationSec": 2.2,
@@ -252,7 +252,7 @@
       "iconShape": "sigil_stamp_8x8",
       "primaryColor": "#D92B3A",
       "accentColor": "#141013",
-      "vfxOnExpire": "pixel_pentagram_ring_1px"
+      "vfxOnExpire": "pixel_catpaw_star_ring_1px"
     }
   }
 ]

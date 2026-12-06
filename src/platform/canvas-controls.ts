@@ -1,0 +1,255 @@
+import { FRAME_H, FRAME_W } from '../data/tuning';
+import type { TouchControlState } from '../ui/sidebars';
+
+export interface CanvasControlHooks {
+  titleVisible(): boolean;
+  start(choice: 'daily' | 'random'): void;
+  toggleMute(): void;
+  toggleShowcase(): void;
+}
+
+export interface CanvasControls extends TouchControlState {
+  readonly moveActive: boolean;
+  readonly moveKnobX: number;
+  readonly moveKnobY: number;
+  readonly fireDir: number;
+  readonly selectedSlot: number;
+  consumeItem(): number;
+  consumeInteract(): boolean;
+  framePoint(clientX: number, clientY: number): { x: number; y: number };
+  destroy(): void;
+}
+
+export const ZONES = {
+  moveX: 56,
+  moveY: 230,
+  moveR: 46,
+  fireX: 552,
+  fireY: 238,
+  fireR: 48,
+  slotX: [508, 546] as const,
+  slotY: [72, 102, 132] as const,
+  slotW: 32,
+  slotH: 26,
+  canX: 506,
+  catnipX: 546,
+  itemY: 164,
+  itemW: 34,
+  itemH: 22,
+  mute: { x: 500, y: 4, w: 42, h: 16 },
+  eye: { x: 548, y: 4, w: 42, h: 16 },
+  interact: { x: 8, y: 110, w: 96, h: 32 },
+  random: { x: 204, y: 178, w: 96, h: 28 },
+  daily: { x: 308, y: 178, w: 96, h: 28 },
+};
+
+function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasControlHooks): CanvasControls {
+  let movePointer = -1;
+  let firePointer = -1;
+  let itemPointer = -1;
+  let itemKind = 0;
+  let itemDownAt = 0;
+  let queuedItem = 0;
+  let queuedInteract = false;
+  let moveX = 0;
+  let moveY = 0;
+  let knobX = 0;
+  let knobY = 0;
+  let fireDx = 1;
+  let fireDy = 0;
+  let fireActive = false;
+  let selectedSlot = -1;
+  let pendingSwap: { a: number; b: number } | null = null;
+
+  function framePoint(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) * FRAME_W / Math.max(1, rect.width),
+      y: (clientY - rect.top) * FRAME_H / Math.max(1, rect.height),
+    };
+  }
+
+  function updateMove(x: number, y: number): void {
+    let dx = x - ZONES.moveX;
+    let dy = y - ZONES.moveY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const maxDist = 34;
+    if (dist > maxDist) {
+      dx *= maxDist / dist;
+      dy *= maxDist / dist;
+    }
+    knobX = dx;
+    knobY = dy;
+    moveX = Math.round(dx / maxDist * 127);
+    moveY = Math.round(dy / maxDist * 127);
+    controls.moveX = moveX;
+    controls.moveY = moveY;
+  }
+
+  function updateFire(x: number, y: number): void {
+    const dx = x - ZONES.fireX;
+    const dy = y - ZONES.fireY;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      fireDx = dx >= 0 ? 1 : -1;
+      fireDy = 0;
+    } else {
+      fireDx = 0;
+      fireDy = dy >= 0 ? 1 : -1;
+    }
+    controls.fireDx = fireDx;
+    controls.fireDy = fireDy;
+    controls.fireActive = true;
+    fireActive = true;
+  }
+
+  function slotAt(x: number, y: number): number {
+    for (let row = 0; row < 3; row += 1) {
+      for (let col = 0; col < 2; col += 1) {
+        const rx = ZONES.slotX[col];
+        const ry = ZONES.slotY[row];
+        if (x >= rx && x <= rx + ZONES.slotW && y >= ry && y <= ry + ZONES.slotH) return row * 2 + col;
+      }
+    }
+    return -1;
+  }
+
+  function clearMove(): void {
+    movePointer = -1;
+    moveX = 0;
+    moveY = 0;
+    knobX = 0;
+    knobY = 0;
+    controls.moveX = 0;
+    controls.moveY = 0;
+  }
+  function clearFire(): void {
+    firePointer = -1;
+    fireActive = false;
+    controls.fireActive = false;
+  }
+
+  function down(event: PointerEvent): void {
+    const p = framePoint(event.clientX, event.clientY);
+    if (hooks.titleVisible()) {
+      if (inRect(p.x, p.y, ZONES.random)) hooks.start('random');
+      else if (inRect(p.x, p.y, ZONES.daily)) hooks.start('daily');
+      event.preventDefault();
+      return;
+    }
+    if (inRect(p.x, p.y, ZONES.mute)) {
+      hooks.toggleMute();
+      event.preventDefault();
+      return;
+    }
+    if (inRect(p.x, p.y, ZONES.eye)) {
+      hooks.toggleShowcase();
+      event.preventDefault();
+      return;
+    }
+    if (inRect(p.x, p.y, ZONES.interact)) {
+      queuedInteract = true;
+      event.preventDefault();
+      return;
+    }
+    const slot = slotAt(p.x, p.y);
+    if (slot >= 0) {
+      if (selectedSlot >= 0 && selectedSlot !== slot) {
+        pendingSwap = { a: selectedSlot, b: slot };
+        selectedSlot = -1;
+      } else {
+        selectedSlot = selectedSlot === slot ? -1 : slot;
+      }
+      event.preventDefault();
+      return;
+    }
+    if (p.y >= ZONES.itemY && p.y <= ZONES.itemY + ZONES.itemH && p.x >= ZONES.canX && p.x <= ZONES.catnipX + ZONES.itemW) {
+      itemPointer = event.pointerId;
+      itemKind = p.x < ZONES.catnipX ? 1 : 2;
+      itemDownAt = performance.now();
+      event.preventDefault();
+      return;
+    }
+    const mdx = p.x - ZONES.moveX;
+    const mdy = p.y - ZONES.moveY;
+    if (p.x < 112 && mdx * mdx + mdy * mdy <= ZONES.moveR * ZONES.moveR) {
+      movePointer = event.pointerId;
+      updateMove(p.x, p.y);
+      event.preventDefault();
+      return;
+    }
+    const fdx = p.x - ZONES.fireX;
+    const fdy = p.y - ZONES.fireY;
+    if (p.x > 496 && fdx * fdx + fdy * fdy <= ZONES.fireR * ZONES.fireR) {
+      firePointer = event.pointerId;
+      updateFire(p.x, p.y);
+      event.preventDefault();
+    }
+  }
+
+  function move(event: PointerEvent): void {
+    const p = framePoint(event.clientX, event.clientY);
+    if (event.pointerId === movePointer) updateMove(p.x, p.y);
+    else if (event.pointerId === firePointer) updateFire(p.x, p.y);
+  }
+
+  function up(event: PointerEvent): void {
+    if (event.pointerId === movePointer) clearMove();
+    if (event.pointerId === firePointer) clearFire();
+    if (event.pointerId === itemPointer) {
+      queuedItem = itemKind === 1 && performance.now() - itemDownAt >= 350 ? 3 : itemKind;
+      itemPointer = -1;
+      itemKind = 0;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+
+  const controls: CanvasControls = {
+    moveX: 0,
+    moveY: 0,
+    fireActive: false,
+    fireDx: 1,
+    fireDy: 0,
+    get moveActive() { return movePointer >= 0; },
+    get moveKnobX() { return knobX; },
+    get moveKnobY() { return knobY; },
+    get fireDir() {
+      if (!fireActive) return -1;
+      if (fireDx > 0) return 0;
+      if (fireDy > 0) return 1;
+      if (fireDx < 0) return 2;
+      return 3;
+    },
+    get selectedSlot() { return selectedSlot; },
+    consumeSwap() {
+      const result = pendingSwap;
+      pendingSwap = null;
+      return result;
+    },
+    consumeItem() {
+      const result = queuedItem;
+      queuedItem = 0;
+      return result;
+    },
+    consumeInteract() {
+      const result = queuedInteract;
+      queuedInteract = false;
+      return result;
+    },
+    framePoint,
+    destroy() {
+      canvas.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    },
+  };
+  return controls;
+}

@@ -1,4 +1,3 @@
-import startRoomJson from '../data/rooms/start_01.json' with { type: 'json' };
 import {
   ENEMY_BULLET_CAP,
   ENEMY_CAP,
@@ -11,14 +10,15 @@ import {
 } from '../data/tuning';
 import { createBulletPool, type SpawnSpec } from './bullets/pool';
 import type { BulletPool } from './bullets/types';
-import { tileGridFromRoom, type RoomTemplate, type TileGrid } from './collision/tiles';
+import type { TileGrid } from './collision/tiles';
 import { createEventBuffer, type SimEventBuffer } from './core/events';
 import { applyPipelineToState, stepSimulation } from './core/loop';
 import type { FixedDt, InputFrame, Tick } from './core/types';
 import type { DungeonGraph } from './dungeon/types';
+import { generateDungeon } from './dungeon/generate';
+import { buildRoomGrid, setDoorsOpen } from './dungeon/rooms';
 import type { EnemyPool, LureState, PickupState, BossState } from './enemies/types';
 import { createEmptyEnemyPool } from './enemies/types';
-import { spawnEnemy } from './enemies/pool';
 import { compileEmptyPipeline } from './pipeline/compile';
 import type { CharmId, ScarfPipeline } from './pipeline/types';
 import { createPlayer } from './player/stats';
@@ -64,7 +64,7 @@ export interface SimulationState {
   sigils: SigilState[];
   boss: BossState | null;
   events: SimEventBuffer;
-  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number };
+  counters: { droppedSpawns: number; generationBlocked: number; maxLiveBullets: number; kills: number; grazes: number };
   readonly roomGrid: TileGrid;
   readonly scarf: ScarfSimState;
   nextEntityId: number;
@@ -72,42 +72,14 @@ export interface SimulationState {
 }
 
 function createM1Dungeon(seed: number): DungeonGraph {
-  const cell = new Int16Array(9 * 8);
-  cell.fill(-1);
-  cell[4 + 4 * 9] = 0;
-  return {
-    seed,
-    gridW: 9,
-    gridH: 8,
-    rooms: [{
-      id: 0,
-      gx: 4,
-      gy: 4,
-      type: 'start',
-      doors: { N: null, E: null, S: null, W: null },
-      depth: 0,
-      isDeadEnd: true,
-      templateId: 'start_01',
-      entrySpawn: {
-        N: { tx: 11, ty: 2, r: 2 },
-        E: { tx: 21, ty: 9, r: 2 },
-        S: { tx: 11, ty: 15, r: 2 },
-        W: { tx: 2, ty: 9, r: 2 },
-      },
-      enemyMinDistFromEntry: 5,
-      cleared: true,
-      rewardTaken: false,
-    }],
-    cell,
-    startId: 0,
-    bossId: 0,
-    attempts: 0,
-  };
+  return generateDungeon(seed);
 }
 
 export function createSim(config: SimConfig, seed: number): SimulationState {
-  const room = startRoomJson as unknown as RoomTemplate;
-  const roomGrid = tileGridFromRoom(room);
+  const dungeon = createM1Dungeon(seed);
+  const roomGrid: TileGrid = { width: 24, height: 18, cells: new Uint8Array(24 * 18) };
+  buildRoomGrid(dungeon.rooms[dungeon.startId], roomGrid);
+  setDoorsOpen(dungeon.rooms[dungeon.startId], roomGrid, true);
   const startSlots: (CharmId | null)[] = [null, null, null, null, null, null];
   for (let i = 0; i < config.startCharms.length; i += 1) startSlots[i] = config.startCharms[i];
   const pipeline = compileEmptyPipeline(0, startSlots);
@@ -129,18 +101,18 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
     bullets: createBulletPool(PLAYER_BULLET_CAP),
     enemyBullets: createBulletPool(ENEMY_BULLET_CAP),
     enemies: createEmptyEnemyPool(ENEMY_CAP),
-    dungeon: createM1Dungeon(seed),
+    dungeon,
     roomId: 0,
     waveIndex: 0,
     waveDelay: 0,
     doorsOpen: true,
     lures: [],
     pickups: [],
-    items: { can: 0, catnip: 0 },
+    items: { can: 1, catnip: 1 },
     sigils: [],
     boss: null,
     events: createEventBuffer(),
-    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0 },
+    counters: { droppedSpawns: 0, generationBlocked: 0, maxLiveBullets: 0, kills: 0, grazes: 0 },
     roomGrid,
     scarf: createScarfSim(12 * TILE, 9 * TILE, 0),
     nextEntityId: 1,
@@ -165,23 +137,6 @@ export function createSim(config: SimConfig, seed: number): SimulationState {
       tick: 0 as Tick,
     },
   };
-  const candleTiles = [[5, 9], [19, 9], [12, 4], [12, 14]] as const;
-  for (let i = 0; i < candleTiles.length; i += 1) {
-    spawnEnemy(sim.enemies, {
-      id: sim.nextEntityId,
-      kind: 'candle',
-      x: candleTiles[i][0] * TILE + TILE / 2,
-      y: candleTiles[i][1] * TILE + TILE / 2,
-      hp: 20,
-      radius: 6,
-      tick: sim.tick,
-    });
-    sim.nextEntityId += 1;
-  }
-  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_turret', x: 20 * TILE, y: 4.5 * TILE, hp: 60, radius: 9, tick: sim.tick });
-  sim.nextEntityId += 1;
-  spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'gray_rat', x: 5.5 * TILE, y: 14 * TILE, hp: 40, radius: 7, tick: sim.tick });
-  sim.nextEntityId += 1;
   return sim;
 }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { spawnBullet } from '../../src/sim/bullets/pool';
 import { EV_GRAZE } from '../../src/sim/core/events';
 import { createSim, inputFrame, SIM_DT, step } from '../../src/sim/index';
+import { spawnEnemy } from '../../src/sim/enemies/pool';
 
 describe('scarf graze', () => {
   it('grazes an enemy bullet on the scarf without player damage and empowers the next shot', () => {
@@ -53,6 +54,8 @@ describe('scarf graze', () => {
 
   it('eye turret emits slow enemy bullets for the live target range', () => {
     const sim = createSim({ mode: 'run', startCharms: [] }, 99);
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'eye_turret', x: 320, y: 72, hp: 60, radius: 9, tick: sim.tick });
+    sim.nextEntityId += 1;
     for (let i = 0; i < 110; i += 1) step(sim, inputFrame(), SIM_DT);
     expect(sim.enemyBullets.liveCount).toBeGreaterThan(0);
     let index = sim.enemyBullets.liveHead;

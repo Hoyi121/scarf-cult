@@ -1,0 +1,191 @@
+{
+  "head": "f41bdda9015a746eeb5601512fd0a61a6c71e44a",
+  "url": "http://127.0.0.1:4174/?test=1",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "assertions": [
+    {
+      "name": "title/result overlay is fully opaque ink with no background bleed-through",
+      "pass": true,
+      "details": {
+        "at150x150": [
+          20,
+          16,
+          19
+        ],
+        "at430x150": [
+          20,
+          16,
+          19
+        ]
+      }
+    },
+    {
+      "name": "keyboard Enter starts a run",
+      "pass": true,
+      "details": {
+        "seed": 4129696673,
+        "tick": 19,
+        "note": "Enter starts a random-seed run by design; D is the daily keyboard shortcut"
+      }
+    },
+    {
+      "name": "sidebar FPS/stats text remains clear of diamond fire controls",
+      "pass": true,
+      "details": {
+        "stats": {
+          "x": 8,
+          "y": 278,
+          "w": 96,
+          "h": 9
+        },
+        "fireDown": {
+          "x": 538,
+          "y": 256,
+          "w": 28,
+          "h": 28
+        }
+      }
+    },
+    {
+      "name": "scarf slot hit zones match visual rectangles including (524,103) boundary",
+      "pass": true,
+      "details": [
+        "catnip_ember",
+        "orbit_whisker",
+        "cracked_bell",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ]
+    },
+    {
+      "name": "boss teleport enters boss room with GRAND VACUUM present",
+      "pass": true,
+      "details": {
+        "tick": 76,
+        "seed": 4129696673,
+        "enemies": 1,
+        "bullets": 0,
+        "enemyBullets": 0,
+        "player": {
+          "x": 192,
+          "y": 220,
+          "aim": 0,
+          "demonFaceTicks": 0
+        },
+        "charms": [
+          "catnip_ember",
+          "orbit_whisker",
+          "cracked_bell",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
+        ]
+      }
+    },
+    {
+      "name": "boss fight reaches phase 2 with real bullet movement and honest victory",
+      "pass": true,
+      "details": {
+        "ph1": true,
+        "ph2": true,
+        "victory": true,
+        "maxEb": 21,
+        "maxB": 27,
+        "maxDx": 87.94214730393878,
+        "maxEn": 3,
+        "end": {
+          "tick": 934,
+          "seed": 4129696673,
+          "enemies": 0,
+          "bullets": 24,
+          "enemyBullets": 21,
+          "player": {
+            "x": 199.13657148245298,
+            "y": 266,
+            "aim": 4.71238898038469,
+            "demonFaceTicks": 8
+          },
+          "charms": [
+            "cracked_bell",
+            "orbit_whisker",
+            "catnip_ember",
+            "twin_button",
+            "heavy_yarn",
+            "return_spool"
+          ]
+        }
+      }
+    },
+    {
+      "name": "no console errors, pageerrors, or network failures",
+      "pass": true,
+      "details": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "requestFailures": [],
+        "httpErrorResponses": []
+      }
+    },
+    {
+      "name": "locked scarf-slot swap is ignored",
+      "pass": true,
+      "details": {
+        "before": [
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          null,
+          null,
+          null
+        ],
+        "after": [
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          null,
+          null,
+          null
+        ],
+        "probe": "selected slot0 then clicked locked slot4 at frame coordinate (524,145); equipped charms unchanged"
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpErrorResponses": [],
+  "observations": {
+    "video": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "vp9",
+          "width": 844,
+          "height": 390
+        }
+      ],
+      "format": {
+        "duration": "18.040000"
+      }
+    },
+    "bundle": {
+      "asset": "index-BUHzmzvS.js",
+      "sha256": "4fd2c67ccde6b3f5e1025e0b6f5a6390b29457ef4300531e8fbadb1ab8590a85"
+    }
+  },
+  "artifacts": {
+    "release-title.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-title.png",
+    "release-fixed-layout.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-fixed-layout.png",
+    "release-showcase.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-showcase.png",
+    "release-boss-start.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-boss-start.png",
+    "release-boss-phase1-fan.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-boss-phase1-fan.png",
+    "release-boss-phase2.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-boss-phase2.png",
+    "release-victory.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-victory.png",
+    "release-boss-demo.webm": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-boss-demo.webm",
+    "release-victory-zoom.png": "/home/ubuntu/repos/scarf-cult/reports/evidence/release/release-victory-zoom.png"
+  }
+}

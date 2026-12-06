@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "source": "M1 frozen regression golden, revision 3. The quantized input script is fixed input data. Revision 3 reference hashes were regenerated only after reviewed M2 combat collision/burn/pipeline defects were fixed and covered by regression tests; they prove regression stability and browser/Node equality, not independent semantic correctness.",
+  "version": 5,
+  "source": "Release dungeon regression golden, revision 5. The quantized input script is fixed input data. Revision 5 reference hashes were regenerated only for the intentional release room-transition semantics that clear room-scoped entities/shots; they prove regression stability and browser/Node equality, not independent semantic correctness.",
   "seed": 20261203,
   "ticks": 600,
   "inputs": [
@@ -6606,18 +6606,18 @@
     }
   ],
   "expected": {
-    "finalHash": 4100191783,
+    "finalHash": 2813560191,
     "checkpoints": [
-      457215169,
-      1464520262,
-      820674129,
-      2437217922,
-      3664653575,
-      1857617609,
-      2176565318,
-      2185313211,
-      1192272130,
-      4100191783
+      3097623367,
+      2032258329,
+      1455867774,
+      129997859,
+      784089294,
+      2908083479,
+      2292514202,
+      4218522812,
+      2950204192,
+      2813560191
     ]
   },
   "revision": 3,

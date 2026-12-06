@@ -1,15 +1,18 @@
 import { SfxPlayer } from '../audio/sfx';
 import { PAL } from '../data/palette';
+import { ARENA_X } from '../data/tuning';
+import { createCanvasControls } from './canvas-controls';
 import { createInputController } from './input';
 import { createFixedLoop } from './loop';
 import { dailySeed, randomSeed } from './seed';
 import { isPausedForEnvironment, isPortraitViewport } from './visibility';
 import { createRenderer } from '../render/canvas';
+import type { FrameUiState } from '../render/frame';
 import { applyPipeline, createSim, hash, SIM_DT, snapshot, step, type InputFrame } from '../sim/index';
 import { releaseEnemy, spawnEnemy } from '../sim/enemies/pool';
+import { buildRoomGrid, setDoorsOpen } from '../sim/dungeon/rooms';
 import type { CharmId } from '../sim/pipeline/types';
-import { createTitleOverlay, type SeedChoice } from '../ui/title';
-import { createSidebars } from '../ui/sidebars';
+import type { SeedChoice } from '../ui/title';
 import { createShowcaseBar } from '../ui/showcase';
 
 interface ScarfTestApi {
@@ -78,42 +81,13 @@ function createOrientationOverlay(): HTMLDivElement {
   return overlay;
 }
 
-function createMuteButton(sfx: SfxPlayer): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.dataset.testid = 'mute-toggle';
-  button.type = 'button';
-  button.style.position = 'fixed';
-  button.style.right = 'max(10px, env(safe-area-inset-right))';
-  button.style.top = 'max(10px, env(safe-area-inset-top))';
-  button.style.zIndex = '30';
-  button.style.border = `1px solid ${PAL.BONE}`;
-  button.style.background = PAL.DUSK;
-  button.style.color = PAL.BONE;
-  button.style.font = '700 12px system-ui, sans-serif';
-  button.style.padding = '6px 8px';
-  const update = (): void => {
-    button.textContent = sfx.isMuted() ? '开声' : '静音';
-  };
-  button.addEventListener('click', () => {
-    sfx.unlock();
-    sfx.setMuted(!sfx.isMuted());
-    update();
-  });
-  update();
-  document.body.append(button);
-  return button;
-}
-
 export function startApp(): void {
   installBaseStyles();
   const root = document.getElementById('app');
   if (!root) throw new Error('missing #app');
 
   const renderer = createRenderer(root);
-  const sidebars = createSidebars(root);
-  const input = createInputController(sidebars.controls);
   const sfx = new SfxPlayer();
-  createMuteButton(sfx);
   const orientationOverlay = createOrientationOverlay();
 
   let seed = dailySeed();
@@ -127,7 +101,7 @@ export function startApp(): void {
     return padded;
   }
 
-  let targetsEnabled = true;
+  let targetsEnabled = false;
   function removeTargetDummies(): void {
     const remove: number[] = [];
     let index = sim.enemies.liveHead;
@@ -174,11 +148,43 @@ export function startApp(): void {
       }
       applyPipeline(sim, paddedSlots(slots));
     },
+    teleportBoss(): void {
+      removeTargetDummies();
+      sim.roomId = sim.dungeon.bossId;
+      const room = sim.dungeon.rooms[sim.roomId];
+      room.cleared = false;
+      buildRoomGrid(room, sim.roomGrid);
+      sim.doorsOpen = true;
+      setDoorsOpen(room, sim.roomGrid, true);
+      sim.player.x = 192;
+      sim.player.y = 220;
+      if (sim.enemies.liveCount === 0) {
+        spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind: 'grand_vacuum', x: 192, y: 120, hp: 420, radius: 27, tick: sim.tick });
+        sim.nextEntityId += 1;
+        sim.boss = { hp: 420, maxHp: 420, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
+      }
+      renderer.reset(sim);
+    },
+    fullPreset(): void {
+      sim.player.openSlots = 6;
+      applyPipeline(sim, ['cracked_bell', 'orbit_whisker', 'catnip_ember', 'twin_button', 'heavy_yarn', 'return_spool']);
+    },
   });
   window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
     if (event.key === 'F9') {
       event.preventDefault();
       showcase.toggle();
+      return;
+    }
+    if (!started || sim.phase !== 'playing') {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        startGame('random');
+      } else if (event.key.toLowerCase() === 'd') {
+        event.preventDefault();
+        startGame('daily');
+      }
     }
   });
 
@@ -189,15 +195,28 @@ export function startApp(): void {
     renderer.reset(sim);
     started = true;
     sfx.unlock();
-    title.hide();
   }
 
-  const title = createTitleOverlay(startGame);
-  document.body.append(title.element);
+  const controls = createCanvasControls(renderer.worldCanvas, {
+    titleVisible(): boolean {
+      return !started || sim.phase !== 'playing';
+    },
+    start(choice: 'daily' | 'random'): void {
+      startGame(choice);
+    },
+    toggleMute(): void {
+      sfx.unlock();
+      sfx.setMuted(!sfx.isMuted());
+    },
+    toggleShowcase(): void {
+      showcase.toggle();
+    },
+  });
+  const input = createInputController(controls);
 
   const loop = createFixedLoop({
     step(): void {
-      if (!started) return;
+      if (!started || sim.phase !== 'playing') return;
       renderer.capturePrevious(sim);
       const frame = input.poll();
       step(sim, frame, SIM_DT);
@@ -207,15 +226,22 @@ export function startApp(): void {
     },
     render(alpha: number, dtMs: number): void {
       const rect = renderer.worldCanvas.getBoundingClientRect();
-      input.setPlayerScreenPosition(rect.left + sim.player.x * renderer.scale, rect.top + sim.player.y * renderer.scale);
-      renderer.render(sim, alpha, dtMs, input.sticks);
-      if (sim.phase === 'dead' && !title.visible()) title.show();
-      const arenaWidth = rect.width;
-      const sideWidth = Math.max(0, (window.innerWidth - arenaWidth) / 2);
-      sidebars.resize(sideWidth, sideWidth);
-      sidebars.setSlots(sim.player.charms, sim.player.openSlots);
-      sidebars.setPortraitMood(sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal');
-      sidebars.setGrazeCharge(sim.player.grazeChargeTicks > 0);
+      input.setPlayerScreenPosition(rect.left + (ARENA_X + sim.player.x) * renderer.scale, rect.top + sim.player.y * renderer.scale);
+      const frenzy = sim.player.statuses.some((status) => status.id === 'frenzy' && status.ticksLeft > 0);
+      const view: FrameUiState = {
+        mode: !started ? 'title' : sim.phase === 'dead' ? 'dead' : sim.phase === 'victory' ? 'victory' : 'game',
+        moveActive: controls.moveActive,
+        moveKnobX: controls.moveKnobX,
+        moveKnobY: controls.moveKnobY,
+        fireDir: controls.fireDir,
+        selectedSlot: controls.selectedSlot,
+        muted: sfx.isMuted(),
+        showcaseOpen: showcase.visible(),
+        portraitMood: frenzy ? 'frenzy' : sim.player.iframes > 45 ? 'scared' : sim.player.demonFaceTicks > 0 ? 'demon' : 'normal',
+        statsText: `${Math.round(dtMs > 0 ? 1000 / dtMs : 60)}FPS ${sim.bullets.liveCount}+${sim.enemyBullets.liveCount}`,
+        resultText: '',
+      };
+      renderer.render(sim, alpha, dtMs, view);
       showcase.setStats(dtMs > 0 ? 1000 / dtMs : 60, sim.bullets.liveCount, sim.enemyBullets.liveCount);
       orientationOverlay.style.display = isPortraitViewport() ? 'flex' : 'none';
       if (window.__SCARF_READY_MS__ === undefined) {

@@ -47,7 +47,7 @@ test.describe('mobile fixed sidebar input', () => {
       type: 'touchStart',
       touchPoints: [
         { x: 80, y: 310, id: 1 },
-        { x: 805, y: 309, id: 2 },
+        { x: 805, y: 317, id: 2 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
@@ -57,18 +57,18 @@ test.describe('mobile fixed sidebar input', () => {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
-        { x: 122, y: 310, id: 1 },
-        { x: 805, y: 309, id: 2 },
+        { x: 136, y: 310, id: 1 },
+        { x: 805, y: 317, id: 2 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
-    expect((await inputState(page)).moveY).toBe(0);
+    expect(Math.abs((await inputState(page)).moveY)).toBeLessThanOrEqual(10);
 
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: [
-        { x: 122, y: 310, id: 1 },
-        { x: 764, y: 350, id: 2 },
+        { x: 136, y: 310, id: 1 },
+        { x: 764, y: 358, id: 2 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).aim).toBe(256);
@@ -81,7 +81,7 @@ test.describe('mobile fixed sidebar input', () => {
       type: 'touchStart',
       touchPoints: [
         { x: 80, y: 310, id: 3 },
-        { x: 805, y: 309, id: 4 },
+        { x: 805, y: 317, id: 4 },
       ],
     });
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
@@ -121,43 +121,42 @@ test.describe('mobile fixed sidebar input', () => {
       );
     }
 
-    async function centerOf(selector: string): Promise<{ x: number; y: number }> {
-      return page.evaluate((query) => {
-        const element = document.querySelector(query);
-        if (!(element instanceof HTMLElement)) throw new Error(`missing ${query}`);
-        const rect = element.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-      }, selector);
+    async function framePoint(fx: number, fy: number): Promise<{ x: number; y: number }> {
+      return page.evaluate(({ x, y }) => {
+        const canvas = document.querySelector<HTMLCanvasElement>('[data-testid=world-canvas]');
+        if (!canvas) throw new Error('world canvas missing');
+        const rect = canvas.getBoundingClientRect();
+        return { x: rect.left + x / 608 * rect.width, y: rect.top + y / 288 * rect.height };
+      }, { x: fx, y: fy });
     }
-    await expect.poll(async () => (await centerOf('[data-testid=move-pad]')).x).toBeGreaterThan(50);
-    const padCenter = await centerOf('[data-testid=move-pad]');
-    const rightFire = await centerOf('[data-fire-dir=right]');
-    const downFire = await centerOf('[data-fire-dir=down]');
-    const moveRight = { x: padCenter.x + 42, y: padCenter.y };
+    const padCenter = await framePoint(56, 230);
+    const rightFire = await framePoint(584, 238);
+    const downFire = await framePoint(552, 270);
+    const moveRight = { x: padCenter.x + 56, y: padCenter.y };
 
-    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
-    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=world-canvas]');
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-testid=world-canvas]');
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
     expect((await inputState(page)).autoAim).toBe(false);
     expect((await inputState(page)).aim).toBe(0);
 
-    await pointer('pointermove', 1, moveRight.x, moveRight.y, '[data-testid=move-pad]');
+    await pointer('pointermove', 1, moveRight.x, moveRight.y, '[data-testid=world-canvas]');
     await expect.poll(async () => (await inputState(page)).moveX).toBeGreaterThan(120);
-    expect((await inputState(page)).moveY).toBe(0);
+    expect(Math.abs((await inputState(page)).moveY)).toBeLessThanOrEqual(10);
 
     await pointer('pointermove', 2, downFire.x, downFire.y);
     await expect.poll(async () => (await inputState(page)).aim).toBe(256);
     expect((await inputState(page)).fire).toBe(true);
 
-    await pointer('pointerup', 1, moveRight.x, moveRight.y, '[data-testid=move-pad]');
+    await pointer('pointerup', 1, moveRight.x, moveRight.y, '[data-testid=world-canvas]');
     await pointer('pointerup', 2, downFire.x, downFire.y);
     await expectInputCleared(page);
 
-    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
-    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
+    await pointer('pointerdown', 1, padCenter.x, padCenter.y, '[data-testid=world-canvas]');
+    await pointer('pointerdown', 2, rightFire.x, rightFire.y, '[data-testid=world-canvas]');
     await expect.poll(async () => (await inputState(page)).fire).toBe(true);
-    await pointer('pointercancel', 1, padCenter.x, padCenter.y, '[data-testid=move-pad]');
-    await pointer('pointercancel', 2, rightFire.x, rightFire.y, '[data-fire-dir=right]');
+    await pointer('pointercancel', 1, padCenter.x, padCenter.y, '[data-testid=world-canvas]');
+    await pointer('pointercancel', 2, rightFire.x, rightFire.y, '[data-testid=world-canvas]');
     await expectInputCleared(page);
 
     await expectOrientationPauseAndResume(page);

@@ -185,6 +185,10 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
         burnTickTimer: e.burnTickTimer,
         burnStacks: e.burnStacks,
         slowTicks: e.slowTicks,
+        aiTicks: e.aiTicks,
+        aiState: e.aiState,
+        aimX: e.aimX,
+        aimY: e.aimY,
         nextFree: e.nextFree,
         prevLive: e.prevLive,
         nextLive: e.nextLive,
@@ -221,6 +225,7 @@ export function snapshotSim(sim: SimulationState): SimSnapshot {
       generationBlocked: sim.counters.generationBlocked,
       maxLiveBullets: sim.counters.maxLiveBullets,
       kills: sim.counters.kills,
+      grazes: sim.counters.grazes,
     },
     nextEntityId: sim.nextEntityId,
   };
