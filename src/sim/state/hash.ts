@@ -109,6 +109,13 @@ export function hashSim(sim: SimulationState): number {
   h = hashFloat64(h, p.fireCooldown);
   h = hashInt32(h, p.openSlots);
   for (let i = 0; i < p.charms.length; i += 1) h = hashNullableString(h, p.charms[i]);
+  for (let i = 0; i < p.slotTiers.length; i += 1) {
+    if (p.slotTiers[i] !== 1) {
+      h = hashString(h, 'slot-tier');
+      h = hashInt32(h, i);
+      h = hashInt32(h, p.slotTiers[i]);
+    }
+  }
   h = hashFloat64(h, p.base.maxSpeed);
   h = hashFloat64(h, p.base.accel);
   h = hashFloat64(h, p.base.decel);
@@ -266,5 +273,18 @@ export function hashSim(sim: SimulationState): number {
     h = hashFloat64(h, sim.scarf.py[i]);
   }
   h = hashInt32(h, sim.nextEntityId);
+  if (p.shield !== 0 || p.coins !== 0 || p.fireBufferTicks !== 0 || p.fireBufferAim !== 0) {
+    h = hashString(h, 'v3-player-state');
+    h = hashInt32(h, p.shield);
+    h = hashInt32(h, p.coins);
+    h = hashInt32(h, p.fireBufferTicks);
+    h = hashFloat64(h, p.fireBufferAim);
+  }
+  for (let i = 0; i < sim.pickups.length; i += 1) {
+    if (sim.pickups[i].magnetized) {
+      h = hashString(h, 'magnetized-pickup');
+      h = hashInt32(h, i);
+    }
+  }
   return h >>> 0;
 }

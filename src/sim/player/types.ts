@@ -23,8 +23,15 @@ export interface PlayerState {
   iframes: number;
   aim: number;
   fireCooldown: number;
+  fireBufferTicks: number;
+  fireBufferAim: number;
+  firePressTicks: number;
+  firePressAim: number;
+  shield: number;
+  coins: number;
   openSlots: number;
   charms: (CharmId | null)[];
+  slotTiers: (1 | 2 | 3)[];
   base: Readonly<BaseStats>;
   statuses: StatusInstance[];
   demonFaceTicks: number;

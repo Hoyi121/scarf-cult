@@ -95,8 +95,22 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     }
     knobX = dx;
     knobY = dy;
-    moveX = Math.round(dx / maxDist * 127);
-    moveY = Math.round(dy / maxDist * 127);
+    const magnitude = Math.sqrt(dx * dx + dy * dy);
+    const deadzone = maxDist * 0.1;
+    if (magnitude <= deadzone) {
+      dx = 0;
+      dy = 0;
+    } else {
+      const strength = Math.min(1, (magnitude - deadzone) / (maxDist - deadzone));
+      moveX = Math.round(dx / magnitude * strength * 127);
+      moveY = Math.round(dy / magnitude * strength * 127);
+    }
+    if (magnitude <= deadzone) {
+      moveX = 0;
+      moveY = 0;
+    }
+    knobX = dx;
+    knobY = dy;
     controls.moveX = moveX;
     controls.moveY = moveY;
   }
@@ -122,7 +136,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
       for (let col = 0; col < 2; col += 1) {
         const rx = ZONES.slotX[col];
         const ry = ZONES.slotY[row];
-        if (x >= rx && x <= rx + ZONES.slotW && y >= ry && y <= ry + ZONES.slotH) return row * 2 + col;
+        if (x >= rx - 8 && x <= rx + ZONES.slotW + 8 && y >= ry - 8 && y <= ry + ZONES.slotH + 8) return row * 2 + col;
       }
     }
     return -1;
@@ -204,7 +218,7 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
     }
     const fdx = p.x - ZONES.fireX;
     const fdy = p.y - ZONES.fireY;
-    if (p.x > 496 && fdx * fdx + fdy * fdy <= ZONES.fireR * ZONES.fireR) {
+    if (p.x > 488 && fdx * fdx + fdy * fdy <= (ZONES.fireR + 8) * (ZONES.fireR + 8)) {
       firePointer = event.pointerId;
       updateFire(p.x, p.y);
       event.preventDefault();

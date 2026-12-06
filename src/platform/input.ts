@@ -27,6 +27,8 @@ export function createInputController(touch?: TouchControlState): InputControlle
   let mouseY = 0;
   let mouseSeen = false;
   let mouseFire = false;
+  let previousMouseFire = false;
+  let previousTouchFire = false;
   let mouseThrow = false;
   let playerScreenX = 0;
   let playerScreenY = 0;
@@ -114,6 +116,11 @@ export function createInputController(touch?: TouchControlState): InputControlle
         frame.fire = false;
         frame.autoAim = true;
       }
+      frame.firePressed = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].some((key) => pressed.has(key))
+        || (touch !== undefined && touch.fireActive && !previousTouchFire)
+        || (mouseFire && !previousMouseFire);
+      previousTouchFire = touch?.fireActive ?? false;
+      previousMouseFire = mouseFire;
 
       const swap = touch?.consumeSwap() ?? null;
       frame.swapA = swap?.a ?? -1;

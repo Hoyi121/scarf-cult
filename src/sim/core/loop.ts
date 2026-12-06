@@ -4,6 +4,9 @@ import {
   MAX_GENERATION,
   PIPELINE_TABLE_CAP,
   FIRE_INTERVAL,
+  FIRE_BUFFER_TICKS,
+  PLAYER_HURT_OFFSET_Y,
+  PLAYER_HURT_RADIUS,
 } from '../../data/tuning';
 import { releaseBullet, spawnBullet, type SpawnSpec } from '../bullets/pool';
 import type { BulletEntity, BulletPool } from '../bullets/types';
@@ -429,10 +432,13 @@ function hitEnemies(sim: StepSimulationState, b: BulletEntity): void {
       enemy.hp -= damage;
       enemy.flashTicks = 6;
       applyBurn(segment, enemy);
-      if (b.knockback !== 0) {
+      const realEnemy = enemy.kind !== 'candle' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket'
+        && enemy.kind !== 'grand_vacuum' && enemy.kind !== 'grand_clipper';
+      if (b.knockback !== 0 || realEnemy) {
         const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 1;
-        enemy.vx += (b.vx / speed) * (b.knockback / 60);
-        enemy.vy += (b.vy / speed) * (b.knockback / 60);
+        const impulse = b.knockback !== 0 ? Math.max(0.14, b.knockback / 60) : 0.14;
+        enemy.vx += (b.vx / speed) * impulse;
+        enemy.vy += (b.vy / speed) * impulse;
       }
       pushEvent(sim.events, EV_HIT, enemy.x, enemy.y, enemy.id, damage);
       applyStaticChain(sim, b, enemy);
@@ -560,11 +566,13 @@ function processEnemyBullet(sim: StepSimulationState, b: BulletEntity): void {
   moveBulletWithWalls(b, sim.roomGrid);
   if (b.ending === null) {
     const playerDx = b.x - sim.player.x;
-    const playerDy = b.y - sim.player.y;
-    const playerR = b.radius + 6;
+    const playerDy = b.y - (sim.player.y + PLAYER_HURT_OFFSET_Y);
+    const playerR = b.radius + PLAYER_HURT_RADIUS;
     if (playerDx * playerDx + playerDy * playerDy <= playerR * playerR) {
       if (sim.player.iframes <= 0) {
-        sim.player.hp -= b.damage;
+        const shieldDamage = Math.min(sim.player.shield, b.damage);
+        sim.player.shield -= shieldDamage;
+        sim.player.hp -= b.damage - shieldDamage;
         sim.player.iframes = 60;
         sim.player.grazeFlashTicks = 0;
         pushEvent(sim.events, EV_PLAYER_HIT, sim.player.x, sim.player.y, sim.player.hp, b.damage);
@@ -581,6 +589,7 @@ function processEnemyBullet(sim: StepSimulationState, b: BulletEntity): void {
         if (d2 <= grazeR * grazeR) {
           b.grazed = true;
           sim.counters.grazes += 1;
+          sim.player.coins += 1;
           sim.player.grazeChargeTicks = 90;
           sim.player.grazeFlashTicks = 12;
           sim.player.grazeCooldownDiscount = true;
@@ -657,6 +666,7 @@ function killEnemy(sim: StepSimulationState, enemy: EnemyEntity): void {
   }
   releaseEnemy(sim.enemies, enemy);
   sim.counters.kills += 1;
+  sim.player.coins += enemy.eliteAffix > 0 ? 3 : 1;
   grantYarnLeech(sim, false);
   pushEvent(sim.events, EV_DEATH, enemy.x, enemy.y, enemy.id, enemy.kind === 'candle' ? 1 : 0);
 }
@@ -678,7 +688,7 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
     const floor2 = sim.floor === 2;
     const kind = floor2 ? 'grand_clipper' : 'grand_vacuum';
     const hp = Math.round((floor2 ? 560 : 420) * (1 + 0.55 * sim.loopCount));
-    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor2 ? 25 : 27, tick: sim.tick });
+    spawnEnemy(sim.enemies, { id: sim.nextEntityId, kind, x: 192, y: 120, hp, radius: floor2 ? 25 : 27, tick: sim.tick, spawnTicks: 27 });
     sim.nextEntityId += 1;
     sim.boss = { kind, hp, maxHp: hp, phase: 1, invulnerableTicks: 0, attackTicks: 0, transformed: false };
     return;
@@ -687,6 +697,47 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
   const depth = Math.max(1, room.depth);
   const kinds: (typeof sim.enemies.items[number]['kind'])[] = ['cult_rat', 'eye_acolyte', 'yarn_bomber', 'cone_knight', 'bell_preacher'];
   const positions: [number, number][] = [[6, 5], [18, 5], [6, 13], [18, 13], [12, 8]];
+  const doorCenters = (['N', 'E', 'S', 'W'] as const)
+    .filter((dir) => room.doors[dir] !== null)
+    .map((dir) => dir === 'N' ? [192, 0] : dir === 'E' ? [384, 144] : dir === 'S' ? [192, 288] : [0, 144]);
+  const clearsDoors = (px: number, py: number): boolean =>
+    doorCenters.every(([dx, dy]) => (px - dx) ** 2 + (py - dy) ** 2 >= 110 * 110);
+  function safePosition(x: number, y: number): [number, number] {
+    const valid = (px: number, py: number): boolean =>
+      !circleHitsSolid(sim.roomGrid, px, py, 8)
+      && clearsDoors(px, py);
+    if (clearsDoors(x, y)) return [x, y];
+    let bestX = x;
+    let bestY = y;
+    let bestDistance = Infinity;
+    for (let ty = 1; ty < 17; ty += 1) {
+      for (let tx = 1; tx < 23; tx += 1) {
+        const px = tx * 16;
+        const py = ty * 16;
+        const distance = (px - x) ** 2 + (py - y) ** 2;
+        if (distance < bestDistance && valid(px, py)) {
+          bestX = px;
+          bestY = py;
+          bestDistance = distance;
+        }
+      }
+    }
+    if (Number.isFinite(bestDistance)) return [bestX, bestY];
+    let farthest = -1;
+    for (let ty = 1; ty < 17; ty += 1) {
+      for (let tx = 1; tx < 23; tx += 1) {
+        const px = tx * 16;
+        const py = ty * 16;
+        const distance = doorCenters.reduce((min, [dx, dy]) => Math.min(min, (px - dx) ** 2 + (py - dy) ** 2), Infinity);
+        if (distance > farthest && !circleHitsSolid(sim.roomGrid, px, py, 8)) {
+          bestX = px;
+          bestY = py;
+          farthest = distance;
+        }
+      }
+    }
+    return [bestX, bestY];
+  }
   const count = Math.min(5, 3 + Math.floor(depth / 2));
   for (let i = 0; i < count; i += 1) {
     const kind = kinds[(room.id + i + depth) % kinds.length];
@@ -699,15 +750,17 @@ function spawnRoomEnemies(sim: StepSimulationState): void {
     const eliteAffix = elite ? ((room.id + i) % 3) + 1 : 0;
     hp *= 1 + 0.55 * sim.loopCount;
     if (elite) hp *= 1.6;
+    const [spawnX, spawnY] = safePosition(positions[i][0] * 16, positions[i][1] * 16);
     spawnEnemy(sim.enemies, {
       id: sim.nextEntityId,
       kind,
-      x: positions[i][0] * 16,
-      y: positions[i][1] * 16,
+      x: spawnX,
+      y: spawnY,
       hp,
       radius,
       tick: sim.tick,
       eliteAffix,
+      spawnTicks: 27,
     });
     sim.nextEntityId += 1;
   }
@@ -877,6 +930,16 @@ function updatePickupsAndLures(sim: StepSimulationState): void {
     const pickup = sim.pickups[i];
     const dx = pickup.x - sim.player.x;
     const dy = pickup.y - sim.player.y;
+    const room = sim.dungeon.rooms[sim.roomId];
+    if (room.type === 'combat' && room.cleared && dx * dx + dy * dy <= 180 * 180) pickup.magnetized = true;
+    if (pickup.magnetized) {
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance > 0) {
+        const travel = Math.min(3, distance);
+        pickup.x -= dx / distance * travel;
+        pickup.y -= dy / distance * travel;
+      }
+    }
     if (dx * dx + dy * dy < 14 * 14) {
       if (pickup.kind === 'heart') sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 2);
       else if (pickup.kind === 'can') sim.items.can = Math.min(3, sim.items.can + 1);
@@ -916,6 +979,7 @@ function updateRoomLogic(sim: StepSimulationState): void {
   }
   if (room.type === 'combat' && !room.cleared && hostileCount(sim) === 0 && sim.tick > 30) {
     room.cleared = true;
+    sim.player.coins += 2;
     sim.doorsOpen = true;
     setDoorsOpen(room, sim.roomGrid, true);
     pushEvent(sim.events, EV_DOOR, sim.player.x, sim.player.y, room.id, 1);
@@ -947,6 +1011,8 @@ function updateEnemies(sim: StepSimulationState): void {
       index = next;
       continue;
     }
+    const spawnProtected = enemy.spawnTicks > 0;
+    if (spawnProtected) enemy.spawnTicks -= 1;
     if (enemy.burnTicks > 0) {
       enemy.burnTicks -= 1;
       enemy.burnTickTimer -= 1;
@@ -1017,7 +1083,7 @@ function updateEnemies(sim: StepSimulationState): void {
       enemy.fireTimer += 1;
       if (enemy.fireTimer >= 108) {
         enemy.fireTimer = 0;
-        spawnEyeBullet(sim, enemy);
+        if (!spawnProtected) spawnEyeBullet(sim, enemy);
       }
     } else if (enemy.kind === 'eye_acolyte') {
       mx += (-uy * 0.36 + (dist > 120 ? ux * 0.18 : dist < 80 ? -ux * 0.22 : 0)) * slow;
@@ -1030,7 +1096,7 @@ function updateEnemies(sim: StepSimulationState): void {
       }
       if (enemy.aiState === 1 && enemy.aiTicks >= 33) {
         enemy.aiState = 0;
-        spawnEnemyShot(sim, enemy.x, enemy.y, atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x), 0.9, 8, 300);
+        if (!spawnProtected) spawnEnemyShot(sim, enemy.x, enemy.y, atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x), 0.9, 8, 300);
       }
     } else if (enemy.kind === 'yarn_bomber') {
       mx += ux * 0.34 * slow;
@@ -1069,12 +1135,12 @@ function updateEnemies(sim: StepSimulationState): void {
             enemy.aiState = 0;
             sim.player.vx += (enemy.x - sim.player.x) / 900;
             sim.player.vy += (enemy.y - sim.player.y) / 900;
-            if (t % 34 === 0) spawnEnemyShot(sim, enemy.x + (t % 68 === 0 ? -34 : 34), enemy.y, atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x), 0.68, 7, 260);
+            if (t % 34 === 0 && !spawnProtected) spawnEnemyShot(sim, enemy.x + (t % 68 === 0 ? -34 : 34), enemy.y, atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x), 0.68, 7, 260);
           } else if (t < 260) {
             enemy.aiState = 0;
             if (t % 22 === 0) {
               const base = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
-              for (let i = -2; i <= 2; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.18, 1.25, 4, 210);
+              if (!spawnProtected) for (let i = -2; i <= 2; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.18, 1.25, 4, 210);
             }
           } else if (t === 260) {
             enemy.aiState = 2;
@@ -1092,8 +1158,10 @@ function updateEnemies(sim: StepSimulationState): void {
           }
           if (sim.boss.attackTicks % 8 === 0) {
             const base = sim.boss.attackTicks * 0.055;
-            spawnEnemyShot(sim, enemy.x, enemy.y, base, 0.92, 4, 330);
-            spawnEnemyShot(sim, enemy.x, enemy.y, base + Math.PI, 0.92, 4, 330);
+            if (!spawnProtected) {
+              spawnEnemyShot(sim, enemy.x, enemy.y, base, 0.92, 4, 330);
+              spawnEnemyShot(sim, enemy.x, enemy.y, base + Math.PI, 0.92, 4, 330);
+            }
           }
           sim.player.vx += (enemy.x - sim.player.x) / 1300;
           sim.player.vy += (enemy.y - sim.player.y) / 1300;
@@ -1116,10 +1184,10 @@ function updateEnemies(sim: StepSimulationState): void {
           my += uy * 0.2 * slow;
           const t = sim.boss.attackTicks % 360;
           if (t % 70 === 0) {
-            for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 1.05, 5, 230);
+            if (!spawnProtected) for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, i * HALF_PI, 1.05, 5, 230);
           }
           if (t % 140 === 35) {
-            for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, Math.PI / 4 + i * HALF_PI, 0.92, 5, 240);
+            if (!spawnProtected) for (let i = 0; i < 4; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, Math.PI / 4 + i * HALF_PI, 0.92, 5, 240);
           }
           if (t === 250) {
             enemy.aiState = 2;
@@ -1143,19 +1211,19 @@ function updateEnemies(sim: StepSimulationState): void {
           my += uy * 0.13 * slow;
           if (sim.boss.attackTicks % 24 === 0) {
             const base = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
-            for (let i = -1; i <= 1; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.28, 1.08, 4, 250);
+            if (!spawnProtected) for (let i = -1; i <= 1; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.28, 1.08, 4, 250);
           }
           const ult = sim.boss.attackTicks % 300;
           if (ult < 90 && ult % 10 === 0) {
             const base = sim.boss.attackTicks * 0.045;
             for (let lane = 0; lane < 12; lane += 1) {
               if (lane % 6 === 2 || lane % 6 === 3) continue;
-              spawnEnemyShot(sim, enemy.x, enemy.y, base + lane * (Math.PI * 2 / 12), 0.78, 4, 330);
+              if (!spawnProtected) spawnEnemyShot(sim, enemy.x, enemy.y, base + lane * (Math.PI * 2 / 12), 0.78, 4, 330);
             }
           }
           if (sim.boss.attackTicks % 9 === 0) {
             const orbit = sim.boss.attackTicks * 0.07;
-            spawnEnemyShot(sim, enemy.x + cosApprox(orbit) * 44, enemy.y + sinApprox(orbit) * 44, orbit + HALF_PI, 0.82, 4, 180);
+            if (!spawnProtected) spawnEnemyShot(sim, enemy.x + cosApprox(orbit) * 44, enemy.y + sinApprox(orbit) * 44, orbit + HALF_PI, 0.82, 4, 180);
           }
         }
       }
@@ -1173,7 +1241,7 @@ function updateEnemies(sim: StepSimulationState): void {
       if (enemy.aiState === 1) {
         if (enemy.aiTicks >= 45) {
           const base = atan2Approx(sim.player.y - enemy.y, sim.player.x - enemy.x);
-          for (let i = -1; i <= 1; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.22, 1.35, 4, 220);
+          if (!spawnProtected) for (let i = -1; i <= 1; i += 1) spawnEnemyShot(sim, enemy.x, enemy.y, base + i * 0.22, 1.35, 4, 220);
           enemy.aiState = 0;
           enemy.aiTicks = 0;
         }
@@ -1205,10 +1273,11 @@ function updateEnemies(sim: StepSimulationState): void {
     if (enemy.slowTicks > 0) enemy.slowTicks -= 1;
 
     const pdx = enemy.x - sim.player.x;
-    const pdy = enemy.y - sim.player.y;
-    const rr = enemy.radius + 6;
-    if (enemy.kind !== 'candle' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket' && pdx * pdx + pdy * pdy < rr * rr && sim.player.iframes <= 0) {
-      sim.player.hp = Math.max(0, sim.player.hp - 1);
+    const pdy = enemy.y - (sim.player.y + PLAYER_HURT_OFFSET_Y);
+    const rr = enemy.radius + PLAYER_HURT_RADIUS;
+    if (!spawnProtected && enemy.kind !== 'candle' && enemy.kind !== 'pot' && enemy.kind !== 'yarn_basket' && pdx * pdx + pdy * pdy < rr * rr && sim.player.iframes <= 0) {
+      if (sim.player.shield > 0) sim.player.shield -= 1;
+      else sim.player.hp = Math.max(0, sim.player.hp - 1);
       sim.player.iframes = 60;
       pushEvent(sim.events, EV_PLAYER_HIT, sim.player.x, sim.player.y, sim.player.hp, 1);
       if (sim.player.hp <= 0) sim.phase = 'dead';
@@ -1299,6 +1368,17 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
   }
   if (sim.hitstopCooldown > 0) sim.hitstopCooldown -= 1;
 
+  if (input.firePressed && sim.player.fireCooldown > 0) {
+    sim.player.firePressAim = !input.autoAim ? snapCardinal(angleFromQuantum(input.aim)) : sim.player.aim;
+    sim.player.firePressTicks = FIRE_BUFFER_TICKS;
+  }
+  if (!input.fire && sim.player.firePressTicks > 0) {
+    sim.player.fireBufferAim = sim.player.firePressAim;
+    sim.player.fireBufferTicks = sim.player.firePressTicks;
+    sim.player.firePressAim = 0;
+    sim.player.firePressTicks = 0;
+  }
+
   if (input.swapA >= 0 && input.swapB >= 0) {
     if (input.swapA > 5 || input.swapB > 5) throw new Error('swap slots must be 0..5 or -1');
     if (input.swapA < sim.player.openSlots && input.swapB < sim.player.openSlots) {
@@ -1306,6 +1386,9 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
       const tmp = nextSlots[input.swapA];
       nextSlots[input.swapA] = nextSlots[input.swapB];
       nextSlots[input.swapB] = tmp;
+      const tier = sim.player.slotTiers[input.swapA];
+      sim.player.slotTiers[input.swapA] = sim.player.slotTiers[input.swapB];
+      sim.player.slotTiers[input.swapB] = tier;
       applyPipelineToState(sim, nextSlots);
     }
   }
@@ -1318,9 +1401,24 @@ export function stepSimulation(sim: StepSimulationState, input: InputFrame, dt: 
 
   let firedThisTick = false;
   if (sim.player.fireCooldown > 0) sim.player.fireCooldown -= 1;
-  if (input.fire && sim.player.fireCooldown <= 0) {
+  const bufferedFire = !input.fire && sim.player.fireBufferTicks > 0;
+  if (bufferedFire) sim.player.aim = sim.player.fireBufferAim;
+  if ((input.fire || bufferedFire) && sim.player.fireCooldown <= 0) {
     firedThisTick = firePipeline(sim);
-    if (firedThisTick) sim.player.demonFaceTicks = Math.max(sim.player.demonFaceTicks, DEMON_FACE_FIRE_TICKS);
+    if (firedThisTick) {
+      sim.player.fireBufferTicks = 0;
+      sim.player.fireBufferAim = 0;
+      sim.player.firePressTicks = 0;
+      sim.player.firePressAim = 0;
+      sim.player.demonFaceTicks = Math.max(sim.player.demonFaceTicks, DEMON_FACE_FIRE_TICKS);
+    }
+  }
+  if (!firedThisTick && sim.player.fireBufferTicks > 0) {
+    sim.player.fireBufferTicks -= 1;
+    if (sim.player.fireBufferTicks === 0) sim.player.fireBufferAim = 0;
+  } else if (!firedThisTick && sim.player.firePressTicks > 0) {
+    sim.player.firePressTicks -= 1;
+    if (sim.player.firePressTicks === 0) sim.player.firePressAim = 0;
   }
 
   let bulletIndex = sim.bullets.liveHead;

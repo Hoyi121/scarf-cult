@@ -10,6 +10,7 @@ export interface EnemySpawnSpec {
   readonly radius: number;
   readonly tick: Tick;
   readonly eliteAffix?: number;
+  readonly spawnTicks?: number;
 }
 
 export function spawnEnemy(pool: EnemyPool, spec: EnemySpawnSpec): EnemyEntity | null {
@@ -30,6 +31,7 @@ export function spawnEnemy(pool: EnemyPool, spec: EnemySpawnSpec): EnemyEntity |
   e.radius = spec.radius;
   e.dying = false;
   e.spawnedAt = spec.tick;
+  e.spawnTicks = spec.spawnTicks ?? 0;
   e.fireTimer = 0;
   e.flashTicks = 0;
   e.burnTicks = 0;

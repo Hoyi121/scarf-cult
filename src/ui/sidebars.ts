@@ -258,6 +258,15 @@ export function createSidebars(root: HTMLElement): Sidebars {
       dx *= maxDist / dist;
       dy *= maxDist / dist;
     }
+    const deadzone = maxDist * 0.1;
+    if (dist <= deadzone) {
+      dx = 0;
+      dy = 0;
+    } else {
+      const scale = Math.max(0, (dist - deadzone) / Math.max(1, dist));
+      dx *= scale;
+      dy *= scale;
+    }
     moveX = Math.round((dx / maxDist) * 127);
     moveY = Math.round((dy / maxDist) * 127);
     controls.moveX = moveX;

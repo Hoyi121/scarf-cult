@@ -149,6 +149,7 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
     const e = enemies.items[index];
     ctx.save();
     ctx.translate(Math.round(e.x), Math.round(e.y));
+    if (e.spawnTicks > 0) ctx.globalAlpha = e.spawnTicks % 4 < 2 ? 0.35 : 0.8;
     const flash = e.flashTicks > 0;
     if (e.kind === 'candle') {
       ctx.fillStyle = PAL.INK;

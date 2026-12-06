@@ -16,6 +16,7 @@ export interface EnemyEntity {
   radius: number;
   dying: boolean;
   spawnedAt: Tick;
+  spawnTicks: number;
   fireTimer: number;
   flashTicks: number;
   burnTicks: number;
@@ -52,6 +53,7 @@ export interface PickupState {
   y: number;
   kind: 'can' | 'catnip' | 'charm' | 'heart';
   charmIndex: number;
+  magnetized?: boolean;
 }
 
 export interface TurretState {
@@ -90,6 +92,7 @@ export function createEnemy(index: number): EnemyEntity {
     radius: 0,
     dying: false,
     spawnedAt: 0 as Tick,
+    spawnTicks: 0,
     fireTimer: 0,
     flashTicks: 0,
     burnTicks: 0,

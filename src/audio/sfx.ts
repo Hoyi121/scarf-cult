@@ -38,7 +38,8 @@ export class SfxPlayer {
     const now = performance.now();
     if (now - this.lastPlayedMs[id] < MIN_REPLAY_MS[id]) return;
     this.lastPlayedMs[id] = now;
-    this.voices.play(SFX[id]);
+    const pitch = id === 'fire' || id === 'hit' ? 0.92 + Math.random() * 0.16 : 1;
+    this.voices.play(SFX[id], pitch);
   }
 
   consumeEvents(events: SimEventBuffer): void {
