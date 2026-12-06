@@ -230,7 +230,25 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
       ctx.fill();
       ctx.globalAlpha = e.spawnTicks > 0 ? (e.spawnTicks % 4 < 2 ? 0.35 : 0.8) : 1;
       const footY = isBoss ? 28 : e.radius + 5;
+      const hasAttackCue = e.kind === 'cult_rat' || e.kind === 'eye_acolyte' || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher';
+      if (hasAttackCue && e.aiState === 1) {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = PAL.CRIMSON;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + 5 + Math.sin(timeMs / 55) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = e.spawnTicks > 0 ? (e.spawnTicks % 4 < 2 ? 0.35 : 0.8) : 1;
+      }
       if (drawSprite(ctx, sprite, 0, footY, { width: baseSize * squash, height: baseSize / squash })) {
+        if (e.kind === 'cone_knight') {
+          ctx.fillStyle = PAL.GOLD;
+          ctx.beginPath();
+          ctx.moveTo(e.aimX * 14, e.aimY * 14);
+          ctx.lineTo(-e.aimY * 8, e.aimX * 8);
+          ctx.lineTo(e.aimY * 8, -e.aimX * 8);
+          ctx.closePath();
+          ctx.fill();
+        }
         if (e.eliteAffix !== 0) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
