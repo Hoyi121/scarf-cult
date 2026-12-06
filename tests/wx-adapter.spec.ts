@@ -174,11 +174,11 @@ describe('wechat minigame adapter', () => {
     expect(harness).toBeDefined();
     harness?.touch(252, 192);
     (harness?.sim as unknown as { draft: { open: boolean } }).draft.open = true;
-    harness?.touch(234, 104);
+    harness?.touch(216, 104);
     expect(harness?.input.draft).toBe(1);
-    harness?.touch(352, 104);
+    harness?.touch(334, 104);
     expect(harness?.input.draft).toBe(2);
-    harness?.touch(470, 104);
+    harness?.touch(452, 104);
     expect(harness?.input.draft).toBe(3);
     harness?.touch(232, 195);
     expect(harness?.input.draft).toBe(4);

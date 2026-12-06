@@ -63,8 +63,8 @@
 | Playwright E2E | **29 passed / 3 platform-specific skipped / 0 failed** |
 | palette E2E | Chromium PASS，WebKit PASS |
 | UI acceptance capture | `consoleErrors: []`、`pageErrors: []`、`requestFailures: []` |
-| Chromium mobile 6 格全 ★★★ | **59.93 FPS**，270/270 player bullets，`consoleErrors: []` |
-| WebKit mobile 6 格全 ★★★ | **61.97 FPS**，270/270 player bullets，`consoleErrors: []` |
+| Chromium mobile 6 格全 ★★★ | **60.05 FPS**，270/270 player bullets，`consoleErrors: []` |
+| WebKit mobile 6 格全 ★★★ | **62.44 FPS**，270/270 player bullets，`consoleErrors: []` |
 
 压测证据：
 

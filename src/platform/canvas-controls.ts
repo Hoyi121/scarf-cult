@@ -57,9 +57,9 @@ export const ZONES = {
     { x: 389, y: 128, w: 140, h: 42 },
   ] as const,
   draftCards: [
-    { x: 181, y: 38, w: 106, h: 132 },
-    { x: 299, y: 38, w: 106, h: 132 },
-    { x: 417, y: 38, w: 106, h: 132 },
+    { x: 163, y: 38, w: 106, h: 132 },
+    { x: 281, y: 38, w: 106, h: 132 },
+    { x: 399, y: 38, w: 106, h: 132 },
   ] as const,
   draftLockSize: 16,
   draftReroll: { x: 190, y: 184, w: 84, h: 22 },
