@@ -212,13 +212,6 @@ export function createCanvasControls(canvas: HTMLCanvasElement, hooks: CanvasCon
           return;
         }
       }
-      if (inRect(p.x, p.y, ZONES.casinoModal)) {
-        if (p.x < 254) queuedDraft = 1;
-        else if (p.x < 354) queuedDraft = 2;
-        else queuedDraft = 5;
-        event.preventDefault();
-        return;
-      }
     }
     if (hooks.draftVisible()) {
       for (let i = 0; i < ZONES.draftCards.length; i += 1) {

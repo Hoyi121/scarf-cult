@@ -239,16 +239,10 @@ export function bootWx(): WxHarness | null {
           input.draft = 5;
           return;
         }
-      } else if ((sim.casino.open || sim.casino.rollTicks > 0) && x >= 154 && x <= 454 && y >= 66 && y <= 216) {
-        if (y >= 158 && y <= 176) {
-          if (x >= 168 && x <= 252) { input.draft = 1; return; }
-          if (x >= 262 && x <= 346) { input.draft = 2; return; }
-          if (x >= 356 && x <= 440) { input.draft = 5; return; }
-        }
-        if (x < 254) input.draft = 1;
-        else if (x < 354) input.draft = 2;
-        else input.draft = 5;
-        return;
+      } else if ((sim.casino.open || sim.casino.rollTicks > 0) && y >= 158 && y <= 176) {
+        if (x >= 168 && x <= 252) { input.draft = 1; return; }
+        if (x >= 262 && x <= 346) { input.draft = 2; return; }
+        if (x >= 356 && x <= 440) { input.draft = 5; return; }
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
         input.interact = true;
