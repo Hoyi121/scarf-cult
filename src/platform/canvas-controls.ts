@@ -57,20 +57,20 @@ export const ZONES = {
     { x: 389, y: 128, w: 140, h: 42 },
   ] as const,
   draftCards: [
-    { x: 153, y: 58, w: 90, h: 110 },
-    { x: 259, y: 58, w: 90, h: 110 },
-    { x: 365, y: 58, w: 90, h: 110 },
+    { x: 181, y: 38, w: 106, h: 132 },
+    { x: 299, y: 38, w: 106, h: 132 },
+    { x: 417, y: 38, w: 106, h: 132 },
   ] as const,
   draftLockSize: 16,
-  draftReroll: { x: 164, y: 184, w: 84, h: 22 },
-  draftBuy: { x: 264, y: 184, w: 84, h: 22 },
-  draftSkip: { x: 364, y: 184, w: 84, h: 22 },
+  draftReroll: { x: 190, y: 184, w: 84, h: 22 },
+  draftBuy: { x: 298, y: 184, w: 84, h: 22 },
+  draftSkip: { x: 406, y: 184, w: 84, h: 22 },
   casinoButtons: [
-    { x: 168, y: 168, w: 84, h: 18, cmd: 1 },
-    { x: 262, y: 168, w: 84, h: 18, cmd: 2 },
-    { x: 356, y: 168, w: 84, h: 18, cmd: 5 },
+    { x: 168, y: 172, w: 84, h: 20, cmd: 1 },
+    { x: 262, y: 172, w: 84, h: 20, cmd: 2 },
+    { x: 356, y: 172, w: 84, h: 20, cmd: 5 },
   ] as const,
-  casinoModal: { x: 154, y: 66, w: 300, h: 150 },
+  casinoModal: { x: 154, y: 50, w: 300, h: 190 },
 };
 
 function inRect(x: number, y: number, r: { x: number; y: number; w: number; h: number }): boolean {

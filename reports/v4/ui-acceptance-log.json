@@ -1,4 +1,5 @@
 {
+  "scope": "draft-casino-visual-polish",
   "baseURL": "http://127.0.0.1:4174",
   "atlasFile": {
     "path": "/home/ubuntu/repos/scarf-cult/public/assets/sprites/atlas.png",
@@ -15,19 +16,19 @@
     "status": 200,
     "headers": {
       "cache-control": "no-cache",
-      "etag": "W/\"23333-1796559195087\"",
+      "etag": "W/\"23333-1796566801010\"",
       "connection": "keep-alive",
       "content-length": "23333",
       "keep-alive": "timeout=5",
-      "date": "Sun, 06 Dec 2026 12:15:51 GMT",
+      "date": "Sun, 06 Dec 2026 14:20:07 GMT",
       "content-type": "image/png",
       "vary": "Origin",
-      "last-modified": "Sun, 06 Dec 2026 12:13:15 GMT"
+      "last-modified": "Sun, 06 Dec 2026 14:20:01 GMT"
     }
   },
   "responses": [
     {
-      "url": "http://127.0.0.1:4174/assets/index-M9169hzG.js",
+      "url": "http://127.0.0.1:4174/assets/index-SMhe03LS.js",
       "status": 200,
       "contentType": "text/javascript"
     },
@@ -94,7 +95,7 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
@@ -102,7 +103,7 @@
       ]
     },
     "afterStart": {
-      "tick": 10,
+      "tick": 11,
       "player": {
         "x": 192,
         "y": 144,
@@ -154,140 +155,18 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
         }
       ]
-    },
-    "combatEntry": {
-      "tick": 76,
-      "player": {
-        "x": 192,
-        "y": 43.1,
-        "aim": 0,
-        "demonFaceTicks": 0
-      },
-      "enemies": 5,
-      "liveBullets": 0,
-      "maxLiveBullets": 0,
-      "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "summary": {
-        "hp": 8,
-        "maxHp": 8,
-        "can": 1,
-        "catnip": 1,
-        "loopCount": 0,
-        "floor": 1,
-        "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
-        ]
-      },
-      "v3": {
-        "coins": 0,
-        "draftOpen": false,
-        "tier0": 1,
-        "casinoOpen": false,
-        "casinoOutcome": 0,
-        "spinsUsed": 0,
-        "roomType": "combat",
-        "rollTicks": 0,
-        "draftCards": [
-          null,
-          null,
-          null
-        ]
-      },
-      "resources": [
-        {
-          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
-          "transferSize": 23633,
-          "encodedBodySize": 23333,
-          "decodedBodySize": 23333
-        }
-      ]
-    },
-    "combat": {
-      "tick": 287,
-      "player": {
-        "x": 192,
-        "y": 43.300000000000004,
-        "aim": 0,
-        "demonFaceTicks": 0
-      },
-      "enemies": 5,
-      "liveBullets": 0,
-      "maxLiveBullets": 0,
-      "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "summary": {
-        "hp": 8,
-        "maxHp": 8,
-        "can": 1,
-        "catnip": 1,
-        "loopCount": 0,
-        "floor": 1,
-        "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
-        ]
-      },
-      "v3": {
-        "coins": 0,
-        "draftOpen": false,
-        "tier0": 1,
-        "casinoOpen": false,
-        "casinoOutcome": 0,
-        "spinsUsed": 0,
-        "roomType": "combat",
-        "rollTicks": 0,
-        "draftCards": [
-          null,
-          null,
-          null
-        ]
-      },
-      "resources": [
-        {
-          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
-          "transferSize": 23633,
-          "encodedBodySize": 23333,
-          "decodedBodySize": 23333
-        }
-      ],
-      "captureTickTarget": 278,
-      "entryTick": 73
     },
     "draft": {
-      "tick": 393,
+      "tick": 113,
       "player": {
         "x": 192,
-        "y": 43.300000000000004,
+        "y": 144,
         "aim": 0,
         "demonFaceTicks": 0
       },
@@ -295,37 +174,37 @@
       "liveBullets": 0,
       "maxLiveBullets": 0,
       "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
       ],
       "summary": {
         "hp": 8,
         "maxHp": 8,
         "can": 1,
-        "catnip": 2,
+        "catnip": 1,
         "loopCount": 0,
         "floor": 1,
         "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
         ]
       },
       "v3": {
-        "coins": 52,
+        "coins": 50,
         "draftOpen": true,
         "tier0": 1,
         "casinoOpen": false,
         "casinoOutcome": 0,
         "spinsUsed": 0,
-        "roomType": "combat",
+        "roomType": "start",
         "rollTicks": 0,
         "draftCards": [
           "cracked_bell",
@@ -336,7 +215,67 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
+          "transferSize": 23633,
+          "encodedBodySize": 23333,
+          "decodedBodySize": 23333
+        }
+      ]
+    },
+    "afterDraftCardClick": {
+      "tick": 123,
+      "player": {
+        "x": 192,
+        "y": 144,
+        "aim": 0,
+        "demonFaceTicks": 0
+      },
+      "enemies": 0,
+      "liveBullets": 0,
+      "maxLiveBullets": 0,
+      "charms": [
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
+      ],
+      "summary": {
+        "hp": 8,
+        "maxHp": 8,
+        "can": 1,
+        "catnip": 1,
+        "loopCount": 0,
+        "floor": 1,
+        "charms": [
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
+        ]
+      },
+      "v3": {
+        "coins": 50,
+        "draftOpen": false,
+        "tier0": 2,
+        "casinoOpen": false,
+        "casinoOutcome": 0,
+        "spinsUsed": 0,
+        "roomType": "start",
+        "rollTicks": 0,
+        "draftCards": [
+          null,
+          null,
+          null
+        ]
+      },
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
@@ -344,7 +283,7 @@
       ]
     },
     "casinoBeforeInteract": {
-      "tick": 434,
+      "tick": 158,
       "player": {
         "x": 192,
         "y": 86,
@@ -355,33 +294,33 @@
       "liveBullets": 0,
       "maxLiveBullets": 0,
       "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
       ],
       "summary": {
         "hp": 8,
         "maxHp": 8,
         "can": 1,
-        "catnip": 2,
+        "catnip": 1,
         "loopCount": 0,
         "floor": 1,
         "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
         ]
       },
       "v3": {
-        "coins": 55,
+        "coins": 50,
         "draftOpen": false,
-        "tier0": 1,
+        "tier0": 2,
         "casinoOpen": false,
         "casinoOutcome": 0,
         "spinsUsed": 0,
@@ -396,7 +335,7 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
@@ -404,7 +343,7 @@
       ]
     },
     "casinoOpened": {
-      "tick": 451,
+      "tick": 174,
       "player": {
         "x": 192,
         "y": 86,
@@ -415,33 +354,33 @@
       "liveBullets": 0,
       "maxLiveBullets": 0,
       "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
       ],
       "summary": {
         "hp": 8,
         "maxHp": 8,
         "can": 1,
-        "catnip": 2,
+        "catnip": 1,
         "loopCount": 0,
         "floor": 1,
         "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
         ]
       },
       "v3": {
-        "coins": 55,
+        "coins": 50,
         "draftOpen": false,
-        "tier0": 1,
+        "tier0": 2,
         "casinoOpen": true,
         "casinoOutcome": 0,
         "spinsUsed": 0,
@@ -456,7 +395,7 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
@@ -464,7 +403,7 @@
       ]
     },
     "casino": {
-      "tick": 515,
+      "tick": 240,
       "player": {
         "x": 192,
         "y": 86,
@@ -475,33 +414,33 @@
       "liveBullets": 0,
       "maxLiveBullets": 0,
       "charms": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
+        "cracked_bell",
+        "orbit_whisker",
+        "catnip_ember",
+        "twin_button",
+        "heavy_yarn",
+        "return_spool"
       ],
       "summary": {
         "hp": 8,
         "maxHp": 8,
         "can": 1,
-        "catnip": 2,
+        "catnip": 1,
         "loopCount": 0,
         "floor": 1,
         "charms": [
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
+          "cracked_bell",
+          "orbit_whisker",
+          "catnip_ember",
+          "twin_button",
+          "heavy_yarn",
+          "return_spool"
         ]
       },
       "v3": {
-        "coins": 50,
+        "coins": 45,
         "draftOpen": false,
-        "tier0": 1,
+        "tier0": 2,
         "casinoOpen": true,
         "casinoOutcome": 2,
         "spinsUsed": 1,
@@ -516,7 +455,7 @@
       "resources": [
         {
           "name": "http://127.0.0.1:4174/assets/sprites/atlas.png",
-          "duration": 2.8999999994412065,
+          "duration": 3.300000000745058,
           "transferSize": 23633,
           "encodedBodySize": 23333,
           "decodedBodySize": 23333
@@ -525,9 +464,51 @@
     }
   },
   "screenshots": {
-    "dungeon": "/home/ubuntu/repos/scarf-cult/reports/v4/dungeon-combat-v4.png",
     "draft": "/home/ubuntu/repos/scarf-cult/reports/v4/gacha-draft-v4.png",
     "casino": "/home/ubuntu/repos/scarf-cult/reports/v4/cult-casino-v4.png",
-    "atlasPreview": "/home/ubuntu/repos/scarf-cult/reports/v4/atlas-preview.png"
+    "draftBorderCheckZoom": "/home/ubuntu/repos/scarf-cult/reports/v4/draft-border-check-zoom.png",
+    "casinoCopyClearanceZoom": "/home/ubuntu/repos/scarf-cult/reports/v4/casino-copy-clearance-zoom.png",
+    "casinoMachineReelsZoom": "/home/ubuntu/repos/scarf-cult/reports/v4/casino-machine-reels-zoom.png"
+  },
+  "visualClean": true,
+  "visualCleanScope": "Draft/casino visual acceptance: ornate card borders, machine reel containment, casino copy readability/overlap, cached-text color fidelity.",
+  "visualFindings": [],
+  "visualChecks": [
+    {
+      "area": "draft-layout",
+      "result": "pass",
+      "summary": "Draft card text/icons remain inside ornate white/gold borders; bottom paw medallions are clear.",
+      "evidence": "reports/v4/draft-border-check-zoom.png"
+    },
+    {
+      "area": "draft-color",
+      "result": "pass",
+      "summary": "Draft upgrade hints render in the intended colored gold/crimson flash rather than bone fallback.",
+      "evidence": "reports/v4/draft-border-check-zoom.png",
+      "details": "The capture frame shows the colored flash state; exact-color sampling found no BONE fallback pixels in the upgrade-hint sample regions."
+    },
+    {
+      "area": "casino-machine",
+      "result": "pass",
+      "summary": "All three reel icons remain inside the three machine windows.",
+      "evidence": "reports/v4/casino-machine-reels-zoom.png"
+    },
+    {
+      "area": "casino-layout",
+      "result": "pass",
+      "summary": "Casino result text, buttons, coin line, and two help lines are separated and clear of the modal bottom border.",
+      "evidence": "reports/v4/casino-copy-clearance-zoom.png"
+    },
+    {
+      "area": "casino-color-readability",
+      "result": "pass",
+      "summary": "Casino result/coin text renders gold, and both help lines now render readable PAL.BONE.",
+      "evidence": "reports/v4/casino-copy-clearance-zoom.png",
+      "details": "Exact-color samples: result_text GOLD=132, coin_line GOLD=103, help_lines BONE=28/DUSK=0. Bright help-line pixel rows form separated clusters with gaps and remain well above the bottom border."
+    }
+  ],
+  "colorFixVerification": {
+    "result": "pass",
+    "details": "Cached text colors are preserved: casino result/coin lines are gold, help lines are readable bone, and draft upgrade hints use the intended colored flash."
   }
 }

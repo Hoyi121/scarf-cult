@@ -651,35 +651,36 @@ function draftModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs:
     const name = isCharm ? CHARM_DEFS[card.charm as CharmId].name : card.kind === 'shield_pack' ? '护心罐头' : '猫草狂欢包';
     const desc = isCharm ? CHARM_DEFS[card.charm as CharmId].description : card.kind === 'shield_pack' ? '毛线护心+1 与 罐头+1' : '猫草+2 狂欢补给';
     let drewIcon = false;
-    if (isCharm) drewIcon = drawCharmIcon(ctx, card.charm as CharmId, zone.x + zone.w / 2, cy + 27, 32);
+    if (isCharm) drewIcon = drawCharmIcon(ctx, card.charm as CharmId, zone.x + zone.w / 2, cy + 46, 28);
     else if (card.kind === 'shield_pack') {
-      const shield = drawPickupIcon(ctx, 'shield', zone.x + zone.w / 2 - 9, cy + 27, 20);
-      const can = drawPickupIcon(ctx, 'can', zone.x + zone.w / 2 + 10, cy + 27, 20);
+      const shield = drawPickupIcon(ctx, 'shield', zone.x + zone.w / 2 - 9, cy + 46, 20);
+      const can = drawPickupIcon(ctx, 'can', zone.x + zone.w / 2 + 10, cy + 46, 20);
       drewIcon = shield && can;
-    } else drewIcon = drawPickupIcon(ctx, 'catnip', zone.x + zone.w / 2, cy + 27, 28);
+    } else drewIcon = drawPickupIcon(ctx, 'catnip', zone.x + zone.w / 2, cy + 46, 28);
     if (!drewIcon) {
       if (borderRare) ctx.fillStyle = PAL.CRIMSON;
       else if (borderGold) ctx.fillStyle = PAL.GOLD;
       else ctx.fillStyle = PAL.BONE;
       ctx.font = '900 22px system-ui, sans-serif';
-      fillTextCached(ctx,icon, zone.x + zone.w / 2, cy + 26);
+      fillTextCached(ctx,icon, zone.x + zone.w / 2, cy + 46);
     }
     ctx.fillStyle = PAL.BONE;
     ctx.font = '800 10px system-ui, sans-serif';
-    fillTextCached(ctx,name, zone.x + zone.w / 2, cy + 46);
+    fillTextCached(ctx,name, zone.x + zone.w / 2, cy + 62);
     ctx.font = '600 8px system-ui, sans-serif';
-    const descLines = wrapTextLines(ctx, desc, zone.w - 20, 3);
-    for (let li = 0; li < descLines.length; li += 1) {
-      fillTextCached(ctx,descLines[li], zone.x + zone.w / 2, cy + 58 + li * 9);
+    const tier = isCharm ? tiers.get(card.charm as string) ?? 0 : 0;
+    const hasUpgradeHint = isCharm && (tier === 1 || tier === 2);
+    if (hasUpgradeHint) {
+      const flash = Math.floor(timeMs / 240) % 2 === 0;
+      if (flash) ctx.fillStyle = PAL.GOLD; else ctx.fillStyle = PAL.CRIMSON;
+      ctx.font = '800 8px system-ui, sans-serif';
+      fillTextCached(ctx,tier === 1 ? '可升金 ★★!' : '可觉醒 ★★★!', zone.x + zone.w / 2, cy + 73);
     }
-    if (isCharm) {
-      const tier = tiers.get(card.charm as string) ?? 0;
-      if (tier === 1 || tier === 2) {
-        const flash = Math.floor(timeMs / 240) % 2 === 0;
-        if (flash) ctx.fillStyle = PAL.GOLD; else ctx.fillStyle = PAL.CRIMSON;
-        ctx.font = '800 9px system-ui, sans-serif';
-        fillTextCached(ctx,tier === 1 ? '可升金 ★★!' : '可觉醒 ★★★!', zone.x + zone.w / 2, cy + 86);
-      }
+    ctx.fillStyle = PAL.BONE;
+    ctx.font = '600 8px system-ui, sans-serif';
+    const descLines = wrapTextLines(ctx, desc, Math.floor(zone.w * 62 / 90) - 4, hasUpgradeHint ? 2 : 3);
+    for (let li = 0; li < descLines.length; li += 1) {
+      fillTextCached(ctx,descLines[li], zone.x + zone.w / 2, cy + (hasUpgradeHint ? 83 : 78) + li * 8);
     }
     ctx.fillStyle = PAL.BONE;
     ctx.font = '700 9px system-ui, sans-serif';
@@ -734,10 +735,10 @@ const CASINO_REEL_SPRITES = ['casino_reel_coin', 'casino_reel_rat', 'casino_reel
 function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs: number): void {
   const c = sim.casino;
   if (!c.open && c.rollTicks === 0 && c.outcomeTicks === 0) return;
-  const x = 154;
-  const y = 66;
-  const w = 300;
-  const h = 150;
+  const x = ZONES.casinoModal.x;
+  const y = ZONES.casinoModal.y;
+  const w = ZONES.casinoModal.w;
+  const h = ZONES.casinoModal.h;
   ctx.globalAlpha = 0.92;
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(x, y, w, h);
@@ -751,8 +752,8 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   ctx.font = '800 13px system-ui, sans-serif';
   fillTextCached(ctx, '秘社赌坊 · 诅咒猫爪摇摇机', x + w / 2, y + 15);
 
-  const machineSize = 64;
-  const machineBottom = y + 88;
+  const machineSize = 88;
+  const machineBottom = y + 106;
   const machineX = x + w / 2;
   const machineSprite = c.rollTicks > 0 ? 'casino_machine_pull' : 'casino_machine_idle';
   const drewMachine = drawSprite(ctx, machineSprite, machineX, machineBottom, { width: machineSize, height: machineSize });
@@ -778,7 +779,7 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
         ctx.fill();
         ctx.restore();
       }
-      drawSprite(ctx, CASINO_REEL_SPRITES[reelAt(i)], rx, reelY, { width: 14, height: 14 });
+      drawSprite(ctx, CASINO_REEL_SPRITES[reelAt(i)], rx, reelY, { width: 18, height: 18 });
     }
   } else {
     for (let i = 0; i < 3; i += 1) {
@@ -799,12 +800,12 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   if (c.rollTicks > 0) {
     ctx.fillStyle = PAL.BONE;
     ctx.font = '700 10px system-ui, sans-serif';
-    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 94);
+    fillTextCached(ctx, '滚轮停下中…按任意键加速', x + w / 2, y + 114);
   } else if (c.outcomeTicks > 0 && c.outcome !== 0) {
     ctx.fillStyle = PAL.GOLD;
     ctx.font = '800 12px system-ui, sans-serif';
     const label = c.outcome === 1 ? '大吉 JACKPOT！' : c.outcome === 2 ? '发财金鼠潮！' : c.outcome === 3 ? '赏金贪婪精英！' : '秘社恶作剧！';
-    fillTextCached(ctx, label, x + w / 2, y + 94);
+    fillTextCached(ctx, label, x + w / 2, y + 114);
   }
   const canBet = c.rollTicks === 0 && c.spinsUsed < 4;
   const betLabels = [`1 小赌${c.cost}币`, '2 梭哈1心', '5 收手'];
@@ -824,12 +825,12 @@ function casinoModal(ctx: CanvasRenderingContext2D, sim: SimulationState, timeMs
   }
   ctx.fillStyle = PAL.GOLD;
   ctx.font = '700 9px system-ui, sans-serif';
-  fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${4 - c.spinsUsed} 次 · 梭哈大吉翻倍`, x + w / 2, y + 126);
-  ctx.fillStyle = PAL.DUSK;
-  ctx.font = '600 7px system-ui, sans-serif';
-  const helpLines = wrapTextLines(ctx, '大吉=升星拷贝+猫币雨 · 金鼠潮=8秒猎杀 · 赏金=精英掉金卡 · 恶作剧=打滑猫草雾', w - 24, 2);
+  fillTextCached(ctx, `猫币 ${sim.player.coins} · 本层剩余 ${4 - c.spinsUsed} 次 · 梭哈大吉翻倍`, x + w / 2, y + 152);
+  ctx.fillStyle = PAL.BONE;
+  ctx.font = '600 8px system-ui, sans-serif';
+  const helpLines = ['大吉=升星+猫币雨 · 金鼠=8秒猎杀', '赏金=精英金卡 · 恶作剧=猫草雾'];
   for (let i = 0; i < helpLines.length; i += 1) {
-    fillTextCached(ctx, helpLines[i], x + w / 2, y + 136 + i * 9);
+    fillTextCached(ctx, helpLines[i], x + w / 2, y + 162 + i * 10);
   }
 }
 

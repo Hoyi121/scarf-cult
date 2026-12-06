@@ -32,6 +32,7 @@
 - 渲染：全局 `imageSmoothingEnabled=false`；Web 房间缓存会随图集加载版本自动失效重绘，避免永久停留在 fallback。
 - 已接入：主角待机/跑动/举高高/受击白剪影、HUD 三态头像、5 类敌人、发财金鼠、2 个 Boss、精英皇冠/光环、18 个饰物图标、猫币/红心/护心/罐头/猫薄荷、墙体/地砖/门/烛台/陶罐/祭坛/地毯、1★/2★/3★ 卡框、摇摇机本体/拉杆态/3 种滚轮图标。
 - V3 UI 修复：抽卡中文说明使用左右内边距与严格换行；赌坊说明收窄换行，三个下注/收手按钮保持独立可点区域。
+- 轻量视觉精修：抽卡 3 张卡扩大至 106×132，并按卡框内部纯黑安全区重新排布图标、标题、升级提示与描述；秘社赌坊弹窗扩大至 300×190，摇摇机/滚轮放大至 1.375×，底部说明精简为两行 8px 高对比文字。
 - Review 回归修复：小游戏无 DOM 环境下子弹使用 wx/tt canvas 或程序化回退；赌坊结果文字与按钮分行；sprite 敌人恢复攻击预警圈与 Cone Knight 盾牌方向标记。
 
 ## 4. Phase 3：光影与战斗表现力
@@ -46,10 +47,10 @@
 
 | 包体 | 总大小 | 红线 | 结果 |
 |---|---:|---:|---|
-| `dist-wx/` | **166,617 bytes（0.159 MB）** | 2.0 MB | PASS |
-| `dist-tt/` | **166,658 bytes（0.159 MB）** | 2.0 MB | PASS |
+| `dist-wx/` | **166,985 bytes（0.159 MB）** | 2.0 MB | PASS |
+| `dist-tt/` | **167,026 bytes（0.159 MB）** | 2.0 MB | PASS |
 
-- `dist-wx/game.js`：123,933 bytes；`dist-tt/game.js`：123,974 bytes。
+- `dist-wx/game.js`：124,301 bytes；`dist-tt/game.js`：124,342 bytes。
 - `build:tt` 输出 `dist-tt/game.js`、`game.json`、`project.config.json` 与压缩图集，结构对齐 `dist-wx/`。
 - 抖音入口直接以 `tt` API 启动同一套小游戏 boot/render 管线，不依赖 DOM。
 
@@ -57,13 +58,13 @@
 
 | 项目 | 实测结果 |
 |---|---|
-| `npm test` | **27 files / 126 tests passed** |
+| `npm test` | **27 files / 127 tests passed** |
 | `npm run test:release` | **exit 0** |
 | Playwright E2E | **29 passed / 3 platform-specific skipped / 0 failed** |
 | palette E2E | Chromium PASS，WebKit PASS |
 | UI acceptance capture | `consoleErrors: []`、`pageErrors: []`、`requestFailures: []` |
-| Chromium mobile 6 格全 ★★★ | **60.65 FPS**，270/270 player bullets，`consoleErrors: []` |
-| WebKit mobile 6 格全 ★★★ | **60.70 FPS**，270/270 player bullets，`consoleErrors: []` |
+| Chromium mobile 6 格全 ★★★ | **59.93 FPS**，270/270 player bullets，`consoleErrors: []` |
+| WebKit mobile 6 格全 ★★★ | **61.97 FPS**，270/270 player bullets，`consoleErrors: []` |
 
 压测证据：
 
@@ -77,11 +78,11 @@
 
 - `reports/v4/atlas-preview.png`：切图对齐总览表。
 - `reports/v4/dungeon-combat-v4.png`：地牢战斗、像素猫、敌人、墙体/地砖/烛台、光影。
-- `reports/v4/gacha-draft-v4.png`：饰物图标、星级卡框、中文说明换行。
-- `reports/v4/cult-casino-v4.png`：摇摇机贴图、滚轮图标与三个按钮。
+- `reports/v4/gacha-draft-v4.png`：放大后的星级卡框、纯黑安全区内的图标/标题/说明/升级提示。
+- `reports/v4/cult-casino-v4.png`：1.375× 摇摇机贴图、窗口内滚轮图标、三个按钮与两行高可读说明。
+- 视觉精修复查证据：`reports/v4/draft-border-check-zoom.png`、`reports/v4/casino-copy-clearance-zoom.png`、`reports/v4/casino-machine-reels-zoom.png`。
 - 最终 UI 录像：`/home/ubuntu/screencasts/v4-reviewfix-ui-final/v4-reviewfix-ui-final-edited.mp4`（本机证据文件，不进入 git 包体）。
 
 ## 8. 残余观察
 
-- 在 844×390 移动视口下，抽卡正文与赌坊说明文字仍偏小而密；实测未溢出、未贴边、未裁切。后续若做移动端 UI 1.1，可考虑增大弹窗或加入字号缩放。
-- 微信/抖音结果为构建与包体静态验收；未宣称真机效果，真机仍需项目所有者验收。
+- 844×390 移动视口下，本轮抽卡/赌坊弹窗视觉复查为 clean；微信/抖音仍为构建与包体静态验收，未宣称真机效果。

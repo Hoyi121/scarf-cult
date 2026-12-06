@@ -224,22 +224,22 @@ export function bootWx(apiOverride?: WxApi): WxHarness | null {
       }
       if (sim.draft.open) {
         for (let card = 0; card < 3; card += 1) {
-          const cx = 153 + card * 106;
-          const lockX = cx + 90 - 16 - 2;
-          if (x >= lockX - 4 && x <= lockX + 20 && y >= 56 && y <= 80) {
+          const zone = ZONES.draftCards[card];
+          const lockX = zone.x + zone.w - ZONES.draftLockSize - 2;
+          if (x >= lockX - 4 && x <= lockX + 20 && y >= zone.y - 2 && y <= zone.y + 22) {
             input.draft = 6 + card;
             return;
           }
-          if (x >= cx && x <= cx + 90 && y >= 58 && y <= 168) {
+          if (x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h) {
             input.draft = 1 + card;
             return;
           }
         }
-        if (x >= 164 && x <= 248 && y >= 184 && y <= 206) {
+        if (x >= ZONES.draftReroll.x && x <= ZONES.draftReroll.x + ZONES.draftReroll.w && y >= ZONES.draftReroll.y && y <= ZONES.draftReroll.y + ZONES.draftReroll.h) {
           input.draft = 4;
           return;
         }
-        if (x >= 364 && x <= 448 && y >= 184 && y <= 206) {
+        if (x >= ZONES.draftSkip.x && x <= ZONES.draftSkip.x + ZONES.draftSkip.w && y >= ZONES.draftSkip.y && y <= ZONES.draftSkip.y + ZONES.draftSkip.h) {
           input.draft = 5;
           return;
         }

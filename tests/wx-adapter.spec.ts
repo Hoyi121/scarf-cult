@@ -168,6 +168,24 @@ describe('wechat minigame adapter', () => {
 
 
 
+  it('maps draft card and action centers through the shared canvas hit zones', async () => {
+    const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
+    const harness = await bootWithWx(mock.wxMock);
+    expect(harness).toBeDefined();
+    harness?.touch(252, 192);
+    (harness?.sim as unknown as { draft: { open: boolean } }).draft.open = true;
+    harness?.touch(234, 104);
+    expect(harness?.input.draft).toBe(1);
+    harness?.touch(352, 104);
+    expect(harness?.input.draft).toBe(2);
+    harness?.touch(470, 104);
+    expect(harness?.input.draft).toBe(3);
+    harness?.touch(232, 195);
+    expect(harness?.input.draft).toBe(4);
+    harness?.touch(448, 195);
+    expect(harness?.input.draft).toBe(5);
+  });
+
   it('maps casino button centers through the shared canvas hit zones', async () => {
     const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
     const harness = await bootWithWx(mock.wxMock);
