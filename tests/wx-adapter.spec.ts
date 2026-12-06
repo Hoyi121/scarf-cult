@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRAME_H, FRAME_W } from '../src/data/tuning';
+import { drawBullets } from '../src/render/bullets';
+import { createBulletPool, spawnBullet } from '../src/sim/bullets/pool';
+import type { Tick } from '../src/sim/core/types';
 import {
   computeFrameTransform,
   createWxAdapter,
@@ -45,7 +48,7 @@ function createWxMock(info: WxWindowInfo, preferWindowInfo = false): WxMockBundl
 
 async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
   stepLogic(n: number): void;
-  input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
+  input: { moveX: number; moveY: number; interact: boolean; fire: boolean; draft: number };
   sim: { tick: number };
   touch(x: number, y: number, id?: number): void;
   debug(): { unlocked: boolean; open: boolean };
@@ -56,7 +59,7 @@ async function bootWithWx(wxMock: Record<string, unknown>): Promise<{
   return (globalThis as unknown as {
     __SCARF_WX_TEST__?: {
       stepLogic(n: number): void;
-      input: { moveX: number; moveY: number; interact: boolean; fire: boolean };
+      input: { moveX: number; moveY: number; interact: boolean; fire: boolean; draft: number };
       sim: { tick: number };
       touch(x: number, y: number, id?: number): void;
       debug(): { unlocked: boolean; open: boolean };
@@ -161,6 +164,82 @@ describe('wechat minigame adapter', () => {
 
     mock.listeners.start?.({ touches: [{ clientX: move.x, clientY: move.y, identifier: 2 }] });
     expect(harness?.input.moveX).toBeGreaterThan(0);
+  });
+
+
+
+  it('maps draft card and action centers through the shared canvas hit zones', async () => {
+    const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
+    const harness = await bootWithWx(mock.wxMock);
+    expect(harness).toBeDefined();
+    harness?.touch(252, 192);
+    (harness?.sim as unknown as { draft: { open: boolean } }).draft.open = true;
+    harness?.touch(216, 104);
+    expect(harness?.input.draft).toBe(1);
+    harness?.touch(334, 104);
+    expect(harness?.input.draft).toBe(2);
+    harness?.touch(452, 104);
+    expect(harness?.input.draft).toBe(3);
+    harness?.touch(232, 195);
+    expect(harness?.input.draft).toBe(4);
+    harness?.touch(448, 195);
+    expect(harness?.input.draft).toBe(5);
+  });
+
+  it('maps casino button centers through the shared canvas hit zones', async () => {
+    const mock = createWxMock({ windowWidth: 1216, windowHeight: 576 });
+    const harness = await bootWithWx(mock.wxMock);
+    expect(harness).toBeDefined();
+    harness?.touch(252, 192);
+    (harness?.sim as unknown as { casino: { open: boolean } }).casino.open = true;
+    harness?.touch(210, 177);
+    expect(harness?.input.draft).toBe(1);
+    harness?.touch(304, 177);
+    expect(harness?.input.draft).toBe(2);
+    harness?.touch(398, 177);
+    expect(harness?.input.draft).toBe(5);
+  });
+
+  it('draws bullets without document by using the procedural fallback', () => {
+    const pool = createBulletPool(1);
+    const bullet = spawnBullet(pool, {
+      id: 1,
+      owner: 'player',
+      generation: 0,
+      pipelineId: 0,
+      segment: 0,
+      x: 10,
+      y: 10,
+      vx: 0,
+      vy: 0,
+      z: 0,
+      vz: 0,
+      originAngle: 0,
+      radius: 3,
+      damage: 1,
+      life: 60,
+      pierce: 0,
+      knockback: 0,
+      tick: 0 as Tick,
+    });
+    expect(bullet).not.toBeNull();
+    let arcs = 0;
+    const ctx = {
+      save: () => undefined,
+      restore: () => undefined,
+      beginPath: () => undefined,
+      arc: () => { arcs += 1; },
+      ellipse: () => undefined,
+      fill: () => undefined,
+      moveTo: () => undefined,
+      lineTo: () => undefined,
+      closePath: () => undefined,
+      drawImage: () => undefined,
+      globalCompositeOperation: 'source-over',
+      fillStyle: '#000000',
+    } as unknown as CanvasRenderingContext2D;
+    expect(() => drawBullets(ctx, pool, new Float64Array([10]), new Float64Array([10]), 1, 0)).not.toThrow();
+    expect(arcs).toBeGreaterThan(0);
   });
 
   it('hides wx debug by default, unlocks it with five portrait taps, and persists through wx storage', async () => {

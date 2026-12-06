@@ -4,10 +4,23 @@ import type { SigilState } from '../sim/sigils';
 import { ARENA_H, ARENA_W, TILE } from '../data/tuning';
 import type { Dir } from '../sim/dungeon/types';
 import { isSolidTileCode, type TileGrid } from '../sim/collision/tiles';
+import { drawSprite, hasSprite } from './spriteLoader';
+import { CHARM_DEFS } from '../sim/pipeline/compile';
+import type { CharmId } from '../sim/pipeline/types';
 
 export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpen = true, timeMs = 0, doors?: Readonly<Record<Dir, number | null>>, roomType = 'combat', floor = 1): void {
   ctx.fillStyle = PAL.DUSK;
   ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+  for (let ty = 0; ty < grid.height; ty += 1) {
+    for (let tx = 0; tx < grid.width; tx += 1) {
+      const variant = (tx * 19 + ty * 37 + floor * 11) % 6 === 0 ? 'tile_floor_cracked' : 'tile_floor_plain';
+      drawSprite(ctx, variant, tx * TILE + TILE / 2, ty * TILE + TILE / 2, { alpha: variant === 'tile_floor_cracked' ? 35 / 64 : 14 / 64 });
+    }
+  }
+  if (roomType === 'altar') {
+    drawSprite(ctx, 'cult_carpet', ARENA_W / 2, ARENA_H / 2 + 20, { width: 72, height: 72 });
+    drawSprite(ctx, 'altar_base', ARENA_W / 2, 92, { width: 38, height: 38 });
+  }
   if (floor === 2) {
     ctx.globalAlpha = 0.12;
     ctx.fillStyle = PAL.GOLD;
@@ -72,6 +85,7 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpe
       ctx.lineTo(x + ((tx + ty) % 2 === 0 ? 5 : 11) + 0.5, y + 8);
       ctx.stroke();
       ctx.globalAlpha = 1;
+      if (tx > 0 && ty > 0 && tx < grid.width - 1 && ty < grid.height - 1) drawSprite(ctx, 'tile_wall', x + TILE / 2, y + TILE / 2, { alpha: 40 / 64 });
       if ((tx * 17 + ty * 31) % 13 === 0) {
         ctx.strokeStyle = PAL.DUSK;
         ctx.beginPath();
@@ -106,7 +120,35 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpe
     }
   }
 
+  const aoAlpha = 0.28;
+  const topgradient = ctx.createLinearGradient(0, TILE, 0, TILE + 18);
+  topgradient.addColorStop(0, `rgba(20,16,19,${aoAlpha})`);
+  topgradient.addColorStop(1, 'rgba(20,16,19,0)');
+  ctx.fillStyle = topgradient;
+  ctx.fillRect(TILE, TILE, ARENA_W - TILE * 2, 18);
+  const bottomgradient = ctx.createLinearGradient(0, ARENA_H - TILE, 0, ARENA_H - TILE - 18);
+  bottomgradient.addColorStop(0, `rgba(20,16,19,${aoAlpha})`);
+  bottomgradient.addColorStop(1, 'rgba(20,16,19,0)');
+  ctx.fillStyle = bottomgradient;
+  ctx.fillRect(TILE, ARENA_H - TILE - 18, ARENA_W - TILE * 2, 18);
+  const leftgradient = ctx.createLinearGradient(TILE, 0, TILE + 14, 0);
+  leftgradient.addColorStop(0, `rgba(20,16,19,${aoAlpha * 0.8})`);
+  leftgradient.addColorStop(1, 'rgba(20,16,19,0)');
+  ctx.fillStyle = leftgradient;
+  ctx.fillRect(TILE, TILE, 14, ARENA_H - TILE * 2);
+  const rightgradient = ctx.createLinearGradient(ARENA_W - TILE, 0, ARENA_W - TILE - 14, 0);
+  rightgradient.addColorStop(0, `rgba(20,16,19,${aoAlpha * 0.8})`);
+  rightgradient.addColorStop(1, 'rgba(20,16,19,0)');
+  ctx.fillStyle = rightgradient;
+  ctx.fillRect(ARENA_W - TILE - 14, TILE, 14, ARENA_H - TILE * 2);
+
+  let candlesDrawn = false;
+  for (const [cx, cy] of [[24, 38], [ARENA_W - 24, 38], [24, ARENA_H - 4], [ARENA_W - 24, ARENA_H - 4]] as const) {
+    candlesDrawn = drawSprite(ctx, 'prop_candle', cx, cy, { width: 20, height: 27 }) || candlesDrawn;
+  }
+
   for (const [x, y] of [[0, 0], [ARENA_W - TILE, 0], [0, ARENA_H - TILE], [ARENA_W - TILE, ARENA_H - TILE]] as const) {
+    if (candlesDrawn) continue;
     ctx.fillStyle = PAL.INK;
     ctx.fillRect(x - 1, y - 1, TILE + 2, TILE + 2);
     ctx.fillStyle = PAL.DUSK;
@@ -128,20 +170,41 @@ export function drawRoom(ctx: CanvasRenderingContext2D, grid: TileGrid, doorsOpe
   const doorRects: [Dir, number, number, number, number][] = [['N', 11 * TILE, 0, 32, 8], ['S', 11 * TILE, ARENA_H - 8, 32, 8], ['W', 0, 8 * TILE, 8, 32], ['E', ARENA_W - 8, 8 * TILE, 8, 32]];
   for (const [dir, x, y, w, h] of doorRects) {
     if (doors !== undefined && doors[dir] === null) continue;
-    if (doorsOpen) {
-      ctx.globalAlpha = 0.35 + Math.sin(timeMs / 260) * 0.1;
-      ctx.fillStyle = PAL.GOLD;
-      ctx.fillRect(x, y, w, h);
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.fillStyle = PAL.CRIMSON;
-      for (let i = 0; i < 4; i += 1) {
-        if (w > h) ctx.fillRect(x + i * 8 + 2, y, 3, h);
-        else ctx.fillRect(x, y + i * 8 + 2, w, 3);
+    const rotation = dir === 'E' ? Math.PI / 2 : dir === 'W' ? -Math.PI / 2 : dir === 'S' ? Math.PI : 0;
+    const doorSprite = doorsOpen ? 'door_open' : 'door_closed';
+    const dx = x + w / 2;
+    const dy = y + h / 2 + (dir === 'N' ? 8 : dir === 'S' ? -8 : 0);
+    if (!drawSprite(ctx, doorSprite, dx, dy, { width: 32, height: 32, rotation })) {
+      if (doorsOpen) {
+        ctx.globalAlpha = 0.35 + Math.sin(timeMs / 260) * 0.1;
+        ctx.fillStyle = PAL.GOLD;
+        ctx.fillRect(x, y, w, h);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillStyle = PAL.CRIMSON;
+        for (let i = 0; i < 4; i += 1) {
+          if (w > h) ctx.fillRect(x + i * 8 + 2, y, 3, h);
+          else ctx.fillRect(x, y + i * 8 + 2, w, 3);
+        }
       }
     }
   }
 }
+
+const ENEMY_SPRITES = {
+  candle: 'prop_candle',
+  eye_turret: 'enemy_eye_acolyte',
+  gray_rat: 'enemy_cult_rat',
+  cult_rat: 'enemy_cult_rat',
+  eye_acolyte: 'enemy_eye_acolyte',
+  yarn_bomber: 'enemy_yarn_bomber',
+  cone_knight: 'enemy_cone_knight',
+  bell_preacher: 'enemy_bell_preacher',
+  grand_vacuum: 'boss_grand_vacuum',
+  grand_clipper: 'boss_grand_clipper',
+  pot: 'prop_pot',
+  yarn_basket: 'charm_heavy_yarn',
+} as const;
 
 export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, timeMs: number): void {
   let index = enemies.liveHead;
@@ -151,6 +214,72 @@ export function drawEnemies(ctx: CanvasRenderingContext2D, enemies: EnemyPool, t
     ctx.translate(Math.round(e.x), Math.round(e.y));
     if (e.spawnTicks > 0) ctx.globalAlpha = e.spawnTicks % 4 < 2 ? 0.35 : 0.8;
     const flash = e.flashTicks > 0;
+    const baseSprite = ENEMY_SPRITES[e.kind];
+    if (baseSprite !== undefined) {
+      const flashSprite = `${baseSprite}_white`;
+      const sprite = flash && hasSprite(flashSprite) ? flashSprite : baseSprite;
+      const isBoss = e.kind === 'grand_vacuum' || e.kind === 'grand_clipper';
+      const isProp = e.kind === 'pot' || e.kind === 'yarn_basket' || e.kind === 'candle';
+      const baseSize = isBoss ? 64 : isProp ? 24 : Math.max(24, e.radius * 3);
+      const motion = Math.min(1, Math.hypot(e.vx, e.vy) / 1.2);
+      const squash = isProp ? 1 : 1 + motion * 0.07;
+      ctx.fillStyle = PAL.INK;
+      ctx.globalAlpha *= 0.38;
+      ctx.beginPath();
+      ctx.ellipse(0, isBoss ? 25 : e.radius + 4, isBoss ? 27 : baseSize * 0.34, isBoss ? 7 : 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = e.spawnTicks > 0 ? (e.spawnTicks % 4 < 2 ? 0.35 : 0.8) : 1;
+      const footY = isBoss ? 28 : e.radius + 5;
+      const hasAttackCue = e.kind === 'cult_rat' || e.kind === 'eye_acolyte' || e.kind === 'yarn_bomber' || e.kind === 'cone_knight' || e.kind === 'bell_preacher';
+      if (hasAttackCue && e.aiState === 1) {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = PAL.CRIMSON;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius + 5 + Math.sin(timeMs / 55) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = e.spawnTicks > 0 ? (e.spawnTicks % 4 < 2 ? 0.35 : 0.8) : 1;
+      }
+      if (drawSprite(ctx, sprite, 0, footY, { width: baseSize * squash, height: baseSize / squash })) {
+        if (e.kind === 'cone_knight') {
+          ctx.fillStyle = PAL.GOLD;
+          ctx.beginPath();
+          ctx.moveTo(e.aimX * 14, e.aimY * 14);
+          ctx.lineTo(-e.aimY * 8, e.aimX * 8);
+          ctx.lineTo(e.aimY * 8, -e.aimX * 8);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (e.eliteAffix !== 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = 0.3 + Math.sin(timeMs / 180) * 0.08;
+          ctx.strokeStyle = PAL.GOLD;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, footY - baseSize * 0.45, baseSize * 0.42, baseSize * 0.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          drawSprite(ctx, 'elite_crown', 0, -baseSize * 0.45, { width: 18, height: 18, alpha: 0.88 });
+        }
+        if (e.burnTicks > 0) {
+          ctx.fillStyle = PAL.GOLD;
+          ctx.fillRect(-3, -10, 2, 4);
+          ctx.fillRect(2, -9, 2, 3);
+        }
+        if (e.slowTicks > 0) {
+          ctx.globalAlpha = 0.55;
+          ctx.strokeStyle = PAL.BONE;
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 8, 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+        index = e.nextLive;
+        continue;
+      }
+      ctx.globalAlpha = e.spawnTicks > 0 ? (e.spawnTicks % 4 < 2 ? 0.35 : 0.8) : 1;
+    }
     if (e.kind === 'candle') {
       ctx.fillStyle = PAL.INK;
       ctx.globalAlpha = 0.45;
@@ -475,7 +604,9 @@ export function drawSigils(ctx: CanvasRenderingContext2D, sigils: readonly Sigil
   }
 }
 
-export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x: number; y: number; kind: string }[], lures: readonly { x: number; y: number; ticksLeft: number }[], timeMs: number): void {
+const CHARM_IDS = Object.keys(CHARM_DEFS) as CharmId[];
+
+export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x: number; y: number; kind: string; charmIndex?: number }[], lures: readonly { x: number; y: number; ticksLeft: number }[], timeMs: number): void {
   for (const lure of lures) {
     ctx.globalAlpha = 0.5 + Math.sin(timeMs / 100) * 0.2;
     ctx.strokeStyle = PAL.GOLD;
@@ -483,11 +614,36 @@ export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x
     ctx.arc(lure.x, lure.y, 10, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = PAL.BONE;
-    ctx.fillRect(lure.x - 3, lure.y - 2, 6, 4);
+    if (!drawSprite(ctx, 'pickup_can', lure.x, lure.y, { width: 13, height: 13 })) {
+      ctx.fillStyle = PAL.BONE;
+      ctx.fillRect(lure.x - 3, lure.y - 2, 6, 4);
+    }
   }
   for (const pickup of pickups) {
     const bob = Math.sin(timeMs / 180 + pickup.x) * 1.5;
+    ctx.fillStyle = PAL.INK;
+    ctx.globalAlpha = 0.32;
+    ctx.beginPath();
+    ctx.ellipse(pickup.x, pickup.y + 5, 6, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    let sprite = `pickup_${pickup.kind}`;
+    if (pickup.kind === 'charm') {
+      const charmIndex = pickup.charmIndex ?? -1;
+      const charm = charmIndex >= 0 ? CHARM_IDS[Math.abs(charmIndex) % CHARM_IDS.length] : undefined;
+      sprite = charm === undefined ? 'charm_pentagram_stamp' : `charm_${charm}`;
+    }
+    if (pickup.kind === 'coin') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.22 + Math.sin(timeMs / 160 + pickup.x) * 0.08;
+      ctx.fillStyle = PAL.GOLD;
+      ctx.beginPath();
+      ctx.arc(pickup.x, pickup.y + bob, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (hasSprite(sprite) && drawSprite(ctx, sprite, pickup.x, pickup.y + bob, { width: pickup.kind === 'charm' ? 18 : 15, height: pickup.kind === 'charm' ? 18 : 15 })) continue;
     if (pickup.kind === 'heart') ctx.fillStyle = PAL.CRIMSON;
     else if (pickup.kind === 'can') ctx.fillStyle = PAL.BONE;
     else if (pickup.kind === 'coin') {
@@ -506,6 +662,10 @@ export function drawPickups(ctx: CanvasRenderingContext2D, pickups: readonly { x
 }
 
 export function drawCasinoMachine(ctx: CanvasRenderingContext2D, x: number, y: number, timeMs: number): void {
+  if (drawSprite(ctx, 'casino_machine_idle', x, y + 20, { width: 48, height: 48 })) {
+    drawSprite(ctx, 'coin_pile', x + 24, y + 18, { width: 18, height: 18, alpha: 0.9 });
+    return;
+  }
   ctx.fillStyle = PAL.INK;
   ctx.fillRect(x - 17, y - 14, 34, 30);
   ctx.strokeStyle = PAL.GOLD;

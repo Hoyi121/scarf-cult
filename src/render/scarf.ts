@@ -19,12 +19,23 @@ export function drawScarf(
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = PAL.CRIMSON;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(state.x[0], state.y[0]);
-  for (let i = 1; i < SCARF_NODES; i += 1) ctx.lineTo(state.x[i], state.y[i]);
-  ctx.stroke();
+  for (let i = 1; i < SCARF_NODES; i += 1) {
+    const t = i / (SCARF_NODES - 1);
+    ctx.strokeStyle = PAL.CRIMSON;
+    ctx.lineWidth = 4.8 - t * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(state.x[i - 1], state.y[i - 1]);
+    ctx.lineTo(state.x[i], state.y[i]);
+    ctx.stroke();
+    ctx.globalAlpha = 0.34;
+    ctx.strokeStyle = PAL.GOLD;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(state.x[i - 1], state.y[i - 1] - 1);
+    ctx.lineTo(state.x[i], state.y[i] - 1);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

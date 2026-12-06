@@ -1,5 +1,6 @@
 import { PAL } from '../data/palette';
 import { PLAYER_MAX_SPEED } from '../data/tuning';
+import { drawSprite } from './spriteLoader';
 
 function drawCatPawMark(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
   ctx.beginPath();
@@ -24,19 +25,45 @@ export function drawCat(
   speed: number,
   demonFaceTicks: number,
   timeMs: number,
+  hitFlashTicks = 0,
+  pose: 'auto' | 'lift' = 'auto',
 ): void {
   const speed01 = Math.min(1, speed / PLAYER_MAX_SPEED);
   const step = Math.sin(timeMs / 105) * speed01;
 
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
-  ctx.scale(1.35, 1.35);
   ctx.fillStyle = PAL.INK;
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = 0.34;
   ctx.beginPath();
-  ctx.ellipse(0, 8, 10, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 10, 12, 3.6, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
+
+  const facingLeft = Math.cos(aim) < -0.2;
+  const moving = speed01 > 0.12;
+  let sprite: 'hero_idle' | 'hero_run_a' | 'hero_run_b' | 'hero_lift' | 'hero_hurt' | 'hero_hurt_white' = 'hero_idle';
+  if (pose === 'lift') sprite = 'hero_lift';
+  else if (hitFlashTicks > 0 && Math.floor(hitFlashTicks / 4) % 2 === 0) sprite = 'hero_hurt_white';
+  else if (hitFlashTicks > 0) sprite = 'hero_hurt';
+  else if (moving) sprite = (Math.floor(timeMs / 130) % 2 === 0) !== facingLeft ? 'hero_run_a' : 'hero_run_b';
+  const squash = moving ? 1 + speed01 * 0.07 : 1;
+  if (drawSprite(ctx, sprite, 0, 10, { width: 32 * squash, height: 32 / squash })) {
+    if (demonFaceTicks > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = PAL.CRIMSON;
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 11, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+    return;
+  }
+
+  ctx.scale(1.35, 1.35);
 
   ctx.rotate(step * 0.035);
   ctx.fillStyle = PAL.BONE;

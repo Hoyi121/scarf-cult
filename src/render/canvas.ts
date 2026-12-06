@@ -10,6 +10,7 @@ import { drawFrameUi, type FrameUiState } from './frame';
 import { clearFx, consumeSimEvents, createFxState, updateAndDrawFx, type FxState } from './fx';
 import { drawCasinoMachine, drawEnemies, drawPickups, drawRoom, drawSigils, drawTurrets } from './room';
 import { drawScarf } from './scarf';
+import { spriteAtlasVersion } from './spriteLoader';
 
 export interface Renderer {
   readonly container: HTMLDivElement;
@@ -30,6 +31,35 @@ function makeCanvas(width: number, height: number): HTMLCanvasElement {
   canvas.height = height;
   canvas.style.imageRendering = 'pixelated';
   return canvas;
+}
+
+
+function drawCandleGlows(ctx: CanvasRenderingContext2D, now: number): void {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const positions = [[24, 29], [ARENA_W - 24, 29], [24, ARENA_H - 13], [ARENA_W - 24, ARENA_H - 13]] as const;
+  for (let i = 0; i < positions.length; i += 1) {
+    const [x, y] = positions[i];
+    const breathe = 1 + Math.sin(now / 520 + i * 1.7) * 0.08;
+    const bands = [
+      [25 * breathe, 15 * breathe, 4 / 64],
+      [15 * breathe, 8 * breathe, 6 / 64],
+    ] as const;
+    ctx.fillStyle = PAL.GOLD;
+    for (const [outer, inner, alpha] of bands) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, outer, 0, Math.PI * 2);
+      ctx.arc(x, y, inner, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+    }
+    ctx.globalAlpha = 8 / 64;
+    ctx.fillStyle = PAL.CRIMSON;
+    ctx.beginPath();
+    ctx.arc(x, y, 8 * breathe, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 export function createRenderer(root: HTMLElement): Renderer {
@@ -80,6 +110,7 @@ export function createRenderer(root: HTMLElement): Renderer {
   if (!roomCtx) throw new Error('Canvas 2D unavailable');
   roomCtx.imageSmoothingEnabled = false;
   let baseDirty = true;
+  let lastSpriteVersion = -1;
   let lastRoomId = -1;
   let roomTransitionMs = 0;
   let bossIntroMs = 0;
@@ -133,11 +164,28 @@ export function createRenderer(root: HTMLElement): Renderer {
         const ev = sim.events.items[i];
         if (ev.type === EV_FIRE) shakeTicks = Math.max(shakeTicks, 2);
         if (ev.type === EV_HIT || ev.type === EV_PLAYER_HIT || ev.type === EV_DEATH) {
-          decalCtx.globalAlpha = 0.55;
-          if (ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT) decalCtx.fillStyle = PAL.CRIMSON;
-          else decalCtx.fillStyle = PAL.GOLD;
-          decalCtx.fillRect(Math.round(ev.a) - 2, Math.round(ev.b) - 1, 5, 3);
-          decalCtx.fillRect(Math.round(ev.a) + 3, Math.round(ev.b) + 2, 2, 2);
+          const dx = Math.round(ev.a);
+          const dy = Math.round(ev.b);
+          if (ev.type === EV_DEATH) {
+            decalCtx.globalAlpha = 0.34;
+            decalCtx.fillStyle = PAL.INK;
+            decalCtx.beginPath();
+            decalCtx.ellipse(dx, dy + 3, 9, 4, 0, 0, Math.PI * 2);
+            decalCtx.fill();
+            decalCtx.globalAlpha = 0.62;
+            decalCtx.fillStyle = PAL.DUSK;
+            for (let shard = 0; shard < 5; shard += 1) {
+              const sx = dx + Math.round(Math.sin(ev.a * 0.37 + shard * 2.1) * 8);
+              const sy = dy + Math.round(Math.cos(ev.b * 0.29 + shard * 1.7) * 5);
+              decalCtx.fillRect(sx, sy, shard % 2 === 0 ? 3 : 2, 1);
+            }
+          } else {
+            decalCtx.globalAlpha = 0.55;
+            if (ev.type === EV_PLAYER_HIT) decalCtx.fillStyle = PAL.CRIMSON;
+            else decalCtx.fillStyle = PAL.GOLD;
+            decalCtx.fillRect(dx - 2, dy - 1, 5, 3);
+            decalCtx.fillRect(dx + 3, dy + 2, 2, 2);
+          }
           decalCtx.globalAlpha = 1;
           baseDirty = true;
           shakeTicks = Math.max(shakeTicks, ev.type === EV_DEATH || ev.type === EV_PLAYER_HIT ? 4 : 2);
@@ -159,6 +207,11 @@ export function createRenderer(root: HTMLElement): Renderer {
         baseDirty = true;
         if (lastRoomId >= 0) roomTransitionMs = 180;
         lastRoomId = sim.roomId;
+      }
+      const atlasVersion = spriteAtlasVersion();
+      if (atlasVersion !== lastSpriteVersion) {
+        lastSpriteVersion = atlasVersion;
+        baseDirty = true;
       }
       const renderRoom = sim.dungeon.rooms[sim.roomId];
       if (renderRoom.type === 'boss' && !renderRoom.cleared && introRoomKey !== sim.roomId) {
@@ -195,7 +248,7 @@ export function createRenderer(root: HTMLElement): Renderer {
       drawBullets(arenaCtx, sim.bullets, prevBulletX, prevBulletY, alpha, sim.tick);
       drawBullets(arenaCtx, sim.enemyBullets, prevEnemyBulletX, prevEnemyBulletY, alpha, sim.tick);
       const speed = Math.sqrt(sim.player.vx * sim.player.vx + sim.player.vy * sim.player.vy);
-      drawCat(arenaCtx, x, y, angleFromQuantum(sim.player.aim), speed, sim.player.demonFaceTicks, now);
+      drawCat(arenaCtx, x, y, angleFromQuantum(sim.player.aim), speed, sim.player.demonFaceTicks, now, sim.player.iframes);
       if (sim.player.slotTiers.some((tier) => tier === 3)) drawAwakenAura(arenaCtx, x, y, 16, now);
       if (sim.player.statuses.some((status) => status.id === 'nausea' && status.ticksLeft > 0)) {
         arenaCtx.fillStyle = PAL.BONE;
@@ -224,6 +277,7 @@ export function createRenderer(root: HTMLElement): Renderer {
         arenaCtx.fillRect(px, py, 1.5, 1.5);
       }
       arenaCtx.globalAlpha = 1;
+      drawCandleGlows(arenaCtx, now);
       arenaCtx.drawImage(vignetteCanvas, 0, 0);
       if (sim.player.hp <= 2 && sim.phase === 'playing') {
         arenaCtx.globalAlpha = 0.16 + Math.sin(now / 170) * 0.07;

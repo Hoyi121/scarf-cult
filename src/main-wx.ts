@@ -1,4 +1,5 @@
-import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo } from './platform/adapter';
+import { computeFrameTransform, createWxAdapter, viewportPointToFrame, type ViewportInfo, type WxApi } from './platform/adapter';
+import { ZONES } from './platform/canvas-controls';
 import { applyPipeline, createSim, inputFrame, SIM_DT, step, type InputFrame } from './sim/index';
 import { STARTER_CLASSES } from './data/classes';
 import { createWxStorage } from './platform/storage';
@@ -26,9 +27,12 @@ declare global {
   var __SCARF_WX_TEST__: WxHarness | undefined;
 }
 
-export function bootWx(): WxHarness | null {
-  const wxApi = globalThis.wx;
+let bootedApi: WxApi | undefined;
+
+export function bootWx(apiOverride?: WxApi): WxHarness | null {
+  const wxApi = apiOverride ?? globalThis.wx;
   if (wxApi === undefined) return null;
+  if (bootedApi === wxApi && globalThis.__SCARF_WX_TEST__ !== undefined) return globalThis.__SCARF_WX_TEST__;
   try {
     wxApi.showShareMenu?.({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] });
     wxApi.onShareAppMessage?.(() => ({ title: '快帮我的诅咒小猫救回蠢铲屎官！' }));
@@ -220,32 +224,36 @@ export function bootWx(): WxHarness | null {
       }
       if (sim.draft.open) {
         for (let card = 0; card < 3; card += 1) {
-          const cx = 153 + card * 106;
-          const lockX = cx + 90 - 16 - 2;
-          if (x >= lockX - 4 && x <= lockX + 20 && y >= 56 && y <= 80) {
+          const zone = ZONES.draftCards[card];
+          const lockX = zone.x + zone.w - ZONES.draftLockSize - 2;
+          if (x >= lockX - 4 && x <= lockX + 20 && y >= zone.y - 2 && y <= zone.y + 22) {
             input.draft = 6 + card;
             return;
           }
-          if (x >= cx && x <= cx + 90 && y >= 58 && y <= 168) {
+          if (x >= zone.x && x <= zone.x + zone.w && y >= zone.y && y <= zone.y + zone.h) {
             input.draft = 1 + card;
             return;
           }
         }
-        if (x >= 164 && x <= 248 && y >= 184 && y <= 206) {
+        if (x >= ZONES.draftReroll.x && x <= ZONES.draftReroll.x + ZONES.draftReroll.w && y >= ZONES.draftReroll.y && y <= ZONES.draftReroll.y + ZONES.draftReroll.h) {
           input.draft = 4;
           return;
         }
-        if (x >= 364 && x <= 448 && y >= 184 && y <= 206) {
+        if (x >= ZONES.draftSkip.x && x <= ZONES.draftSkip.x + ZONES.draftSkip.w && y >= ZONES.draftSkip.y && y <= ZONES.draftSkip.y + ZONES.draftSkip.h) {
           input.draft = 5;
           return;
         }
-      } else if ((sim.casino.open || sim.casino.rollTicks > 0) && y >= 158 && y <= 176) {
-        if (x >= 168 && x <= 252) { input.draft = 1; return; }
-        if (x >= 262 && x <= 346) { input.draft = 2; return; }
-        if (x >= 356 && x <= 440) { input.draft = 5; return; }
-      } else if (sim.casino.rollTicks > 0 && x >= 154 && x <= 454 && y >= 66 && y <= 216) {
-        input.draft = 1;
-        return;
+      } else if (sim.casino.open || sim.casino.rollTicks > 0) {
+        for (const btn of ZONES.casinoButtons) {
+          if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+            input.draft = btn.cmd;
+            return;
+          }
+        }
+        if (sim.casino.rollTicks > 0 && x >= ZONES.casinoModal.x && x <= ZONES.casinoModal.x + ZONES.casinoModal.w && y >= ZONES.casinoModal.y && y <= ZONES.casinoModal.y + ZONES.casinoModal.h) {
+          input.draft = 1;
+          return;
+        }
       }
       if (x >= 8 && x <= 104 && y >= 110 && y <= 142) {
         input.interact = true;
@@ -317,8 +325,10 @@ export function bootWx(): WxHarness | null {
     }
   });
   globalThis.__SCARF_WX_TEST__ = harness;
+  bootedApi = wxApi;
   const ctx = canvas.getContext('2d');
   if (ctx !== null && typeof ctx.fillRect === 'function') {
+    ctx.imageSmoothingEnabled = false;
     const render = (): void => {
       try {
         if (started) harness.stepLogic(1);
@@ -347,7 +357,7 @@ export function bootWx(): WxHarness | null {
         drawScarf(ctx, sim.scarf, sim.player.x, sim.player.y, sim.player.charms, sim.player.grazeFlashTicks);
         drawBullets(ctx, sim.bullets, px, py, 1, sim.tick);
         drawBullets(ctx, sim.enemyBullets, ex, ey, 1, sim.tick);
-        drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now());
+        drawCat(ctx, sim.player.x, sim.player.y, angleFromQuantum(sim.player.aim), Math.hypot(sim.player.vx, sim.player.vy), sim.player.demonFaceTicks, Date.now(), sim.player.iframes);
         ctx.restore();
         if (achievementMs > 0) achievementMs = Math.max(0, achievementMs - 16.67);
       drawFrameUi(ctx, sim, {

@@ -48,7 +48,8 @@ function spriteFor(text: string, font: string, paint: string): HTMLCanvasElement
 export function fillTextCached(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
   const rawPaintValue = ctx.fillStyle;
   const rawPaint = typeof rawPaintValue === 'string' ? rawPaintValue : PAL.BONE;
-  const paint = rawPaint === PAL.INK || rawPaint === PAL.CRIMSON || rawPaint === PAL.GOLD || rawPaint === PAL.DUSK ? rawPaint : PAL.BONE;
+  const normalizedPaint = rawPaint.toUpperCase();
+  const paint = normalizedPaint === PAL.INK || normalizedPaint === PAL.CRIMSON || normalizedPaint === PAL.GOLD || normalizedPaint === PAL.DUSK ? normalizedPaint : PAL.BONE;
   const sprite = spriteFor(text, ctx.font, paint);
   if (sprite === null) {
     ctx.fillText(text, x, y);
