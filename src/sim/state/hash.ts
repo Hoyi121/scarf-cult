@@ -1,0 +1,195 @@
+import type { SimulationState } from '../index';
+import type { BulletPool } from '../bullets/types';
+import type { ScarfPipeline } from '../pipeline/types';
+import { fnvOffset, hashBoolean, hashFloat64, hashInt32, hashString, hashUint32 } from '../rng/fnv1a';
+
+function hashNullableString(h: number, value: string | null): number {
+  if (value === null) return hashUint32(h, 0);
+  h = hashUint32(h, 1);
+  return hashString(h, value);
+}
+
+function hashPipeline(h: number, p: ScarfPipeline | null): number {
+  if (p === null) return hashUint32(h, 0);
+  h = hashUint32(h, 1);
+  h = hashInt32(h, p.id);
+  h = hashInt32(h, p.refCount);
+  h = hashUint32(h, p.slots.length);
+  for (let i = 0; i < p.slots.length; i += 1) h = hashNullableString(h, p.slots[i]);
+  h = hashUint32(h, p.segments.length);
+  for (let i = 0; i < p.segments.length; i += 1) {
+    const segment = p.segments[i];
+    h = hashInt32(h, segment.index);
+    h = hashUint32(h, segment.charms.length);
+    for (let j = 0; j < segment.charms.length; j += 1) h = hashString(h, segment.charms[j].id);
+    h = hashUint32(h, segment.slots.length);
+    for (let j = 0; j < segment.slots.length; j += 1) h = hashInt32(h, segment.slots[j]);
+    h = hashNullableString(h, segment.spawner === null ? null : segment.spawner.id);
+  }
+  return h;
+}
+
+function hashBulletPool(h: number, pool: BulletPool): number {
+  h = hashInt32(h, pool.capacity);
+  h = hashInt32(h, pool.freeHead);
+  h = hashInt32(h, pool.liveCount);
+  h = hashInt32(h, pool.droppedSpawns);
+  h = hashInt32(h, pool.liveHead);
+  h = hashInt32(h, pool.liveTail);
+  h = hashUint32(h, pool.items.length);
+  for (let i = 0; i < pool.items.length; i += 1) {
+    const b = pool.items[i];
+    h = hashInt32(h, b.poolIndex);
+    h = hashBoolean(h, b.alive);
+    h = hashInt32(h, b.serial);
+    h = hashInt32(h, b.nextFree);
+    h = hashInt32(h, b.id);
+    h = hashString(h, b.owner);
+    h = hashInt32(h, b.generation);
+    h = hashInt32(h, b.pipelineId);
+    h = hashInt32(h, b.segment);
+    h = hashFloat64(h, b.x);
+    h = hashFloat64(h, b.y);
+    h = hashFloat64(h, b.vx);
+    h = hashFloat64(h, b.vy);
+    h = hashFloat64(h, b.originX);
+    h = hashFloat64(h, b.originY);
+    h = hashFloat64(h, b.originAngle);
+    h = hashFloat64(h, b.radius);
+    h = hashFloat64(h, b.damage);
+    h = hashFloat64(h, b.life);
+    h = hashFloat64(h, b.maxLife);
+    h = hashNullableString(h, b.ending);
+    h = hashInt32(h, b.lastHitId);
+    h = hashInt32(h, b.ignoreId);
+    h = hashInt32(h, b.ignoreUntil);
+    for (let j = 0; j < b.hitIds.length; j += 1) h = hashInt32(h, b.hitIds[j]);
+    h = hashInt32(h, b.hitCursor);
+    for (let j = 0; j < b.charmState.length; j += 1) h = hashFloat64(h, b.charmState[j]);
+    h = hashInt32(h, b.spawnedAt);
+    h = hashInt32(h, b.prevLive);
+    h = hashInt32(h, b.nextLive);
+  }
+  return h;
+}
+
+export function hashSim(sim: SimulationState): number {
+  let h = fnvOffset();
+  h = hashUint32(h, 1);
+  h = hashInt32(h, sim.tick);
+  h = hashInt32(h, sim.seed);
+  h = hashInt32(h, sim.rng.dungeon.state);
+  h = hashInt32(h, sim.rng.loot.state);
+  h = hashInt32(h, sim.rng.ai.state);
+  h = hashInt32(h, sim.rng.combat.state);
+  h = hashInt32(h, sim.rng.fx.state);
+  h = hashString(h, sim.phase);
+  h = hashInt32(h, sim.hitstop);
+  h = hashInt32(h, sim.hitstopCooldown);
+
+  const p = sim.player;
+  h = hashFloat64(h, p.x);
+  h = hashFloat64(h, p.y);
+  h = hashFloat64(h, p.vx);
+  h = hashFloat64(h, p.vy);
+  h = hashFloat64(h, p.hp);
+  h = hashFloat64(h, p.maxHp);
+  h = hashInt32(h, p.iframes);
+  h = hashFloat64(h, p.aim);
+  h = hashFloat64(h, p.fireCooldown);
+  h = hashInt32(h, p.openSlots);
+  for (let i = 0; i < p.charms.length; i += 1) h = hashNullableString(h, p.charms[i]);
+  h = hashFloat64(h, p.base.maxSpeed);
+  h = hashFloat64(h, p.base.accel);
+  h = hashFloat64(h, p.base.decel);
+  h = hashFloat64(h, p.base.fireInterval);
+  h = hashUint32(h, p.statuses.length);
+  for (let i = 0; i < p.statuses.length; i += 1) {
+    h = hashString(h, p.statuses[i].id);
+    h = hashInt32(h, p.statuses[i].ticksLeft);
+  }
+  h = hashInt32(h, p.demonFaceTicks);
+
+  h = hashPipeline(h, sim.pipeline);
+  h = hashUint32(h, sim.pipelines.length);
+  for (let i = 0; i < sim.pipelines.length; i += 1) h = hashPipeline(h, sim.pipelines[i]);
+
+  h = hashBulletPool(h, sim.bullets);
+  h = hashBulletPool(h, sim.enemyBullets);
+
+  h = hashInt32(h, sim.enemies.capacity);
+  h = hashInt32(h, sim.enemies.liveCount);
+  h = hashUint32(h, sim.enemies.items.length);
+  for (let i = 0; i < sim.enemies.items.length; i += 1) {
+    const e = sim.enemies.items[i];
+    h = hashBoolean(h, e.alive);
+    h = hashInt32(h, e.id);
+    h = hashFloat64(h, e.x);
+    h = hashFloat64(h, e.y);
+    h = hashFloat64(h, e.vx);
+    h = hashFloat64(h, e.vy);
+    h = hashFloat64(h, e.hp);
+    h = hashBoolean(h, e.dying);
+    h = hashInt32(h, e.spawnedAt);
+  }
+
+  h = hashInt32(h, sim.dungeon.seed);
+  h = hashInt32(h, sim.dungeon.startId);
+  h = hashInt32(h, sim.dungeon.bossId);
+  h = hashInt32(h, sim.dungeon.attempts);
+  for (let i = 0; i < sim.dungeon.cell.length; i += 1) h = hashInt32(h, sim.dungeon.cell[i]);
+  h = hashUint32(h, sim.dungeon.rooms.length);
+  for (let i = 0; i < sim.dungeon.rooms.length; i += 1) {
+    const room = sim.dungeon.rooms[i];
+    h = hashInt32(h, room.id);
+    h = hashString(h, room.type);
+    h = hashString(h, room.templateId);
+    h = hashBoolean(h, room.cleared);
+    h = hashBoolean(h, room.rewardTaken);
+  }
+
+  h = hashInt32(h, sim.roomId);
+  h = hashInt32(h, sim.waveIndex);
+  h = hashInt32(h, sim.waveDelay);
+  h = hashBoolean(h, sim.doorsOpen);
+  h = hashUint32(h, sim.lures.length);
+  for (let i = 0; i < sim.lures.length; i += 1) {
+    h = hashFloat64(h, sim.lures[i].x);
+    h = hashFloat64(h, sim.lures[i].y);
+    h = hashInt32(h, sim.lures[i].ticksLeft);
+  }
+  h = hashUint32(h, sim.pickups.length);
+  for (let i = 0; i < sim.pickups.length; i += 1) {
+    h = hashFloat64(h, sim.pickups[i].x);
+    h = hashFloat64(h, sim.pickups[i].y);
+    h = hashString(h, sim.pickups[i].kind);
+    h = hashInt32(h, sim.pickups[i].charmIndex);
+  }
+  h = hashInt32(h, sim.items.can);
+  h = hashInt32(h, sim.items.catnip);
+  if (sim.boss === null) h = hashUint32(h, 0);
+  else {
+    h = hashUint32(h, 1);
+    h = hashFloat64(h, sim.boss.hp);
+    h = hashInt32(h, sim.boss.phase);
+    h = hashInt32(h, sim.boss.invulnerableTicks);
+  }
+
+  h = hashInt32(h, sim.events.count);
+  h = hashInt32(h, sim.events.dropped);
+  for (let i = 0; i < sim.events.count; i += 1) {
+    const ev = sim.events.items[i];
+    h = hashInt32(h, ev.type);
+    h = hashFloat64(h, ev.a);
+    h = hashFloat64(h, ev.b);
+    h = hashFloat64(h, ev.c);
+    h = hashFloat64(h, ev.d);
+  }
+
+  h = hashInt32(h, sim.counters.droppedSpawns);
+  h = hashInt32(h, sim.counters.generationBlocked);
+  h = hashInt32(h, sim.counters.maxLiveBullets);
+  h = hashInt32(h, sim.counters.kills);
+  h = hashInt32(h, sim.nextEntityId);
+  return h >>> 0;
+}

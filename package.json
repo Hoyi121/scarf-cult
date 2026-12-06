@@ -1,0 +1,41 @@
+{
+  "name": "scarf-cult",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SCARF.CULT M1 foundation prototype",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "build:test": "vite build --mode test",
+    "preview": "vite preview --host 0.0.0.0",
+    "preview:e2e": "vite preview --host 127.0.0.1 --port 4174 --bypass-lock",
+    "preview:lan": "tsx tools/preview-lan.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit",
+    "lint": "tsx tools/check-sim-purity.ts && tsx tools/lint-palette.ts",
+    "test": "vitest run",
+    "sim": "tsx tools/sim-cli.ts",
+    "bench": "NODE_OPTIONS=--expose-gc tsx tools/bench.ts",
+    "replay": "tsx tools/replay.ts",
+    "bundle-size": "tsx tools/bundle-size.ts",
+    "test:e2e": "playwright test",
+    "test:safety": "tsx tools/not-implemented.ts M2 test:safety",
+    "test:synergy": "tsx tools/not-implemented.ts M2 test:synergy",
+    "test:dungeon": "tsx tools/not-implemented.ts M3 test:dungeon",
+    "test:perf": "tsx tools/not-implemented.ts M4 test:perf",
+    "test:release": "tsx tools/not-implemented.ts M4 test:release"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "1.5.5",
+    "qrcode": "1.5.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

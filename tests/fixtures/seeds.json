@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "source": "Fixed arbitrary M1 deterministic regression seeds frozen at implementation time; includes the approved fixture seed 20261203.",
+  "seeds": [20261203, 17, 101, 997, 4099, 12289, 65537, 130363, 524287, 20260101]
+}

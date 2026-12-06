@@ -1,0 +1,114 @@
+[
+  {
+    "name": "typecheck",
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 2391.0
+  },
+  {
+    "name": "lint",
+    "command": "npm run lint",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 450.5
+  },
+  {
+    "name": "test",
+    "command": "npm run test",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 11035.9
+  },
+  {
+    "name": "build",
+    "command": "npm run build",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 283.4
+  },
+  {
+    "name": "bundle-size",
+    "command": "npm run bundle-size",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 189.4
+  },
+  {
+    "name": "test:e2e",
+    "command": "npm run test:e2e",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 18281.0
+  },
+  {
+    "name": "bench",
+    "command": "npm run bench",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 250.9
+  },
+  {
+    "name": "sim",
+    "command": "npm run sim -- --seed 1 --ticks 120 --bot spray --out reports/generated/sim-seed1-spray-120.json",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 205.3
+  },
+  {
+    "name": "replay",
+    "command": "npm run replay -- --in tests/fixtures/golden/m1_walk.json",
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "pass": true,
+    "durationMs": 210.4
+  },
+  {
+    "name": "test:safety",
+    "command": "npm run test:safety",
+    "exitCode": 2,
+    "expectedExitCode": 2,
+    "pass": true,
+    "durationMs": 220.9
+  },
+  {
+    "name": "test:synergy",
+    "command": "npm run test:synergy",
+    "exitCode": 2,
+    "expectedExitCode": 2,
+    "pass": true,
+    "durationMs": 219.0
+  },
+  {
+    "name": "test:dungeon",
+    "command": "npm run test:dungeon",
+    "exitCode": 2,
+    "expectedExitCode": 2,
+    "pass": true,
+    "durationMs": 224.1
+  },
+  {
+    "name": "test:perf",
+    "command": "npm run test:perf",
+    "exitCode": 2,
+    "expectedExitCode": 2,
+    "pass": true,
+    "durationMs": 231.9
+  },
+  {
+    "name": "test:release",
+    "command": "npm run test:release",
+    "exitCode": 2,
+    "expectedExitCode": 2,
+    "pass": true,
+    "durationMs": 222.4
+  }
+]

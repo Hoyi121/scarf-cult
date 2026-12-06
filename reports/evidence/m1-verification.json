@@ -1,0 +1,85 @@
+{
+  "generatedAt": "2026-12-03T17:47:26.915Z",
+  "method": "headless Chromium mobile viewport with Playwright tap and CDP dual-stick touch; evidence refreshed after palette rendering fixes",
+  "buildUnderTest": {
+    "assetName": "index-C_mtfmR8.js",
+    "assetPath": "/home/ubuntu/repos/scarf-cult/dist/assets/index-C_mtfmR8.js",
+    "assetSha256": "817f8a71265e7d95a4ed23c94a649cb3acf3fa4783a3073efe67b8d04b129043"
+  },
+  "viewport": {
+    "width": 844,
+    "height": 390,
+    "orientation": "landscape",
+    "isMobile": true,
+    "hasTouch": true,
+    "deviceScaleFactor": 1
+  },
+  "assertions": [
+    {
+      "name": "title captured before start",
+      "status": "passed"
+    },
+    {
+      "name": "daily start activated by tap release/click path",
+      "status": "passed"
+    },
+    {
+      "name": "dual-stick movement and firing captured in operation video",
+      "status": "passed"
+    },
+    {
+      "name": "gameplay captured while fire input active",
+      "status": "passed"
+    },
+    {
+      "name": "mute toggled on",
+      "status": "passed"
+    },
+    {
+      "name": "portrait overlay captured and landscape restored",
+      "status": "passed"
+    },
+    {
+      "name": "no console errors, page errors, request failures, or HTTP errors",
+      "status": "passed"
+    }
+  ],
+  "finalProbeState": {
+    "tick": 271,
+    "input": {
+      "moveX": 0,
+      "moveY": 0,
+      "aim": 498,
+      "autoAim": true,
+      "fire": false,
+      "item": 0,
+      "interact": false,
+      "swapA": -1,
+      "swapB": -1
+    },
+    "player": {
+      "x": 434.72337333056817,
+      "y": 250,
+      "aim": 3.055689729468197,
+      "demonFaceTicks": 0
+    },
+    "liveBullets": 0,
+    "muted": true
+  },
+  "consoleMessages": [],
+  "pageErrors": [],
+  "requestFailures": [],
+  "httpErrorResponses": [],
+  "artifacts": {
+    "title": "reports/evidence/m1-title.png",
+    "gameplay": "reports/evidence/m1-gameplay.png",
+    "operation": "reports/evidence/m1-operation.webm",
+    "portrait": "reports/evidence/m1-portrait.png"
+  },
+  "notTested": [
+    "real phone hardware feel/performance/audio audibility",
+    "WebKit native scroll/zoom interception",
+    "physical browser background lifecycle",
+    "physical device rotation"
+  ]
+}

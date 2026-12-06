@@ -1,0 +1,705 @@
+{
+  "milestone": "M1",
+  "status": "PASS for automated M1 gates; real-device feel and native browser behaviors listed as NOT_TESTED",
+  "environment": {
+    "node": "v22.23.5",
+    "npm": "10.9.9",
+    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+    "browserProjects": [
+      "chromium-mobile 844x390",
+      "webkit-mobile 844x390"
+    ]
+  },
+  "commands": [
+    {
+      "name": "typecheck",
+      "command": "npm run typecheck",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 2391.0
+    },
+    {
+      "name": "lint",
+      "command": "npm run lint",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 450.5
+    },
+    {
+      "name": "test",
+      "command": "npm run test",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 11035.9
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 283.4
+    },
+    {
+      "name": "bundle-size",
+      "command": "npm run bundle-size",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 189.4
+    },
+    {
+      "name": "test:e2e",
+      "command": "npm run test:e2e",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 18281.0
+    },
+    {
+      "name": "bench",
+      "command": "npm run bench",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 250.9
+    },
+    {
+      "name": "sim",
+      "command": "npm run sim -- --seed 1 --ticks 120 --bot spray --out reports/generated/sim-seed1-spray-120.json",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 205.3
+    },
+    {
+      "name": "replay",
+      "command": "npm run replay -- --in tests/fixtures/golden/m1_walk.json",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "pass": true,
+      "durationMs": 210.4
+    },
+    {
+      "name": "test:safety",
+      "command": "npm run test:safety",
+      "exitCode": 2,
+      "expectedExitCode": 2,
+      "pass": true,
+      "durationMs": 220.9
+    },
+    {
+      "name": "test:synergy",
+      "command": "npm run test:synergy",
+      "exitCode": 2,
+      "expectedExitCode": 2,
+      "pass": true,
+      "durationMs": 219.0
+    },
+    {
+      "name": "test:dungeon",
+      "command": "npm run test:dungeon",
+      "exitCode": 2,
+      "expectedExitCode": 2,
+      "pass": true,
+      "durationMs": 224.1
+    },
+    {
+      "name": "test:perf",
+      "command": "npm run test:perf",
+      "exitCode": 2,
+      "expectedExitCode": 2,
+      "pass": true,
+      "durationMs": 231.9
+    },
+    {
+      "name": "test:release",
+      "command": "npm run test:release",
+      "exitCode": 2,
+      "expectedExitCode": 2,
+      "pass": true,
+      "durationMs": 222.4
+    }
+  ],
+  "testCounts": {
+    "unitAndProperty": {
+      "filesTotal": 8,
+      "filesPassed": 8,
+      "testsTotal": 27,
+      "testsPassed": 27,
+      "failed": 0
+    },
+    "e2e": {
+      "testsTotal": 14,
+      "passed": 11,
+      "failed": 0,
+      "skippedCrossProject": 3
+    }
+  },
+  "startup": {
+    "cpuThrottle": "4x",
+    "runs": 5,
+    "readyMs": [
+      79.70000000018626,
+      73.70000000018626,
+      74.8999999994412,
+      76.6000000005588,
+      72.5
+    ],
+    "maxReadyMs": 79.70000000018626,
+    "firstInputMs": [
+      110.0,
+      103.0,
+      110.0,
+      108.0,
+      116.0
+    ],
+    "maxFirstInputMs": 116.0,
+    "thresholdMs": 2000,
+    "pass": true
+  },
+  "bundle": {
+    "totalGzipBytes": 13837,
+    "limitBytes": 153600,
+    "pass": true,
+    "files": [
+      {
+        "file": "assets/index-C_mtfmR8.js",
+        "rawBytes": 38856,
+        "gzipBytes": 13550
+      },
+      {
+        "file": "index.html",
+        "rawBytes": 430,
+        "gzipBytes": 287
+      }
+    ]
+  },
+  "zeroAllocationBench": {
+    "seed": 1,
+    "ticks": 10000,
+    "bot": "spray",
+    "heapBeforeBytes": 7759464,
+    "heapAfterBytes": 7764376,
+    "heapDeltaBytes": 4912,
+    "thresholdBytes": 65536,
+    "elapsedMs": 4.8697,
+    "pass": true
+  },
+  "goldenReplay": {
+    "seed": 20261203,
+    "ticks": 600,
+    "finalHash": 1692289493,
+    "checkpoints": [
+      317201056,
+      4035829811,
+      3876818415,
+      2337748093,
+      2809601379,
+      1695461815,
+      364784111,
+      350797209,
+      4055494350,
+      1692289493
+    ],
+    "comparison": {
+      "finalHashMatches": true,
+      "checkpointsMatch": true,
+      "firstCheckpointMismatch": -1
+    }
+  },
+  "simExample": {
+    "seed": 1,
+    "ticks": 120,
+    "bot": "spray",
+    "finalHash": 1445180855,
+    "checkpoints": [
+      4073557083,
+      1445180855
+    ],
+    "counters": {
+      "droppedSpawns": 0,
+      "generationBlocked": 0,
+      "maxLiveBullets": 5,
+      "kills": 0,
+      "liveBullets": 3
+    }
+  },
+  "determinism": {
+    "source": "tests/property/determinism.spec.ts ran every entry 10 times; hashes below are the shared baseline for those repeats",
+    "runs": [
+      {
+        "seed": 20261203,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 3809678755,
+        "lastCheckpoint": 4185972809,
+        "finalHash": 4185972809,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 20261203,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 809267822,
+        "lastCheckpoint": 1474528075,
+        "finalHash": 1474528075,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 20261203,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1957657569,
+        "lastCheckpoint": 3633833546,
+        "finalHash": 3633833546,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 17,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1671436165,
+        "lastCheckpoint": 1108725255,
+        "finalHash": 1108725255,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 17,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1682336834,
+        "lastCheckpoint": 3562953869,
+        "finalHash": 3562953869,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 17,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 656628285,
+        "lastCheckpoint": 2299164400,
+        "finalHash": 2299164400,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 101,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1582570383,
+        "lastCheckpoint": 2926909481,
+        "finalHash": 2926909481,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 101,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 646275596,
+        "lastCheckpoint": 125764791,
+        "finalHash": 125764791,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 101,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 871344991,
+        "lastCheckpoint": 138408294,
+        "finalHash": 138408294,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 997,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 463379324,
+        "lastCheckpoint": 1967851682,
+        "finalHash": 1967851682,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 997,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2550743421,
+        "lastCheckpoint": 3085276804,
+        "finalHash": 3085276804,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 997,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 3138015826,
+        "lastCheckpoint": 534803965,
+        "finalHash": 534803965,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 4099,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 215235067,
+        "lastCheckpoint": 4105891745,
+        "finalHash": 4105891745,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 4099,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2775539575,
+        "lastCheckpoint": 554952369,
+        "finalHash": 554952369,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 4099,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2360830240,
+        "lastCheckpoint": 835363692,
+        "finalHash": 835363692,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 12289,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 403087398,
+        "lastCheckpoint": 1981583808,
+        "finalHash": 1981583808,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 12289,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1098100087,
+        "lastCheckpoint": 3414400612,
+        "finalHash": 3414400612,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 12289,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1258413172,
+        "lastCheckpoint": 2456193337,
+        "finalHash": 2456193337,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 65537,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 3493926554,
+        "lastCheckpoint": 3136696456,
+        "finalHash": 3136696456,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 65537,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 680495523,
+        "lastCheckpoint": 4264982371,
+        "finalHash": 4264982371,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 65537,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1912774972,
+        "lastCheckpoint": 74658530,
+        "finalHash": 74658530,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 130363,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2806063779,
+        "lastCheckpoint": 1282400717,
+        "finalHash": 1282400717,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 130363,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2142753420,
+        "lastCheckpoint": 97764177,
+        "finalHash": 97764177,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 130363,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 2639632019,
+        "lastCheckpoint": 1242829868,
+        "finalHash": 1242829868,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 524287,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 4238897668,
+        "lastCheckpoint": 37085302,
+        "finalHash": 37085302,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 524287,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 875640596,
+        "lastCheckpoint": 2668038790,
+        "finalHash": 2668038790,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 524287,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 3845117891,
+        "lastCheckpoint": 2261912219,
+        "finalHash": 2261912219,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 20260101,
+        "bot": "idle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 3887545413,
+        "lastCheckpoint": 2469858023,
+        "finalHash": 2469858023,
+        "maxLiveBullets": 0,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 20260101,
+        "bot": "circle",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1024684725,
+        "lastCheckpoint": 2987201007,
+        "finalHash": 2987201007,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      },
+      {
+        "seed": 20260101,
+        "bot": "spray",
+        "ticks": 3600,
+        "repeats": 10,
+        "checkpointCount": 60,
+        "firstCheckpoint": 1757975718,
+        "lastCheckpoint": 1612857742,
+        "finalHash": 1612857742,
+        "maxLiveBullets": 5,
+        "droppedSpawns": 0
+      }
+    ]
+  },
+  "browserEvidence": {
+    "generatedAt": "2026-12-03T17:47:26.915Z",
+    "method": "headless Chromium mobile viewport with Playwright tap and CDP dual-stick touch; evidence refreshed after palette rendering fixes",
+    "buildUnderTest": {
+      "assetName": "index-C_mtfmR8.js",
+      "assetPath": "/home/ubuntu/repos/scarf-cult/dist/assets/index-C_mtfmR8.js",
+      "assetSha256": "817f8a71265e7d95a4ed23c94a649cb3acf3fa4783a3073efe67b8d04b129043"
+    },
+    "assertions": [
+      {
+        "name": "title captured before start",
+        "status": "passed"
+      },
+      {
+        "name": "daily start activated by tap release/click path",
+        "status": "passed"
+      },
+      {
+        "name": "dual-stick movement and firing captured in operation video",
+        "status": "passed"
+      },
+      {
+        "name": "gameplay captured while fire input active",
+        "status": "passed"
+      },
+      {
+        "name": "mute toggled on",
+        "status": "passed"
+      },
+      {
+        "name": "portrait overlay captured and landscape restored",
+        "status": "passed"
+      },
+      {
+        "name": "no console errors, page errors, request failures, or HTTP errors",
+        "status": "passed"
+      }
+    ],
+    "finalProbeState": {
+      "tick": 271,
+      "input": {
+        "moveX": 0,
+        "moveY": 0,
+        "aim": 498,
+        "autoAim": true,
+        "fire": false,
+        "item": 0,
+        "interact": false,
+        "swapA": -1,
+        "swapB": -1
+      },
+      "player": {
+        "x": 434.72337333056817,
+        "y": 250,
+        "aim": 3.055689729468197,
+        "demonFaceTicks": 0
+      },
+      "liveBullets": 0,
+      "muted": true
+    },
+    "consoleMessageCount": 0,
+    "pageErrorCount": 0,
+    "requestFailureCount": 0,
+    "artifacts": {
+      "title": "reports/evidence/m1-title.png",
+      "gameplay": "reports/evidence/m1-gameplay.png",
+      "operation": "reports/evidence/m1-operation.webm",
+      "portrait": "reports/evidence/m1-portrait.png"
+    }
+  },
+  "notImplementedCommands": [
+    {
+      "command": "npm run test:safety",
+      "exitCode": 2,
+      "output": "NOT IMPLEMENTED (M2): test:safety"
+    },
+    {
+      "command": "npm run test:synergy",
+      "exitCode": 2,
+      "output": "NOT IMPLEMENTED (M2): test:synergy"
+    },
+    {
+      "command": "npm run test:dungeon",
+      "exitCode": 2,
+      "output": "NOT IMPLEMENTED (M3): test:dungeon"
+    },
+    {
+      "command": "npm run test:perf",
+      "exitCode": 2,
+      "output": "NOT IMPLEMENTED (M4): test:perf"
+    },
+    {
+      "command": "npm run test:release",
+      "exitCode": 2,
+      "output": "NOT IMPLEMENTED (M4): test:release"
+    }
+  ],
+  "notTested": [
+    "WebKit 浏览器自身滚动和缩放拦截（按 M1_TASK 要求标为 NOT TESTED）",
+    "真实手机硬件手感、性能、音频可听性；需项目所有者真机验收",
+    "真实浏览器后台标签页生命周期；headless 测试使用 synthetic document.hidden/visibilityState 覆盖应用逻辑",
+    "物理设备旋转；自动化使用 viewport resize"
+  ],
+  "knownIssues": [
+    "844x390 viewport 按整数倍缩放只能使用 1x，480x272 舞台居中并有明显黑边；这是当前整数缩放约束的直接结果",
+    "CSS viewport 小于 480x272 时不做小数缩放，可能裁切；该环境视为不支持",
+    "外部 PR 预览未配置；未确认零费用、免绑卡且访问受控的托管，使用 LAN preview"
+  ],
+  "goldenProvenance": "M1 frozen regression golden, revision 2. The quantized input script is fixed input data. Revision 2 reference hashes were regenerated only after the continuous-fire demon-face timing defect was fixed and covered by a regression test; they prove regression stability and browser/Node equality, not independent semantic correctness."
+}

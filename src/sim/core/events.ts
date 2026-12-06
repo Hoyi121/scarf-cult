@@ -1,0 +1,49 @@
+export const EV_NONE = 0;
+export const EV_FIRE = 1;
+export const EV_WALL = 2;
+export const EV_EXPIRE = 3;
+export const EV_HITSTOP = 4;
+
+export type SimEventType = typeof EV_NONE | typeof EV_FIRE | typeof EV_WALL | typeof EV_EXPIRE | typeof EV_HITSTOP;
+
+export interface SimEvent {
+  type: SimEventType;
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+}
+
+export interface SimEventBuffer {
+  readonly capacity: number;
+  readonly items: readonly SimEvent[];
+  count: number;
+  dropped: number;
+}
+
+export function createEventBuffer(capacity = 128): SimEventBuffer {
+  const items: SimEvent[] = [];
+  for (let i = 0; i < capacity; i += 1) {
+    items.push({ type: EV_NONE, a: 0, b: 0, c: 0, d: 0 });
+  }
+  return { capacity, items, count: 0, dropped: 0 };
+}
+
+export function clearEvents(events: SimEventBuffer): void {
+  events.count = 0;
+  events.dropped = 0;
+}
+
+export function pushEvent(events: SimEventBuffer, type: SimEventType, a: number, b: number, c: number, d: number): void {
+  if (events.count >= events.capacity) {
+    events.dropped += 1;
+    return;
+  }
+  const ev = events.items[events.count];
+  ev.type = type;
+  ev.a = a;
+  ev.b = b;
+  ev.c = c;
+  ev.d = d;
+  events.count += 1;
+}
